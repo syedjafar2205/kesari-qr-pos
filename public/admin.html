@@ -20,9 +20,9 @@
   <div class="login-wrap" id="login-view" style="display:none">
     <div class="login-card">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
-        <span class="brand-dot">K</span>
+        <span class="brand-dot" id="login-dot">K</span>
         <div>
-          <strong style="font-size:19px">Kesari Cafe Admin</strong>
+          <strong style="font-size:19px" id="login-title">Restaurant Admin</strong>
           <div style="font-size:12.5px;color:var(--ink-muted)">Owner &amp; Counter Sign In</div>
         </div>
       </div>
@@ -38,15 +38,15 @@
         <button class="btn btn-primary" type="submit" style="width:100%">Sign In</button>
       </form>
       <div style="margin-top:16px;padding:12px;background:var(--surface-warm);border-radius:12px;font-size:12px;color:var(--ink-muted)">
-        <strong>POC Demo Accounts:</strong><br/>
-        Owner: <code>owner@kesaricafe.demo</code> / <code>kesari123</code><br/>
-        Staff: <code>kitchen@kesaricafe.demo</code> / <code>staff123</code>
+        <strong>Demo Accounts (This Restaurant):</strong><br/>
+        Owner: <code id="hint-owner-email">owner@kesaricafe.demo</code> / <code id="hint-owner-pass">kesari123</code><br/>
+        Staff: <code id="hint-staff-email">kitchen@kesaricafe.demo</code> / <code>staff123</code>
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn btn-outline btn-sm" id="fill-owner" type="button">Fill Owner</button>
           <button class="btn btn-outline btn-sm" id="fill-staff" type="button">Fill Staff</button>
         </div>
       </div>
-      <div style="text-align:center;margin-top:14px"><a href="/" style="font-size:13px;color:var(--brand);font-weight:700">← Back to Hub</a></div>
+      <div style="text-align:center;margin-top:14px"><a href="/" style="font-size:13px;color:var(--brand);font-weight:700">← All 3 Restaurants</a></div>
     </div>
   </div>
 
@@ -197,6 +197,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=12"></script>
+  <script type="module" src="/js/admin.js?v=13"></script>
 </body>
 </html>
