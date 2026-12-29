@@ -57,8 +57,48 @@ function persistCart() {
 }
 
 const i18n = {
-  en: { callWaiter: 'Call waiter', requestBill: 'Request bill', reviewTitle: 'How was your meal?', reviewSub: 'We ask every guest the same way — no discounts for stars.', add: 'Add', soldOut: 'Sold out' },
-  hi: { callWaiter: 'वेटर बुलाएँ', requestBill: 'बिल मँगवाएँ', reviewTitle: 'खाना कैसा लगा?', reviewSub: 'हम हर मेहमान से एक ही तरह पूछते हैं — स्टार के बदले कोई छूट नहीं।', add: 'जोड़ें', soldOut: 'खत्म' },
+  en: {
+    tabMenu: 'Menu',
+    tabOrders: 'Orders',
+    tabBill: 'Bill & Pay',
+    tabReview: 'Review',
+    dineIn: 'Dine-In',
+    takeaway: 'Takeaway',
+    delivery: 'Delivery',
+    rewards: 'Rewards',
+    bookQueue: 'Book / Queue',
+    callWaiter: 'Call waiter',
+    requestBill: 'Request bill',
+    reviewTitle: 'How was your meal?',
+    reviewSub: 'We ask every guest the same way — no discounts for stars.',
+    add: 'Add',
+    soldOut: 'Sold out',
+    all: 'All',
+    customize: 'Customize / note',
+    bestseller: 'Bestseller',
+    searchPh: 'Search pizza, burger, biryani, chai…',
+  },
+  te: {
+    tabMenu: 'మెనూ',
+    tabOrders: 'ఆర్డర్లు',
+    tabBill: 'బిల్ & పే',
+    tabReview: 'రివ్యూ',
+    dineIn: 'డైన్-ఇన్',
+    takeaway: 'టేక్‌అవే',
+    delivery: 'డెలివరీ',
+    rewards: 'రివార్డులు',
+    bookQueue: 'బుక్ / క్యూ',
+    callWaiter: 'వెయిటర్ పిలవండి',
+    requestBill: 'బిల్ అడగండి',
+    reviewTitle: 'భోజనం ఎలా ఉంది?',
+    reviewSub: 'మేము ప్రతి అతిథిని ఒకేలా అడుగుతాము — స్టార్స్‌కు డిస్కౌంట్ లేదు.',
+    add: 'జోడించండి',
+    soldOut: 'అయిపోయింది',
+    all: 'అన్నీ',
+    customize: 'మార్పులు / నోట్',
+    bestseller: 'బెస్ట్ సెల్లర్',
+    searchPh: 'పిజ్జా, బర్గర్, బిర్యానీ, చాయ్ వెతకండి…',
+  },
 };
 const t = (k) => (i18n[state.lang] && i18n[state.lang][k]) || i18n.en[k] || k;
 
@@ -66,7 +106,15 @@ function setTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll('.g-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
   ['menu', 'orders', 'bill', 'review'].forEach((n) => {
-    document.getElementById(`tab-${n}`).style.display = n === tab ? '' : 'none';
+    const sec = document.getElementById(`tab-${n}`);
+    if (n === tab) {
+      sec.style.display = '';
+      sec.classList.remove('tab-pane-in');
+      void sec.offsetWidth;
+      sec.classList.add('tab-pane-in');
+    } else {
+      sec.style.display = 'none';
+    }
   });
   updateCartBar();
   if (tab === 'orders') renderOrders();
@@ -165,12 +213,12 @@ function renderWaiterBanner() {
 
 function renderCategories() {
   const strip = document.getElementById('cat-strip');
-  const allBtn = `<button class="cat-pill ${state.selectedCat === 'all' ? 'active' : ''}" data-cat="all" type="button">${state.lang === 'hi' ? 'सभी' : 'All'}</button>`;
+  const allBtn = `<button class="cat-pill ${state.selectedCat === 'all' ? 'active' : ''}" data-cat="all" type="button">${t('all')}</button>`;
   strip.innerHTML =
     allBtn +
     state.categories
       .map((c) => {
-        const lbl = state.lang === 'hi' && c.name_hi ? c.name_hi : c.name;
+        const lbl = state.lang === 'te' && c.name_hi ? c.name_hi : c.name;
         return `<button class="cat-pill ${String(state.selectedCat) === String(c.id) ? 'active' : ''}" data-cat="${c.id}" type="button">${esc(lbl)}</button>`;
       })
       .join('');
@@ -202,13 +250,13 @@ function renderMenu() {
   for (const cat of state.categories) {
     const catItems = filtered.filter((i) => i.category_id === cat.id);
     if (!catItems.length) continue;
-    const catLabel = state.lang === 'hi' && cat.name_hi ? cat.name_hi : cat.name;
+    const catLabel = state.lang === 'te' && cat.name_hi ? cat.name_hi : cat.name;
     html += `<div class="cat-heading"><span>${esc(catLabel)}</span><span style="font-size:12px;color:var(--ink-soft);font-weight:600">${catItems.length}</span></div>`;
     for (const it of catItems) {
       const soldOut = !it.is_available || it.stock_qty <= 0;
       const qty = itemQtyInCart(it.id);
-      const displayName = state.lang === 'hi' && it.name_hi ? it.name_hi : it.name;
-      const delay = Math.min(280, staggerIdx * 32);
+      const displayName = state.lang === 'te' && it.name_hi ? it.name_hi : it.name;
+      const delay = Math.min(260, staggerIdx * 28);
       staggerIdx++;
       html += `
         <article class="dish-card stagger-in ${soldOut ? 'sold-out' : ''}" style="animation-delay:${delay}ms">
@@ -222,7 +270,7 @@ function renderMenu() {
             <div class="dish-price-row">
               <span class="dish-price tnum">${inr(it.price)}</span>
               ${it.prep_mins ? `<span class="dish-meta-tiny">• ${it.prep_mins}m</span>` : ''}
-              ${it.is_popular ? '<span class="pill pill-new" style="font-size:10px;padding:2px 6px">Bestseller</span>' : ''}
+              ${it.is_popular ? `<span class="pill pill-new" style="font-size:10px;padding:2px 6px">${t('bestseller')}</span>` : ''}
               ${!soldOut && it.stock_qty <= 5 ? `<span class="pill pill-cooking" style="font-size:10px;padding:2px 6px">${it.stock_qty} left</span>` : ''}
             </div>
           </div>
@@ -230,8 +278,8 @@ function renderMenu() {
             ${
               soldOut
                 ? `<span class="pill pill-muted">${t('soldOut')}</span>`
-                : `<button type="button" class="add-btn" data-add-id="${it.id}">${qty > 0 ? `Add (${qty})` : t('add')}</button>
-                   <button type="button" class="cust-hint" style="background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline" data-note-id="${it.id}">Customize / note</button>`
+                : `<button type="button" class="add-btn" data-add-id="${it.id}">${qty > 0 ? `${t('add')} (${qty})` : t('add')}</button>
+                   <button type="button" class="cust-hint" style="background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline" data-note-id="${it.id}">${t('customize')}</button>`
             }
           </div>
         </article>`;
@@ -269,6 +317,12 @@ function addToCart(dish, modifiers = [], modExtra = 0, note = '', sourceEl = nul
   else buzz(12);
   renderMenu();
   updateCartBar();
+  const bar = document.querySelector('.cart-bar');
+  if (bar) {
+    bar.classList.remove('cart-pop');
+    void bar.offsetWidth;
+    bar.classList.add('cart-pop');
+  }
 }
 
 function openCustomizer(dish, sourceEl = null) {
@@ -881,9 +935,12 @@ setInterval(() => {
 // Wire controls
 document.querySelectorAll('.g-tab').forEach((btn) => (btn.onclick = () => setTab(btn.dataset.tab)));
 document.getElementById('lang-btn').onclick = () => {
-  state.lang = state.lang === 'en' ? 'hi' : 'en';
-  document.getElementById('lang-btn').textContent = state.lang === 'en' ? 'हिन्दी' : 'English';
+  state.lang = state.lang === 'en' ? 'te' : 'en';
+  document.documentElement.lang = state.lang;
+  document.getElementById('lang-btn').textContent = state.lang === 'en' ? 'తెలుగు' : 'English';
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  const sInp = document.getElementById('search-input');
+  if (sInp) sInp.placeholder = t('searchPh');
   renderCategories();
   renderMenu();
 };

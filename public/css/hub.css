@@ -10,8 +10,8 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(255, 250, 245, 0.92);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 .topbar-inner {
@@ -540,8 +540,15 @@
   .demo-grid .demo-pane { display: none; min-height: 70dvh; }
   .demo-grid .demo-pane.m-active { display: flex; }
   .demo-top { padding: 12px 14px; }
-  .demo-controls { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .demo-controls { width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; gap: 8px; }
   .demo-controls::-webkit-scrollbar { display: none; }
+  .demo-controls > * { flex-shrink: 0; }
+  .demo-mobile-tabs { overflow-x: auto; }
+  .dmt-btn { white-space: nowrap; font-size: 11.5px; padding: 0 6px; }
+  .hero h1 { font-size: clamp(26px, 8vw, 34px); }
+  .hero p { font-size: 14.5px; }
+  .hero-actions .btn { width: 100%; }
+  .hero-qr-card .qr-box { width: 150px; height: 150px; }
   .print-toolbar .field { width: 100% !important; min-width: 0 !important; flex: none !important; }
   .launch-grid, .pb-grid, .jobs-grid, .calc-grid, .calc-result { grid-template-columns: 1fr; }
   .nav-links { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; padding-bottom: 2px; max-width: 100%; }
@@ -551,6 +558,10 @@
   .pitch-close { margin: 8px 12px 0; padding: 16px; }
   .pitch-close h2 { font-size: 20px; }
 }
+[data-theme="dark"] .obj-card,
+[data-theme="dark"] .hero-qr-card { background: var(--surface); color: var(--ink); }
+[data-theme="dark"] .qr-tent { background: #fff; color: #161616; }
+[data-theme="dark"] .mobile-hub-dock { background: rgba(11, 17, 32, 0.96); }
 @media print {
   body { background: #fff; }
   .topbar, .print-toolbar, .no-print { display: none !important; }

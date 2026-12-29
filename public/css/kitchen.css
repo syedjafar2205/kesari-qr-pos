@@ -40,16 +40,26 @@ body.kds-body {
   border: 1px solid var(--navy-border);
   border-radius: var(--radius-pill);
   padding: 3px;
+  gap: 2px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
 }
+.station-tabs::-webkit-scrollbar { display: none; }
 .st-tab {
   background: transparent;
   border: 0;
   color: #cbd5e1;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: var(--radius-pill);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 160ms var(--ease-out), color 160ms ease, transform 120ms ease;
 }
+.st-tab:active { transform: scale(0.95); }
 .st-tab.active {
   background: var(--brand);
   color: #fff;
@@ -108,10 +118,13 @@ body.kds-body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
 }
-.ticket-head h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-.ticket-head small { color: var(--ink-soft); font-size: 12px; }
+.ticket-head > div:first-child { min-width: 0; flex: 1; }
+.ticket-head h2 { margin: 0; font-size: 21px; letter-spacing: -0.02em; }
+.ticket-head small { color: var(--ink-soft); font-size: 12px; overflow-wrap: anywhere; }
 .timer-badge {
   font-size: 13px;
   font-weight: 800;
@@ -269,11 +282,13 @@ body.kds-body {
 @media (max-width: 680px) {
   .kds-bar { padding: 12px 14px; gap: 10px; }
   .kds-title h1 { font-size: 17px; }
-  .kds-clock { font-size: 16px; }
-  .kds-controls { width: 100%; justify-content: space-between; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .kds-clock { font-size: 15px; }
+  .kds-controls { width: 100%; justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; gap: 8px; }
   .kds-controls::-webkit-scrollbar { display: none; }
+  .kds-controls > * { flex-shrink: 0; }
+  .kds-alert { flex-direction: column; align-items: flex-start; }
   .alert-strip { padding: 10px 12px 0; }
   .kds-grid { padding: 12px 12px calc(32px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 1fr; gap: 12px; }
-  .ticket-foot .btn { min-height: 46px; font-size: 14.5px; }
+  .ticket-foot .btn { min-height: 46px; font-size: 14px; }
   .recall-bar { margin: 8px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
 }

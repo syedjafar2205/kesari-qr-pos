@@ -147,6 +147,9 @@ function renderView(view) {
     settings: renderSettings,
   };
   (map[view] || renderOverview)();
+  root.classList.remove('view-enter');
+  void root.offsetWidth;
+  root.classList.add('view-enter');
 }
 
 function renderHourlyChart(hourly) {

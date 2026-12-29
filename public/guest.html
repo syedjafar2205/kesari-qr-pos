@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Menu — Kesari Cafe</title>
   <meta name="theme-color" content="#F26B1D" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="/manifest-guest.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-guest.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-guest.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=10" />
-  <link rel="stylesheet" href="/css/guest.css?v=10" />
+  <link rel="stylesheet" href="/css/tokens.css?v=11" />
+  <link rel="stylesheet" href="/css/guest.css?v=11" />
 </head>
 <body class="guest-body">
   <div class="guest-shell">
@@ -22,13 +25,13 @@
             <span class="eta-chip" id="eta-chip">⏱ ~12 min prep</span>
           </div>
         </div>
-        <button class="lang-btn" id="lang-btn" type="button">हिन्दी</button>
+        <button class="lang-btn" id="lang-btn" type="button">తెలుగు</button>
       </div>
       <div class="g-tabs">
-        <button class="g-tab active" data-tab="menu" type="button">Menu</button>
-        <button class="g-tab" data-tab="orders" type="button">Orders<span class="tab-badge" id="orders-dot" style="display:none"></span></button>
-        <button class="g-tab" data-tab="bill" type="button">Bill &amp; Pay</button>
-        <button class="g-tab" data-tab="review" type="button">Review</button>
+        <button class="g-tab active" data-tab="menu" type="button" data-i18n="tabMenu">Menu</button>
+        <button class="g-tab" data-tab="orders" type="button"><span data-i18n="tabOrders">Orders</span><span class="tab-badge" id="orders-dot" style="display:none"></span></button>
+        <button class="g-tab" data-tab="bill" type="button" data-i18n="tabBill">Bill &amp; Pay</button>
+        <button class="g-tab" data-tab="review" type="button" data-i18n="tabReview">Review</button>
       </div>
     </header>
 
@@ -43,12 +46,12 @@
         <button class="quick-btn" id="btn-req-bill" type="button">🧾 <span data-i18n="requestBill">Request bill</span></button>
       </div>
 
-      <div style="display:flex;gap:7px;padding:0 14px 8px;overflow-x:auto" id="mode-pills">
-        <button class="chip-sel on" data-mode="dine_in" type="button">🪑 Dine-In</button>
-        <button class="chip-sel" data-mode="takeaway" type="button">🛍 Takeaway</button>
-        <button class="chip-sel" data-mode="delivery" type="button">🛵 Delivery</button>
-        <button class="chip-sel" id="btn-open-loyalty" type="button">🎁 Rewards</button>
-        <button class="chip-sel" id="btn-open-booking" type="button">📅 Book / Queue</button>
+      <div class="mode-pills" id="mode-pills">
+        <button class="chip-sel on" data-mode="dine_in" type="button">🪑 <span data-i18n="dineIn">Dine-In</span></button>
+        <button class="chip-sel" data-mode="takeaway" type="button">🛍 <span data-i18n="takeaway">Takeaway</span></button>
+        <button class="chip-sel" data-mode="delivery" type="button">🛵 <span data-i18n="delivery">Delivery</span></button>
+        <button class="chip-sel" id="btn-open-loyalty" type="button">🎁 <span data-i18n="rewards">Rewards</span></button>
+        <button class="chip-sel" id="btn-open-booking" type="button">📅 <span data-i18n="bookQueue">Book / Queue</span></button>
       </div>
 
       <div class="g-filters">
@@ -287,6 +290,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/guest.js?v=10"></script>
+  <script type="module" src="/js/guest.js?v=11"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@
   --shadow-md: 0 10px 28px rgba(34, 18, 6, 0.08);
   --shadow-lg: 0 20px 50px rgba(20, 12, 6, 0.14);
 
-  --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Motion Design Tokens (Emil Kowalski / Apple physics) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -62,7 +62,8 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
-  line-height: 1.45;
+  overflow-x: clip;
+  line-height: 1.5;
 }
 
 a {
@@ -543,6 +544,73 @@ button {
 @media (hover: hover) and (pointer: fine) {
   .launch-card:hover { transform: translateY(-3px); }
   .dish-card:hover { transform: translateY(-1px); }
+}
+
+/* Shared Flagship Animations (Compositor-only: transform & opacity) */
+@keyframes tabPaneIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.tab-pane-in { animation: tabPaneIn 260ms var(--ease-out) both; }
+
+@keyframes cartPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+.cart-pop { animation: cartPop 320ms var(--ease-spring); }
+
+@keyframes cardFloatIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.view-enter { animation: cardFloatIn 320ms var(--ease-out) both; }
+
+/* Shimmer highlight on hero CTA */
+@keyframes heroSheen {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  55%, 100% { transform: translateX(220%) skewX(-18deg); }
+}
+.hero-shine { position: relative; overflow: hidden; }
+.hero-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+  pointer-events: none;
+  animation: heroSheen 4.4s var(--ease-out) infinite;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-backdrop.open .modal-box {
+  animation: modalIn 280ms var(--ease-spring) both;
+}
+
+/* Mobile-safe wrapping helpers */
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+.table-scroll .data-table { min-width: 580px; }
+
+@media (max-width: 600px) {
+  .pnl-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .pnl-box { padding: 12px; }
+  .pnl-box strong { font-size: 18px; }
+  .pro-grid { grid-template-columns: 1fr; gap: 12px; }
+  .brand-switcher { grid-template-columns: 1fr; gap: 9px; }
+  .brand-chip { padding: 11px 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-pane-in, .cart-pop, .view-enter, .hero-shine::after, .modal-backdrop.open .modal-box {
+    animation: none !important;
+  }
 }
 
 /* ---------- Dark Mode Theme Tokens ---------- */
