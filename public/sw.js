@@ -1,5 +1,5 @@
 // Network-first Service Worker so CSS/JS updates always appear immediately (zero stale UI!)
-const CACHE = 'kesari-pos-v9';
+const CACHE = 'kesari-pos-v10';
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

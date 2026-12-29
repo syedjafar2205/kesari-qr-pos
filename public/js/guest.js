@@ -183,6 +183,13 @@ async function loadMenu() {
   });
   persistCart();
 
+  const heroArt = document.getElementById('hero-dish-art');
+  if (heroArt && state.items.length >= 2) {
+    const picks = state.items.filter((i) => i.is_popular && i.image_url).slice(0, 2);
+    const chosen = picks.length >= 2 ? picks : state.items.slice(0, 2);
+    heroArt.innerHTML = chosen.map((d) => `<img src="${esc(d.image_url)}" alt="" />`).join('');
+  }
+
   renderCategories();
   renderMenu();
   updateCartBar();
@@ -233,7 +240,14 @@ function renderCategories() {
   strip.querySelectorAll('.cat-pill').forEach((btn) => {
     btn.onclick = () => {
       state.selectedCat = btn.dataset.cat;
-      renderCategories();
+      const heroArt = document.getElementById('hero-dish-art');
+  if (heroArt && state.items.length >= 2) {
+    const picks = state.items.filter((i) => i.is_popular && i.image_url).slice(0, 2);
+    const chosen = picks.length >= 2 ? picks : state.items.slice(0, 2);
+    heroArt.innerHTML = chosen.map((d) => `<img src="${esc(d.image_url)}" alt="" />`).join('');
+  }
+
+  renderCategories();
       renderMenu();
     };
   });
@@ -259,7 +273,7 @@ function renderMenu() {
     const catItems = filtered.filter((i) => i.category_id === cat.id);
     if (!catItems.length) continue;
     const catLabel = state.lang === 'te' && cat.name_hi ? cat.name_hi : cat.name;
-    html += `<div class="cat-heading"><span>${esc(catLabel)}</span><span style="font-size:12px;color:var(--ink-soft);font-weight:600">${catItems.length}</span></div>`;
+    html += `<div class="cat-heading"><span>${esc(catLabel)}</span><span style="font-size:12px;color:var(--ink-soft);font-weight:700">${catItems.length}</span></div><div class="g-menu-cards-grid">`;
     for (const it of catItems) {
       const soldOut = !it.is_available || it.stock_qty <= 0;
       const qty = itemQtyInCart(it.id);
@@ -292,6 +306,7 @@ function renderMenu() {
           </div>
         </article>`;
     }
+    html += `</div>`;
   }
   list.innerHTML = html;
 
@@ -427,6 +442,55 @@ function updateCartBar() {
   document.getElementById('cart-bar-text').textContent = `${c} ${c === 1 ? 'item' : 'items'}, ${inr(s)}`;
   document.getElementById('cart-bar-sub').textContent =
     state.session.orders.length > 0 ? `Adds Round ${state.session.orders.length + 1} to Table ${tableNumber}` : `Est. ready in ~${state.kitchenEtaMins} min`;
+  renderDesktopCartPanel();
+}
+
+function renderDesktopCartPanel() {
+  const cntEl = document.getElementById('desk-cart-count');
+  const bodyEl = document.getElementById('desk-cart-body');
+  const footEl = document.getElementById('desk-cart-foot');
+  if (!cntEl || !bodyEl || !footEl) return;
+  const c = cartCount();
+  cntEl.textContent = `${c} ${c === 1 ? 'item' : 'items'}`;
+  if (!c) {
+    bodyEl.innerHTML = `<div style="text-align:center;padding:28px 10px;color:var(--ink-soft);font-size:13px"><div style="font-size:34px;margin-bottom:6px">🛒</div><strong>Your tray is empty</strong><p style="margin:4px 0 0">Tap any dish to add it here live.</p></div>`;
+    footEl.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);text-align:center">Live ETA: ~${state.kitchenEtaMins} min</div>`;
+    return;
+  }
+  bodyEl.innerHTML = state.cart
+    .map(
+      (e, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:14px;background:#FAFBFD">
+        <div style="min-width:0;flex:1">
+          <strong style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.item.name)}</strong>
+          ${e.modifiers.length ? `<small style="color:var(--brand-dark);font-size:10.5px">${esc(e.modifiers.join(', '))}</small>` : ''}
+          <div class="tnum" style="font-size:12px;color:var(--ink-muted)">${inr((e.item.price + e.modExtra) * e.qty)}</div>
+        </div>
+        <div class="qty-stepper" style="min-height:30px">
+          <button type="button" data-ddec="${idx}" style="width:24px;height:30px">−</button>
+          <span style="min-width:16px;font-size:12px">${e.qty}</span>
+          <button type="button" data-dinc="${idx}" style="width:24px;height:30px">+</button>
+        </div>
+      </div>`
+    )
+    .join('');
+  bodyEl.querySelectorAll('[data-dinc]').forEach((b) => (b.onclick = () => { state.cart[Number(b.dataset.dinc)].qty++; persistCart(); renderMenu(); updateCartBar(); }));
+  bodyEl.querySelectorAll('[data-ddec]').forEach((b) => (b.onclick = () => {
+    const idx = Number(b.dataset.ddec);
+    state.cart[idx].qty--;
+    if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+    persistCart(); renderMenu(); updateCartBar();
+  }));
+  const sub = cartSubtotalBase() + parcelFeeTotal();
+  footEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:15px;margin-bottom:10px">
+      <span style="color:var(--ink-muted);font-weight:700">Subtotal</span>
+      <strong class="tnum">${inr(sub)}</strong>
+    </div>
+    <button class="btn btn-primary" id="desk-checkout-btn" type="button" style="width:100%;min-height:46px">Review &amp; Launch Order →</button>
+    <small style="display:block;text-align:center;color:var(--ink-soft);margin-top:6px;font-size:11px">Add promo, rewards &amp; spice notes next</small>
+  `;
+  const btn = document.getElementById('desk-checkout-btn');
+  if (btn) btn.onclick = () => { renderCartSheet(); document.getElementById('cart-sheet').classList.add('open'); };
 }
 
 function renderCartSheet() {
@@ -968,6 +1032,13 @@ document.getElementById('lang-btn').onclick = () => {
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
   const sInp = document.getElementById('search-input');
   if (sInp) sInp.placeholder = t('searchPh');
+  const heroArt = document.getElementById('hero-dish-art');
+  if (heroArt && state.items.length >= 2) {
+    const picks = state.items.filter((i) => i.is_popular && i.image_url).slice(0, 2);
+    const chosen = picks.length >= 2 ? picks : state.items.slice(0, 2);
+    heroArt.innerHTML = chosen.map((d) => `<img src="${esc(d.image_url)}" alt="" />`).join('');
+  }
+
   renderCategories();
   renderMenu();
 };

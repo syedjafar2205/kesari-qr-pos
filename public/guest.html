@@ -11,24 +11,27 @@
   <link rel="manifest" href="/manifest-guest.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-guest.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-guest.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=12" />
-  <link rel="stylesheet" href="/css/editorial.css?v=12" />
-  <link rel="stylesheet" href="/css/guest.css?v=12" />
+  <link rel="stylesheet" href="/css/tokens.css?v=14" />
+  <link rel="stylesheet" href="/css/editorial.css?v=14" />
+  <link rel="stylesheet" href="/css/flagship.css?v=14" />
+  <link rel="stylesheet" href="/css/guest.css?v=14" />
 </head>
 <body class="guest-body">
-  <div class="guest-shell">
-    <header class="g-header">
-      <div class="g-header-top">
-        <div class="g-brand">
-          <h1 id="rest-name">Kesari Cafe</h1>
-          <div class="g-sub-row">
-            <span class="table-chip" id="table-chip">Table 7</span>
-            <span class="eta-chip" id="eta-chip">⏱ ~12 min prep</span>
+  <div class="guest-layout">
+  <div class="guest-shell-modern">
+    <header class="guest-hero-banner">
+      <div class="guest-hero-flex">
+        <div class="g-brand" style="min-width:0;flex:1">
+          <h1 id="rest-name" style="margin:0;font-family:var(--fg-display);font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-0.03em;line-height:1.05;color:#fff">Kesari Cafe</h1>
+          <div class="g-sub-row" style="margin-top:8px">
+            <span class="table-chip" id="table-chip" style="background:#fff;color:#0B0D12">Table 7</span>
+            <span class="eta-chip" id="eta-chip" style="background:rgba(255,255,255,.22);color:#fff;border:0">⏱ ~12 min prep</span>
+            <button class="lang-btn" id="lang-btn" type="button" style="background:rgba(11,13,18,.35);color:#fff;border-color:rgba(255,255,255,.45)">తెలుగు</button>
           </div>
         </div>
-        <button class="lang-btn" id="lang-btn" type="button">తెలుగు</button>
+        <div class="guest-hero-art" id="hero-dish-art"></div>
       </div>
-      <div class="g-tabs">
+      <div class="g-tabs" style="margin-top:14px;background:rgba(11,13,18,.26);border-color:rgba(255,255,255,.18);position:relative;z-index:2">
         <button class="g-tab active" data-tab="menu" type="button" data-i18n="tabMenu">Menu</button>
         <button class="g-tab" data-tab="orders" type="button"><span data-i18n="tabOrders">Orders</span><span class="tab-badge" id="orders-dot" style="display:none"></span></button>
         <button class="g-tab" data-tab="bill" type="button" data-i18n="tabBill">Bill &amp; Pay</button>
@@ -116,6 +119,17 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- Permanent Sticky Cart Panel on Desktop & iPad (>= 861px) -->
+  <aside class="guest-desktop-cart" aria-label="Live order cart">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;font-family:var(--fg-display);font-size:20px">Your Order</h3>
+      <span class="pill pill-new tnum" id="desk-cart-count">0 items</span>
+    </div>
+    <div id="desk-cart-body" style="display:flex;flex-direction:column;gap:8px;min-height:110px"></div>
+    <div id="desk-cart-foot" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong)"></div>
+  </aside>
   </div>
 
   <!-- Always-Visible Floating Call Waiter Button (every tab!) -->
@@ -291,6 +305,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/guest.js?v=12"></script>
+  <script type="module" src="/js/guest.js?v=14"></script>
 </body>
 </html>
