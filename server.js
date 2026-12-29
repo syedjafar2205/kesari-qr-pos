@@ -496,7 +496,10 @@ const server = http.createServer(async (req, res) => {
     // ---------- Public API: Info & QR ----------
     if (method === 'GET' && pathname === '/api/info') {
       const addrs = getLanAddresses();
-      const baseUrl = getPrimaryBaseUrl(PORT);
+      const fwdProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+      const reqHost = String(req.headers.host || '').trim();
+      const isPublicHost = reqHost && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)(:\d+)?$/.test(reqHost);
+      const baseUrl = isPublicHost ? `${fwdProto || 'https'}://${reqHost}` : getPrimaryBaseUrl(PORT);
       const backups = fs
         .readdirSync(BACKUP_DIR)
         .filter((f) => f.endsWith('.sqlite'))
@@ -724,6 +727,46 @@ const server = http.createServer(async (req, res) => {
         const ev = evaluatePromo(rest.id, body.code, Number(body.subtotal) || 0);
         if (ev.error) return json(res, 400, { error: ev.error });
         return json(res, 200, { code: ev.code, discount: ev.discount, label: ev.promo?.label || '' });
+      }
+
+      // Live QR Scan Ping (powers real-time "Just Scanned!" pulse on QR Scanner wall & Dashboard)
+      const scanMatch = sub.match(/^\/table\/(\d+)\/scan$/);
+      if (method === 'POST' && scanMatch) {
+        const tableNumber = Number(scanMatch[1]);
+        const ts = Date.now();
+        broadcast(rest.id, 'table_scanned', { tableNumber, scannedAt: ts, restaurant: rest.name });
+        return json(res, 200, { ok: true, tableNumber, scannedAt: ts });
+      }
+
+      // Public live status summary per table for Real-Time QR Scanner Wall (no private guest PII)
+      if (method === 'GET' && sub === '/qr-live') {
+        const tables = db.prepare('SELECT number, label, zone, seats, status, needs_cleaning FROM tables WHERE restaurant_id = ? ORDER BY number ASC').all(rest.id);
+        const sums = db.prepare(
+          `SELECT table_number, COUNT(*) AS orders, SUM(total) AS total,
+                  MAX(CASE WHEN payment_status = 'pending_verification' THEN 1 ELSE 0 END) AS pay_pending
+           FROM orders WHERE restaurant_id = ? AND session_closed = 0 AND status != 'cancelled'
+           GROUP BY table_number`
+        ).all(rest.id);
+        const alerts = db.prepare(
+          `SELECT table_number, alert_type FROM service_alerts WHERE restaurant_id = ? AND status = 'open'`
+        ).all(rest.id);
+        const sumMap = Object.fromEntries(sums.map((s) => [s.table_number, s]));
+        const alertSet = {};
+        for (const a of alerts) {
+          alertSet[a.table_number] = alertSet[a.table_number] || {};
+          alertSet[a.table_number][a.alert_type] = true;
+        }
+        return json(res, 200, {
+          restaurant: publicRestaurant(rest),
+          tables: tables.map((t) => ({
+            ...t,
+            activeOrders: sumMap[t.number]?.orders || 0,
+            activeTotal: Math.round(sumMap[t.number]?.total || 0),
+            payPending: Boolean(sumMap[t.number]?.pay_pending),
+            waiterCalling: Boolean(alertSet[t.number]?.waiter),
+            billRequested: Boolean(alertSet[t.number]?.bill),
+          })),
+        });
       }
 
       // Guest: Table session (active orders, bill total, discounts, tip, UPI QR URI)

@@ -5,37 +5,71 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#F26B1D" />
-  <link rel="manifest" href="/manifest.json" />
-  <title>Print Table QR Codes — Kesari Cafe</title>
-  <link rel="stylesheet" href="/css/tokens.css?v=12" />
-  <link rel="stylesheet" href="/css/editorial.css?v=12" />
-  <link rel="stylesheet" href="/css/hub.css?v=12" />
+  <meta name="theme-color" content="#111111" />
+  <title>Live Table QR Scanners</title>
+  <link rel="stylesheet" href="/css/tokens.css?v=13" />
+  <link rel="stylesheet" href="/css/editorial.css?v=13" />
+  <link rel="stylesheet" href="/css/hub.css?v=13" />
+  <style>
+    .qr-live-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .qr-live-free { background: #ECFDF5; color: #065F46; }
+    .qr-live-occupied { background: #FFF7ED; color: #9A3412; border: 1px solid #FDBA74; }
+    .qr-live-bill { background: #FEF3C7; color: #92400E; border: 1px solid #F59E0B; }
+    .qr-live-alert { background: #FEE2E2; color: #991B1B; border: 1px solid #F87171; animation: pulse 1.3s infinite; }
+    .qr-live-clean { background: #EFF6FF; color: #1E40AF; border: 1px solid #93C5FD; }
+    @keyframes scanFlash {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8); border-color: #10B981; }
+      40% { transform: scale(1.03); box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); border-color: #10B981; }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .qr-tent.just-scanned { animation: scanFlash 1.1s var(--ease-out) 2; border-color: #10B981 !important; }
+    .qr-scan-toast {
+      position: absolute; top: 8px; right: 8px;
+      background: #10B981; color: #fff; font-size: 10.5px; font-weight: 800;
+      padding: 3px 9px; border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(16,185,129,0.4);
+    }
+    .qr-tent { position: relative; transition: border-color 200ms ease, transform 180ms var(--ease-out); }
+    .qr-link-line {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px; color: var(--ink-soft);
+      word-break: break-all; margin: 6px 0 8px;
+      background: var(--surface-warm); padding: 4px 7px; border-radius: 6px;
+    }
+  </style>
 </head>
-<body>
+<body class="ed-page">
   <main class="wrap">
-    <div class="section-title no-print">
+    <div class="section-title no-print" style="margin-top:20px">
       <div>
-        <h2>Print-Ready Table QR Generator</h2>
-        <p>Scan on mobile data or same Wi-Fi. Includes Step 6's small arm's-length test sheet.</p>
+        <div class="ed-eyebrow">Real-time QR scanners</div>
+        <h2 style="font-family:var(--ed-serif);font-weight:400;font-size:clamp(28px,4vw,38px);margin:0">Live Table QR Codes</h2>
+        <p id="qr-sub">Scan any card with a real phone camera — it opens that exact restaurant &amp; table instantly and lights up live here.</p>
       </div>
-      <button class="btn btn-primary" onclick="window.print()" type="button">🖨 Print / Save PDF</button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="live-indicator" id="qr-live-dot"><span class="live-dot"></span> Live Sync</span>
+        <button class="btn btn-primary" onclick="window.print()" type="button">🖨 Print / Save PDF</button>
+      </div>
     </div>
 
     <div class="print-toolbar no-print">
-      <div class="field" style="flex:2;min-width:240px">
-        <label>Base URL encoded in QR (auto-detected LAN IP — replace with HTTPS domain when live)</label>
-        <input class="input" id="base-url-input" placeholder="http://192.168.1.5:3000" />
+      <div class="field" style="flex:2;min-width:220px">
+        <label>Live URL encoded inside every QR code (auto-uses your Render HTTPS link online!)</label>
+        <input class="input" id="base-url-input" placeholder="https://kesari-qr-pos.onrender.com" />
       </div>
-      <div class="field" style="width:120px">
-        <label>Tables count</label>
+      <div class="field" style="width:110px">
+        <label>Tables</label>
         <input class="input" id="tables-count-input" type="number" min="1" max="40" value="8" />
       </div>
-      <div class="field" style="width:200px">
+      <div class="field" style="width:185px">
         <label>Print Layout</label>
         <select class="select" id="layout-select">
           <option value="tent">Table Tent Cards (A4)</option>
-          <option value="small-test">Small Test Grid (Step 6 QA)</option>
+          <option value="small-test">Small QA Test Grid</option>
         </select>
       </div>
       <button class="btn btn-dark" id="regen-btn" type="button">Regenerate</button>
@@ -44,6 +78,6 @@
     <section class="qr-grid" id="qr-grid"></section>
   </main>
 
-  <script type="module" src="/js/qr-print.js?v=12"></script>
+  <script type="module" src="/js/qr-print.js?v=13"></script>
 </body>
 </html>

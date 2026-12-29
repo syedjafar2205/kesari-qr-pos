@@ -114,6 +114,13 @@ function setupSSE() {
     tables_updated: () => {
       if (['overview', 'tables'].includes(currentView)) renderView(currentView);
     },
+    table_scanned: (ev) => {
+      toast(`📱 Table ${ev.tableNumber} QR scanned live!`, 'info');
+      if (currentView === 'tables') {
+        selectedIsoTable = Number(ev.tableNumber) || selectedIsoTable;
+        renderView('tables');
+      }
+    },
     whatsapp: () => {
       if (currentView === 'whatsapp') renderView('whatsapp');
     },

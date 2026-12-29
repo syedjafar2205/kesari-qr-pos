@@ -15,6 +15,12 @@ import { mountRestNav } from '/js/rest-nav.js?v=12';
 const slug = getSlugFromPath();
 const tableNumber = getTableFromPath();
 mountRestNav({ active: 'menu' });
+
+// Notify QR Scanner Wall & Owner Dashboard in real time when a guest scans this table QR
+fetch(`/api/r/${encodeURIComponent(slug)}/table/${tableNumber}/scan`, { method: 'POST' }).catch(() => {});
+
+// Auto-select Takeaway or Delivery if scanned from Counter/Takeaway QR (?mode=takeaway)
+const initUrlMode = new URLSearchParams(window.location.search).get('mode');
 const CART_KEY = `kqr_cart_${slug}_t${tableNumber}`;
 
 const state = {
@@ -1174,4 +1180,12 @@ connectEvents(slug, {
 
 if (window.location.hash === '#review') setTab('review');
 if (window.location.hash === '#bill') setTab('bill');
-loadMenu().then(loadSession).catch((e) => toast(e.message, 'err'));
+loadMenu()
+  .then(loadSession)
+  .then(() => {
+    if (initUrlMode === 'takeaway' || initUrlMode === 'delivery') {
+      const modeBtn = document.querySelector(`#mode-pills [data-mode="${initUrlMode}"]`);
+      if (modeBtn) modeBtn.click();
+    }
+  })
+  .catch((e) => toast(e.message, 'err'));
