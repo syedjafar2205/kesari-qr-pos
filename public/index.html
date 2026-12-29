@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Kesari Cafe — Restaurant QR Ordering System &amp; Sales POC</title>
+  <meta name="theme-color" content="#F26B1D" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/hub.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand-mark" href="/">
+        <span class="brand-dot" id="hub-dot">K</span>
+        <span id="hub-brand">Kesari Cafe</span>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-link active" href="/">Hub</a>
+        <a class="nav-link" href="/demo">5-Min Demo</a>
+        <a class="nav-link" href="/table/7">Guest Menu</a>
+        <a class="nav-link" href="/kitchen">Kitchen KDS</a>
+        <a class="nav-link" href="/admin">Dashboard</a>
+        <a class="nav-link" href="/qr-print">QR Codes</a>
+        <a class="nav-link" href="/playbook">Playbook &amp; ROI</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <span class="hero-tag">Full-Stack Working POC • Zero Missing Features</span>
+        <h1>Scan. Order. Cook. Track. Earn.</h1>
+        <p>Every screen from the Restaurant QR Playbook running live on real SQLite storage with instant Server-Sent Events sync — built to walk into a restaurant, hand the owner your QR, and close the deal.</p>
+        <div class="hero-actions">
+          <a class="btn btn-dark" href="/demo">Launch 5-Min Live Pitch</a>
+          <a class="btn btn-outline" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)" href="/table/7">Open Guest Menu (Table 7)</a>
+        </div>
+      </div>
+      <div class="hero-qr-card">
+        <span class="pill pill-new">Point any phone on Wi-Fi</span>
+        <div class="qr-box"><img id="hero-qr-img" alt="Scan to open Table 7 Guest Menu" /></div>
+        <div style="font-weight:800;font-size:15px">Table 7 — Live Menu</div>
+        <div class="hero-qr-url tnum" id="hero-qr-url">Loading LAN URL…</div>
+      </div>
+    </section>
+
+    <div class="section-title">
+      <div>
+        <h2>Open any screen</h2>
+        <p>Real-time connected: place an order on Guest Menu and watch Kitchen, Dashboard &amp; WhatsApp update instantly.</p>
+      </div>
+      <span class="live-indicator"><span class="live-dot"></span> SQLite + Live SSE</span>
+    </div>
+
+    <section class="launch-grid">
+      <a class="launch-card dark" href="/demo">
+        <div class="launch-icon">🎬</div>
+        <h3>5-Minute Live Pitch Console</h3>
+        <p>All 4 screens side by side (Guest phone, Kitchen KDS, Owner Dashboard, WhatsApp alert) with 1-click demo order &amp; closing summary.</p>
+        <div class="meta-row"><span>Open pitch view</span><span>→</span></div>
+      </a>
+
+      <a class="launch-card" href="/table/7">
+        <div class="launch-icon">📱</div>
+        <h3>Guest Phone Menu (Table 7)</h3>
+        <p>English/Hindi toggle, veg filter, search, sold-out lock, multi-round cart, live status, Call Waiter, Request Bill, UPI QR &amp; review opt-in.</p>
+        <div class="meta-row"><span>Try as a guest</span><span>→</span></div>
+      </a>
+
+      <a class="launch-card" href="/kitchen">
+        <div class="launch-icon">🍳</div>
+        <h3>Kitchen Display Screen</h3>
+        <p>Dark tablet KDS with station tabs (Kitchen / Chai &amp; Bar), live timers, audio chime, Recall, and Waiter / Bill alert banners.</p>
+        <div class="meta-row"><span>Open KDS tablet</span><span>→</span></div>
+      </a>
+
+      <a class="launch-card" href="/admin">
+        <div class="launch-icon">📊</div>
+        <h3>Owner &amp; Counter Dashboard</h3>
+        <p>Live ₹ revenue, hourly chart, table billing &amp; GST receipt, menu CRUD + photo upload, monthly 1-page report, WhatsApp API &amp; white-label settings.</p>
+        <div class="meta-row"><span>Sign in (demo pre-filled)</span><span>→</span></div>
+      </a>
+
+      <a class="launch-card" href="/qr-print">
+        <div class="launch-icon">🖨️</div>
+        <h3>Print-Ready Table QR Codes</h3>
+        <p>Vector QR table tents for every table plus the small arm's-length QA test sheet from Step 6 — works offline with auto LAN IP detection.</p>
+        <div class="meta-row"><span>Generate &amp; print</span><span>→</span></div>
+      </a>
+
+      <a class="launch-card" href="/playbook">
+        <div class="launch-icon">📘</div>
+        <h3>Agency Playbook, Pricing &amp; ROI</h3>
+        <p>Interactive profit calculator, 4-tool comparison matrix, Hinglish objection answers, persistent Go-Live / QA / Security checklists &amp; legal ground rules.</p>
+        <div class="meta-row"><span>Open playbook hub</span><span>→</span></div>
+      </a>
+    </section>
+
+    <div class="section-title">
+      <div>
+        <h2>All 8 Playbook Jobs — Built In</h2>
+        <p>Zero missing add-ons, zero external billing hacks.</p>
+      </div>
+    </div>
+
+    <section class="jobs-grid">
+      <div class="job-tile"><span class="job-num">1</span><strong>Table QR opens menu</strong><span>No app download, Hindi/English, 15 dishes</span></div>
+      <div class="job-tile"><span class="job-num">2</span><strong>Order reaches kitchen</strong><span>Instant SSE tickets, station routing &amp; chime</span></div>
+      <div class="job-tile"><span class="job-num">3</span><strong>Live guest order status</strong><span>Received → Cooking → Ready → Served</span></div>
+      <div class="job-tile"><span class="job-num">4</span><strong>Call waiter &amp; bill</strong><span>One-tap table alerts on KDS &amp; counter</span></div>
+      <div class="job-tile"><span class="job-num">5</span><strong>Pay by UPI or counter</strong><span>Dynamic UPI Intent QR with exact bill total</span></div>
+      <div class="job-tile"><span class="job-num">6</span><strong>Owner dashboard</strong><span>Orders, menu, stock, GST bills &amp; reports</span></div>
+      <div class="job-tile"><span class="job-num">7</span><strong>WhatsApp alerts &amp; summary</strong><span>Official Meta Cloud API + live demo simulator</span></div>
+      <div class="job-tile"><span class="job-num">8</span><strong>Reviews &amp; feedback</strong><span>Fair star rating + opt-in consent enforced</span></div>
+    </section>
+
+    <footer class="footer">
+      <div>Demo Owner Login: <code>owner@kesaricafe.demo</code> / <code>kesari123</code> &nbsp;•&nbsp; Staff: <code>kitchen@kesaricafe.demo</code> / <code>staff123</code></div>
+      <div>White-label ready • Change default passwords before deploying live.</div>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { apiFetch, applyBrandColor } from '/js/api.js';
+    async function init() {
+      try {
+        const [info, rests] = await Promise.all([apiFetch('/api/info'), apiFetch('/api/restaurants')]);
+        const r = rests.restaurants[0];
+        if (r) {
+          applyBrandColor(r.brand_color);
+          document.getElementById('hub-brand').textContent = r.name;
+          document.getElementById('hub-dot').textContent = r.name.charAt(0).toUpperCase();
+        }
+        const t7Url = `${info.primaryBaseUrl}/r/${r ? r.slug : 'kesari-cafe'}/table/7`;
+        document.getElementById('hero-qr-url').textContent = t7Url;
+        document.getElementById('hero-qr-img').src = `/api/qr?size=280&data=${encodeURIComponent(t7Url)}`;
+      } catch (e) {
+        document.getElementById('hero-qr-url').textContent = window.location.origin + '/table/7';
+      }
+    }
+    init();
+  </script>
+  <nav class="mobile-hub-dock" aria-label="Quick navigation">
+    <a class="mh-btn active" href="/"><span>🏠</span><small>Hub</small></a>
+    <a class="mh-btn" href="/demo"><span>🎬</span><small>Demo</small></a>
+    <a class="mh-btn" href="/table/7"><span>📱</span><small>Menu</small></a>
+    <a class="mh-btn" href="/kitchen"><span>🍳</span><small>KDS</small></a>
+    <a class="mh-btn" href="/admin"><span>📊</span><small>Admin</small></a>
+  </nav>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Menu — Kesari Cafe</title>
+  <meta name="theme-color" content="#F26B1D" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/tokens.css?v=5" />
+  <link rel="stylesheet" href="/css/guest.css?v=5" />
+</head>
+<body class="guest-body">
+  <div class="guest-shell">
+    <header class="g-header">
+      <div class="g-header-top">
+        <div class="g-brand">
+          <h1 id="rest-name">Kesari Cafe</h1>
+          <div class="g-sub-row">
+            <span class="table-chip" id="table-chip">Table 7</span>
+            <span class="eta-chip" id="eta-chip">⏱ ~12 min prep</span>
+          </div>
+        </div>
+        <button class="lang-btn" id="lang-btn" type="button">हिन्दी</button>
+      </div>
+      <div class="g-tabs">
+        <button class="g-tab active" data-tab="menu" type="button">Menu</button>
+        <button class="g-tab" data-tab="orders" type="button">Orders<span class="tab-badge" id="orders-dot" style="display:none"></span></button>
+        <button class="g-tab" data-tab="bill" type="button">Bill &amp; Pay</button>
+        <button class="g-tab" data-tab="review" type="button">Review</button>
+      </div>
+    </header>
+
+    <!-- Live Two-Way Waiter Status Banner (shows across ALL tabs!) -->
+    <div id="waiter-banner" style="display:none"></div>
+
+    <section id="tab-menu">
+      <div class="promo-strip" id="promo-strip" style="display:none"></div>
+
+      <div class="g-actions">
+        <button class="quick-btn" id="btn-call-waiter" type="button">🔔 <span data-i18n="callWaiter">Call waiter</span></button>
+        <button class="quick-btn" id="btn-req-bill" type="button">🧾 <span data-i18n="requestBill">Request bill</span></button>
+      </div>
+
+      <div class="g-filters">
+        <div class="search-row">
+          <input class="input" id="search-input" type="search" placeholder="Search chai, roll, thali, biryani…" />
+          <button class="veg-toggle" id="veg-btn" type="button"><span class="veg-dot"></span> Veg</button>
+        </div>
+        <div class="cat-strip" id="cat-strip"></div>
+      </div>
+
+      <div class="g-menu-list" id="menu-list"></div>
+      <div class="paper-note" id="paper-note">Paper menu is always available at the table.</div>
+    </section>
+
+    <section id="tab-orders" style="display:none">
+      <div class="g-panel" id="orders-panel"></div>
+    </section>
+
+    <section id="tab-bill" style="display:none">
+      <div class="g-panel" id="bill-panel"></div>
+    </section>
+
+    <section id="tab-review" style="display:none">
+      <div class="g-panel">
+        <div class="card">
+          <h3 style="margin:0 0 4px" data-i18n="reviewTitle">How was your meal?</h3>
+          <p style="margin:0 0 8px;font-size:13px;color:var(--ink-muted)" data-i18n="reviewSub">
+            We ask every guest the same way — no discounts for stars.
+          </p>
+          <div class="star-row" id="star-row">
+            <button class="star-btn on" data-star="1" type="button">★</button>
+            <button class="star-btn on" data-star="2" type="button">★</button>
+            <button class="star-btn on" data-star="3" type="button">★</button>
+            <button class="star-btn on" data-star="4" type="button">★</button>
+            <button class="star-btn on" data-star="5" type="button">★</button>
+          </div>
+          <div class="tag-row" id="review-tags">
+            <button class="tag-chip on" type="button">Tasty food</button>
+            <button class="tag-chip" type="button">Fast service</button>
+            <button class="tag-chip" type="button">Clean</button>
+            <button class="tag-chip" type="button">Great vibe</button>
+            <button class="tag-chip" type="button">Value for money</button>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Comment (optional)</label>
+            <textarea class="textarea" id="rev-comment" placeholder="What did you enjoy or what can we improve?"></textarea>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Your name (optional)</label>
+            <input class="input" id="rev-name" placeholder="e.g. Priya" />
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>WhatsApp number (optional — only for thank-you &amp; feedback link)</label>
+            <input class="input" id="rev-phone" inputmode="tel" placeholder="10-digit mobile number" />
+          </div>
+          <label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-size:12.5px;color:var(--ink-muted);cursor:pointer">
+            <input type="checkbox" id="rev-consent" style="width:17px;height:17px;margin-top:2px;accent-color:var(--green)" />
+            <span>Yes, I agree to receive a single WhatsApp thank-you / review link from this restaurant. (Unchecked by default.)</span>
+          </label>
+          <button class="btn btn-primary" id="btn-submit-review" style="width:100%;margin-top:14px" type="button">Submit Feedback</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Always-Visible Floating Call Waiter Button (every tab!) -->
+  <button class="waiter-fab" id="waiter-fab" type="button" title="Call waiter" aria-label="Call waiter">🔔</button>
+
+  <div class="cart-bar-wrap" id="cart-bar-wrap" style="display:none">
+    <div class="cart-bar">
+      <div class="cart-bar-summary">
+        <strong class="tnum" id="cart-bar-text">0 items, ₹0</strong>
+        <small id="cart-bar-sub">Tap to review &amp; launch to kitchen</small>
+      </div>
+      <button class="btn btn-primary btn-sm" id="btn-open-cart" type="button">Review Order →</button>
+    </div>
+  </div>
+
+  <!-- Dish Customizer / Note Sheet -->
+  <div class="sheet-backdrop" id="custom-sheet">
+    <div class="sheet-box"><div class="sheet-handle"></div><div id="custom-sheet-body"></div></div>
+  </div>
+
+  <!-- 120s Modify Order Sheet -->
+  <div class="sheet-backdrop" id="modify-sheet">
+    <div class="sheet-box"><div class="sheet-handle"></div><div id="modify-sheet-body"></div></div>
+  </div>
+
+  <!-- Cart Sheet with Spice/Dietary/Serving/Parcel -->
+  <div class="sheet-backdrop" id="cart-sheet">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>Your Order • Table <span id="cart-tbl">7</span></h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-cart" type="button">✕</button>
+      </div>
+      <div id="cart-items-list" style="display:flex;flex-direction:column;gap:9px"></div>
+
+      <div id="upsell-wrap" style="margin-top:14px;display:none">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Complete your meal (Pairs well with)</strong>
+        <div class="upsell-rail" id="upsell-rail"></div>
+      </div>
+
+      <div style="margin-top:12px">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Quick Preferences (shown bold on kitchen ticket)</strong>
+        <div class="chip-wrap" id="dietary-chips">
+          <button class="chip-sel" data-tag="Mild / Non-Spicy" type="button">😌 Mild / Non-Spicy</button>
+          <button class="chip-sel" data-tag="Extra Spicy" type="button">🌶 Extra Spicy</button>
+          <button class="chip-sel" data-tag="Jain (No Onion/Garlic)" type="button">🙏 Jain</button>
+          <button class="chip-sel" data-tag="Less Oil" type="button">💧 Less Oil</button>
+          <button class="chip-sel danger" data-tag="Allergy Alert" type="button">⚠️ Allergy</button>
+        </div>
+      </div>
+
+      <div style="margin-top:10px">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Serving Preference</strong>
+        <div class="chip-wrap" id="serve-chips">
+          <button class="chip-sel on" data-serve="Serve as ready" type="button">As ready</button>
+          <button class="chip-sel" data-serve="Drinks first" type="button">Drinks first</button>
+          <button class="chip-sel" data-serve="Bring all together" type="button">All together</button>
+        </div>
+      </div>
+
+      <label style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface-warm);border:1px solid var(--brand-border);font-size:13px;font-weight:700;cursor:pointer">
+        <span>🛍 Pack as Takeaway / Parcel (+₹<span id="pack-fee-lbl">10</span>/item)</span>
+        <input type="checkbox" id="parcel-toggle" style="width:18px;height:18px;accent-color:var(--brand)" />
+      </label>
+
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <input class="input" id="promo-input" placeholder="Promo code (e.g. WELCOME10)" style="text-transform:uppercase;min-height:38px" />
+        <button class="btn btn-outline btn-sm" id="btn-apply-promo" type="button" style="min-height:38px">Apply</button>
+      </div>
+      <div id="promo-feedback" style="font-size:12px;margin-top:4px"></div>
+
+      <div style="margin-top:12px">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Staff Appreciation / Tip (optional)</strong>
+        <div class="chip-grid" id="tip-chips">
+          <button class="chip-sel on" data-tip="0" type="button">₹0</button>
+          <button class="chip-sel" data-tip="20" type="button">₹20</button>
+          <button class="chip-sel" data-tip="50" type="button">₹50</button>
+          <button class="chip-sel" data-tip="100" type="button">₹100</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:12px">
+        <label>Your name &amp; extra kitchen instructions</label>
+        <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px">
+          <input class="input" id="guest-name" placeholder="Name" style="min-height:38px" />
+          <input class="input" id="order-notes" placeholder="e.g. Peanut allergy, no ice" style="min-height:38px" />
+        </div>
+      </div>
+
+      <div class="field" id="pin-field" style="margin-top:10px;display:none">
+        <label>🔒 4-digit Table PIN (ask your server — prevents prank orders)</label>
+        <input class="input tnum" id="table-pin-input" maxlength="6" inputmode="numeric" placeholder="e.g. 4218" style="min-height:38px;letter-spacing:0.2em;font-weight:800" />
+      </div>
+
+      <div id="cart-totals" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);font-size:13.5px"></div>
+      <button class="btn btn-primary" id="btn-confirm-order" style="width:100%;margin-top:14px;min-height:48px;font-size:15px" type="button">🚀 Launch Order to Kitchen</button>
+    </div>
+  </div>
+
+  <!-- Call Waiter Sheet (Expanded real-world reasons) -->
+  <div class="sheet-backdrop" id="waiter-sheet">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>Call waiter to Table <span id="waiter-tbl">7</span></h3>
+        <button class="btn btn-ghost btn-sm" id="btn-close-waiter" type="button">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+        <button class="btn btn-outline" data-reason="Water refill" type="button">💧 Water</button>
+        <button class="btn btn-outline" data-reason="Extra plates / cutlery" type="button">🍽 Cutlery</button>
+        <button class="btn btn-outline" data-reason="Tissues / napkins" type="button">🧻 Tissues</button>
+        <button class="btn btn-outline" data-reason="Extra sauce / chutney" type="button">🥫 Extra Sauce</button>
+        <button class="btn btn-outline" data-reason="Clean table" type="button">✨ Clean Table</button>
+        <button class="btn btn-outline" data-reason="Pack leftovers" type="button">🛍 Pack Leftovers</button>
+        <button class="btn btn-outline" data-reason="Baby / high chair" type="button">👶 Baby Chair</button>
+        <button class="btn btn-outline" data-reason="Urgent order change" type="button">🙋 Order Help</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/guest.js?v=5"></script>
+</body>
+</html>

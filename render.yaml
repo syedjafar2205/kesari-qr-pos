@@ -1,0 +1,17 @@
+# One-click Render Free Blueprint — Permanent HTTPS demo link you can WhatsApp to restaurants
+services:
+  - type: web
+    name: kesari-qr-pos
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DATA_DIR
+        value: /tmp/kesari-data
+      - key: OWNER_INITIAL_PASSWORD
+        generateValue: true

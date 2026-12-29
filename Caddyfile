@@ -1,0 +1,7 @@
+# Replace menu.yourdomain.com with your real domain pointed at your server IP.
+# Caddy automatically provisions and renews HTTPS certificates.
+menu.yourdomain.com {
+  reverse_proxy qr-pos:3000 {
+    flush_interval -1
+  }
+}

@@ -1,0 +1,2256 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { openDatabase, resetRestaurantDemoData, seedRestaurantContent } from './lib/db.js';
+import {
+  hashPassword,
+  verifyPassword,
+  createSession,
+  getSessionUser,
+  destroySession,
+  sessionCookieHeader,
+  clearCookieHeader,
+} from './lib/auth.js';
+import { generateQRSvg } from './lib/qrcode.js';
+import {
+  dispatchWhatsApp,
+  dispatchWebhook,
+  buildNewOrderMessage,
+  buildDailySummaryMessage,
+  buildReviewMessage,
+} from './lib/whatsapp.js';
+import { getLanAddresses, getPrimaryBaseUrl } from './lib/network.js';
+import { loadEnvFile, getEnv } from './lib/env.js';
+import { createRazorpayOrder, verifyRazorpaySignature, verifyRazorpayWebhook } from './lib/payments.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+loadEnvFile(path.join(__dirname, '.env'));
+
+const PORT = Number(getEnv('PORT', 3000));
+const DATA_DIR = path.resolve(getEnv('DATA_DIR', path.join(__dirname, 'data')));
+const DB_PATH = path.join(DATA_DIR, 'kesari.sqlite');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const UPLOAD_DIR = path.join(PUBLIC_DIR, 'images', 'uploads');
+
+fs.mkdirSync(BACKUP_DIR, { recursive: true });
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const db = openDatabase(DB_PATH);
+
+// SSE Client Registry per restaurantId
+const sseClients = new Map();
+function broadcast(restaurantId, event, data) {
+  const set = sseClients.get(restaurantId);
+  if (!set || set.size === 0) return;
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of set) {
+    try {
+      res.write(payload);
+    } catch {
+      set.delete(res);
+    }
+  }
+}
+
+// Track daily closing summaries already triggered today
+const dailySummarySentDate = new Map();
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function json(res, status, data, headers = {}) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    ...headers,
+  });
+  res.end(JSON.stringify(data));
+}
+
+function sendHtml(res, fileName) {
+  const full = path.join(PUBLIC_DIR, fileName);
+  fs.readFile(full, (err, content) => {
+    if (err) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'SAMEORIGIN',
+    });
+    res.end(content);
+  });
+  const shutdown = (sig) => {
+    console.log(`\nReceived ${sig}. Closing SQLite database cleanly...`);
+    server.close(() => {
+      try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); db.close(); } catch {}
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+function readBody(req, maxBytes = 6 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
+  });
+  const shutdown = (sig) => {
+    console.log(`\nReceived ${sig}. Closing SQLite database cleanly...`);
+    server.close(() => {
+      try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); db.close(); } catch {}
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+const loginAttempts = new Map();
+function checkLoginRateLimit(ip) {
+  const now = Date.now();
+  const windowMs = 15 * 60_000;
+  const entry = loginAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= 8) return false;
+  entry.count += 1;
+  return true;
+}
+
+function publicRestaurant(r) {
+  if (!r) return null;
+  const { wa_access_token, webhook_secret, payment_online_key_secret, payment_webhook_secret, table_pin, ...safe } = r;
+  return {
+    ...safe,
+    wa_configured: Boolean(r.wa_phone_number_id && r.wa_access_token),
+    webhook_configured: Boolean(r.webhook_url),
+    razorpay_configured: Boolean(
+      (r.payment_online_key_id || process.env.RAZORPAY_KEY_ID) &&
+      (r.payment_online_key_secret || process.env.RAZORPAY_KEY_SECRET)
+    ),
+    table_pin_enabled: Boolean(r.table_pin_enabled),
+  };
+}
+
+function getRestaurant(slug) {
+  if (!slug || slug === 'default') {
+    return db.prepare('SELECT * FROM restaurants ORDER BY id ASC LIMIT 1').get();
+  }
+  return db.prepare('SELECT * FROM restaurants WHERE slug = ?').get(slug);
+}
+
+function requireAuth(req, res, slug, ownerOnly = false) {
+  const user = getSessionUser(db, req);
+  if (!user) {
+    json(res, 401, { error: 'Please sign in to continue.' });
+    return null;
+  }
+  const rest = getRestaurant(slug);
+  if (!rest) {
+    json(res, 404, { error: 'Restaurant not found.' });
+    return null;
+  }
+  if (ownerOnly && user.role !== 'owner') {
+    json(res, 403, { error: 'Owner access required.' });
+    return null;
+  }
+  return { user, rest };
+}
+
+function hydrateOrders(orders) {
+  if (!orders.length) return [];
+  const stmt = db.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC');
+  return orders.map((o) => ({ ...o, items: stmt.all(o.id) }));
+}
+
+function computeStats(rid, sinceMs) {
+  const rows = db
+    .prepare(
+      `SELECT id, subtotal, tax, total, status, payment_status, payment_method, table_number, session_closed, created_at
+       FROM orders
+       WHERE restaurant_id = ? AND created_at >= ? AND status != 'cancelled'
+       ORDER BY created_at ASC`
+    )
+    .all(rid, sinceMs);
+
+  let totalSales = 0;
+  let paidSales = 0;
+  const paySplit = { upi: 0, cash: 0, card: 0, online: 0, unpaid: 0 };
+  const hourly = Array.from({ length: 24 }, (_, h) => ({ hour: h, sales: 0, orders: 0 }));
+
+  for (const r of rows) {
+    totalSales += r.total;
+    const hr = new Date(r.created_at).getHours();
+    hourly[hr].sales += r.total;
+    hourly[hr].orders += 1;
+    if (r.payment_status === 'paid') {
+      paidSales += r.total;
+      const m = r.payment_method || 'cash';
+      paySplit[m] = (paySplit[m] || 0) + r.total;
+    } else {
+      paySplit.unpaid += r.total;
+    }
+  }
+
+  const topDishes = db
+    .prepare(
+      `SELECT oi.name, SUM(oi.quantity) AS qty, SUM(oi.quantity * oi.price) AS revenue
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       WHERE o.restaurant_id = ? AND o.created_at >= ? AND o.status != 'cancelled'
+       GROUP BY oi.name
+       ORDER BY qty DESC
+       LIMIT 5`
+    )
+    .all(rid, sinceMs);
+
+  const openTables = db
+    .prepare(
+      `SELECT COUNT(DISTINCT table_number) AS c FROM orders
+       WHERE restaurant_id = ? AND session_closed = 0 AND status != 'cancelled'`
+    )
+    .get(rid).c;
+
+  return {
+    ordersCount: rows.length,
+    totalSales: Math.round(totalSales),
+    paidSales: Math.round(paidSales),
+    avgOrderValue: rows.length ? Math.round(totalSales / rows.length) : 0,
+    openTables,
+    topDishes,
+    topDish: topDishes[0]?.name || '',
+    paySplit,
+    hourly,
+  };
+}
+
+function buildUpiUri(rest, amount, note) {
+  if (!rest.upi_id) return '';
+  const params = new URLSearchParams({
+    pa: rest.upi_id,
+    pn: rest.upi_name || rest.name,
+    am: Number(amount).toFixed(2),
+    cu: 'INR',
+    tn: note,
+  });
+  return `upi://pay?${params.toString()}`;
+}
+
+function csvCell(val) {
+  const s = String(val ?? '');
+  if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+function recomputeTableStatus(rid, tableNumber) {
+  const openOrders = db
+    .prepare(
+      `SELECT COUNT(*) AS c, MIN(created_at) AS first_at FROM orders
+       WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled'`
+    )
+    .get(rid, tableNumber);
+  const openBill = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM service_alerts
+       WHERE restaurant_id = ? AND table_number = ? AND alert_type = 'bill' AND status = 'open'`
+    )
+    .get(rid, tableNumber).c;
+  const existingTbl = db.prepare('SELECT status, needs_cleaning FROM tables WHERE restaurant_id = ? AND number = ?').get(rid, tableNumber);
+  let status = 'free';
+  if (openBill > 0) status = 'bill_requested';
+  else if (openOrders.c > 0) status = 'occupied';
+  else if (existingTbl && existingTbl.needs_cleaning) status = 'needs_cleaning';
+  db.prepare(
+    'UPDATE tables SET status = ?, opened_at = ?, needs_cleaning = ? WHERE restaurant_id = ? AND number = ?'
+  ).run(status, status === 'free' || status === 'needs_cleaning' ? null : openOrders.first_at || Date.now(), status === 'needs_cleaning' ? 1 : 0, rid, tableNumber);
+  return status;
+}
+
+function hydrateOrderWithWindow(rest, order) {
+  if (!order) return null;
+  const winSec = Number(rest.edit_window_sec) || 120;
+  const editableUntil = order.created_at + winSec * 1000;
+  return {
+    ...order,
+    edit_window_sec: winSec,
+    editable_until: editableUntil,
+    can_modify: order.status === 'new' && Date.now() < editableUntil,
+  };
+}
+
+function createOrderCode(rid) {
+  const count = db.prepare('SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ?').get(rid).c;
+  return `ORD-${String(100 + count + 1)}`;
+}
+
+function createInvoiceNo(rest) {
+  const prefix = rest.name.replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'RS';
+  const count = db.prepare('SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ?').get(rest.id).c;
+  return `${prefix}/26-27/${String(count + 1).padStart(4, '0')}`;
+}
+
+function parseModifiersJson(str) {
+  try {
+    const v = JSON.parse(str || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+function resolveModifiers(dish, chosenLabels) {
+  const groups = parseModifiersJson(dish.modifiers_json);
+  const wanted = Array.isArray(chosenLabels) ? chosenLabels.map((x) => String(x).trim()) : [];
+  const valid = [];
+  let extra = 0;
+  for (const g of groups) {
+    for (const opt of g.options || []) {
+      if (wanted.includes(opt.label)) {
+        valid.push(opt.label);
+        extra += Number(opt.price) || 0;
+      }
+    }
+  }
+  return { labels: valid, text: valid.join(', '), extra };
+}
+
+function estimateKitchenEta(rid, extraPrepMins = 0) {
+  const queue = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND status IN ('new', 'cooking')`
+    )
+    .get(rid).c;
+  return Math.min(45, Math.max(5, Math.round(extraPrepMins + queue * 2.5)));
+}
+
+function evaluatePromo(rid, rawCode, subtotal) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return { code: '', discount: 0, promo: null };
+  const promo = db
+    .prepare('SELECT * FROM promos WHERE restaurant_id = ? AND UPPER(code) = ? AND is_active = 1')
+    .get(rid, code);
+  if (!promo) return { error: `Promo code "${code}" is invalid or inactive.` };
+  if (subtotal < promo.min_order) {
+    return { error: `${promo.code} needs minimum order ₹${promo.min_order}.` };
+  }
+  const discount =
+    promo.type === 'percent'
+      ? Math.round((subtotal * promo.value) / 100)
+      : Math.round(Math.min(subtotal, promo.value));
+  return { code: promo.code, discount, promo };
+}
+
+// Run SQLite online backup
+export function runBackup() {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const fileName = `kesari-backup-${stamp}.sqlite`;
+  const target = path.join(BACKUP_DIR, fileName);
+  db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
+  const stat = fs.statSync(target);
+  return { fileName, sizeBytes: stat.size, createdAt: Date.now() };
+}
+
+function startOfDayMs() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function startOfMonthMs() {
+  const d = new Date();
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+// Automated closing-time WhatsApp summary check every 60s
+setInterval(async () => {
+  const now = new Date();
+  const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const todayKey = now.toISOString().slice(0, 10);
+  const rests = db.prepare('SELECT * FROM restaurants WHERE wa_auto_daily_summary = 1').all();
+  for (const r of rests) {
+    if (r.closing_time === hhmm && dailySummarySentDate.get(r.id) !== todayKey) {
+      dailySummarySentDate.set(r.id, todayKey);
+      const stats = computeStats(r.id, startOfDayMs());
+      const msg = buildDailySummaryMessage(r, stats);
+      await dispatchWhatsApp(db, {
+        restaurant: r,
+        recipientType: 'owner',
+        toPhone: r.wa_owner_phone,
+        messageType: 'daily_summary',
+        bodyText: msg,
+        broadcast,
+      });
+      await dispatchWebhook(db, { restaurant: r, event: 'day.closed', payload: stats });
+    }
+  }
+}, 60_000).unref();
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, `http://${req.headers.host || `localhost:${PORT}`}`);
+    const pathname = decodeURIComponent(url.pathname);
+    const method = req.method || 'GET';
+
+    // ---------- Static assets ----------
+    if (
+      method === 'GET' &&
+      (pathname.startsWith('/css/') ||
+        pathname.startsWith('/js/') ||
+        pathname.startsWith('/images/') ||
+        pathname === '/manifest.json' ||
+        pathname === '/sw.js' ||
+        pathname === '/favicon.ico')
+    ) {
+      const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+      const fullPath = path.join(PUBLIC_DIR, safePath);
+      if (!fullPath.startsWith(PUBLIC_DIR)) return json(res, 403, { error: 'Forbidden' });
+      fs.readFile(fullPath, (err, content) => {
+        if (err) {
+          res.writeHead(404);
+          res.end('Not found');
+          return;
+        }
+        const ext = path.extname(fullPath).toLowerCase();
+        res.writeHead(200, {
+          'Content-Type': MIME[ext] || 'application/octet-stream',
+          'Cache-Control': ext === '.svg' || ext === '.png' ? 'public, max-age=3600' : 'no-cache',
+        });
+        res.end(content);
+      });
+      return;
+    }
+
+    // ---------- HTML Page Routes ----------
+    if (method === 'GET') {
+      if (pathname === '/' || pathname === '/index.html') return sendHtml(res, 'index.html');
+      if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return sendHtml(res, 'kitchen.html');
+      if (pathname === '/admin' || /^\/r\/[^/]+\/admin\/?$/.test(pathname)) return sendHtml(res, 'admin.html');
+      if (pathname === '/demo') return sendHtml(res, 'demo.html');
+      if (pathname === '/qr-print' || /^\/r\/[^/]+\/qr-print\/?$/.test(pathname)) return sendHtml(res, 'qr-print.html');
+      if (pathname === '/playbook') return sendHtml(res, 'playbook.html');
+      if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname) || /^\/r\/[^/]+\/print\/(kot|bill)\/[^/]+/.test(pathname)) {
+        return sendHtml(res, 'print.html');
+      }
+      if (/^\/table\/\d+\/?$/.test(pathname) || /^\/r\/[^/]+\/table\/\d+\/?$/.test(pathname)) {
+        return sendHtml(res, 'guest.html');
+      }
+      if (pathname === '/guest' || /^\/r\/[^/]+\/?$/.test(pathname)) return sendHtml(res, 'guest.html');
+    }
+
+    // ---------- Public API: Health Check (Docker / UptimeRobot) ----------
+    if (method === 'GET' && pathname === '/api/health') {
+      const ok = db.prepare('SELECT 1 AS ok').get()?.ok === 1;
+      let clients = 0;
+      for (const s of sseClients.values()) clients += s.size;
+      return json(res, ok ? 200 : 503, {
+        status: ok ? 'healthy' : 'unhealthy',
+        uptimeSec: Math.round(process.uptime()),
+        sseClients: clients,
+        memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+        time: new Date().toISOString(),
+      });
+    }
+
+    // ---------- Public API: Info & QR ----------
+    if (method === 'GET' && pathname === '/api/info') {
+      const addrs = getLanAddresses();
+      const baseUrl = getPrimaryBaseUrl(PORT);
+      const backups = fs
+        .readdirSync(BACKUP_DIR)
+        .filter((f) => f.endsWith('.sqlite'))
+        .sort()
+        .reverse()
+        .slice(0, 10)
+        .map((f) => {
+          const st = fs.statSync(path.join(BACKUP_DIR, f));
+          return { fileName: f, sizeBytes: st.size, mtime: st.mtimeMs };
+        });
+      return json(res, 200, {
+        ok: true,
+        port: PORT,
+        lanAddresses: addrs,
+        primaryBaseUrl: baseUrl,
+        nodeVersion: process.version,
+        backups,
+        demoCredentials: {
+          ownerEmail: 'owner@kesaricafe.demo',
+          staffEmail: 'kitchen@kesaricafe.demo',
+          note: 'Change default passwords in Settings before going live.',
+        },
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/qr') {
+      const data = url.searchParams.get('data') || getPrimaryBaseUrl(PORT);
+      const size = Math.min(800, Math.max(80, Number(url.searchParams.get('size') || 260)));
+      const dark = /^#[0-9a-fA-F]{6}$/.test(url.searchParams.get('dark') || '') ? url.searchParams.get('dark') : '#171717';
+      const svg = generateQRSvg(data, { size, margin: 3, dark });
+      res.writeHead(200, {
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=600',
+      });
+      res.end(svg);
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/restaurants') {
+      const rows = db.prepare('SELECT id, slug, name, tagline, brand_color, currency FROM restaurants ORDER BY id ASC').all();
+      return json(res, 200, { restaurants: rows });
+    }
+
+    // Create new multi-tenant restaurant (Owner only)
+    if (method === 'POST' && pathname === '/api/restaurants') {
+      const auth = requireAuth(req, res, 'default', true);
+      if (!auth) return;
+      const body = await readBody(req);
+      const name = String(body.name || '').trim();
+      if (!name) return json(res, 400, { error: 'Restaurant name is required.' });
+      const slug = String(body.slug || name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      if (!slug) return json(res, 400, { error: 'Invalid slug.' });
+      const existing = db.prepare('SELECT id FROM restaurants WHERE slug = ?').get(slug);
+      if (existing) return json(res, 409, { error: 'A restaurant with that slug already exists.' });
+      const info = db
+        .prepare(
+          `INSERT INTO restaurants (slug, name, tagline, brand_color, currency, upi_id, upi_name, wa_owner_phone, created_at)
+           VALUES (?, ?, ?, ?, '₹', ?, ?, ?, ?)`
+        )
+        .run(
+          slug,
+          name,
+          String(body.tagline || 'Freshly prepared, order right from your table'),
+          /^#[0-9a-fA-F]{6}$/.test(body.brand_color || '') ? body.brand_color : '#F26B1D',
+          String(body.upi_id || `${slug}@upi`),
+          name,
+          String(body.phone || ''),
+          Date.now()
+        );
+      const newRid = Number(info.lastInsertRowid);
+      seedRestaurantContent(db, newRid, Date.now(), false);
+      return json(res, 201, { restaurant: publicRestaurant(db.prepare('SELECT * FROM restaurants WHERE id = ?').get(newRid)) });
+    }
+
+    // ---------- Auth Routes ----------
+    if (method === 'POST' && pathname === '/api/auth/login') {
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local').split(',')[0].trim();
+      if (!checkLoginRateLimit(ip)) {
+        return json(res, 429, { error: 'Too many login attempts. Please wait 15 minutes and try again.' });
+      }
+      const body = await readBody(req);
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(email);
+      if (!user || !verifyPassword(password, user.password_hash)) {
+        return json(res, 401, { error: 'Invalid email or password.' });
+      }
+      const { token } = createSession(db, user.id);
+      const isHttps = req.headers['x-forwarded-proto'] === 'https';
+      return json(
+        res,
+        200,
+        {
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            is_default_password: Boolean(user.is_default_password),
+          },
+        },
+        { 'Set-Cookie': sessionCookieHeader(token, undefined, isHttps) }
+      );
+    }
+
+    if (method === 'POST' && pathname === '/api/auth/logout') {
+      destroySession(db, req);
+      return json(res, 200, { ok: true }, { 'Set-Cookie': clearCookieHeader() });
+    }
+
+    if (method === 'GET' && pathname === '/api/auth/me') {
+      const user = getSessionUser(db, req);
+      if (!user) return json(res, 401, { error: 'Not signed in.' });
+      return json(res, 200, {
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          is_default_password: Boolean(user.is_default_password),
+        },
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/auth/change-password') {
+      const user = getSessionUser(db, req);
+      if (!user) return json(res, 401, { error: 'Please sign in.' });
+      const body = await readBody(req);
+      const next = String(body.newPassword || '');
+      if (next.length < 8) return json(res, 400, { error: 'Password must be at least 8 characters.' });
+      const currentRow = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id);
+      if (!verifyPassword(String(body.currentPassword || ''), currentRow.password_hash)) {
+        return json(res, 400, { error: 'Current password is incorrect.' });
+      }
+      db.prepare('UPDATE users SET password_hash = ?, is_default_password = 0 WHERE id = ?').run(
+        hashPassword(next),
+        user.id
+      );
+      return json(res, 200, { ok: true });
+    }
+
+    // ---------- Download backup ----------
+    if (method === 'GET' && pathname.startsWith('/api/backup/download/')) {
+      const auth = requireAuth(req, res, 'default', true);
+      if (!auth) return;
+      const file = path.basename(pathname.slice('/api/backup/download/'.length));
+      if (!file.endsWith('.sqlite')) return json(res, 400, { error: 'Invalid file.' });
+      const full = path.join(BACKUP_DIR, file);
+      if (!fs.existsSync(full)) return json(res, 404, { error: 'Backup not found.' });
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${file}"`,
+      });
+      fs.createReadStream(full).pipe(res);
+      return;
+    }
+
+    // ---------- Restaurant-scoped API: /api/r/:slug/... ----------
+    const restMatch = pathname.match(/^\/api\/r\/([^/]+)(\/.*)?$/);
+    if (restMatch) {
+      const slug = restMatch[1];
+      const sub = restMatch[2] || '/';
+      const rest = getRestaurant(slug);
+      if (!rest) return json(res, 404, { error: `Restaurant "${slug}" not found.` });
+
+      // SSE Live Events Stream
+      if (method === 'GET' && sub === '/events') {
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        });
+        res.write(`event: connected\ndata: ${JSON.stringify({ restaurantId: rest.id, time: Date.now() })}\n\n`);
+        let set = sseClients.get(rest.id);
+        if (!set) {
+          set = new Set();
+          sseClients.set(rest.id, set);
+        }
+        set.add(res);
+        const ping = setInterval(() => {
+          try { res.write(': ping\n\n'); } catch { clearInterval(ping); }
+        }, 25_000);
+        req.on('close', () => {
+          clearInterval(ping);
+          set.delete(res);
+        });
+        return;
+      }
+
+      // Guest: Get full menu (with parsed modifiers, promos & live kitchen ETA!)
+      if (method === 'GET' && sub === '/menu') {
+        const categories = db
+          .prepare('SELECT * FROM categories WHERE restaurant_id = ? ORDER BY sort_order ASC, id ASC')
+          .all(rest.id);
+        const items = db
+          .prepare('SELECT * FROM menu_items WHERE restaurant_id = ? ORDER BY sort_order ASC, id ASC')
+          .all(rest.id)
+          .map((i) => ({
+            ...i,
+            modifiers: parseModifiersJson(i.modifiers_json),
+          }));
+        const tables = db
+          .prepare('SELECT * FROM tables WHERE restaurant_id = ? ORDER BY number ASC')
+          .all(rest.id);
+        const promos = db
+          .prepare('SELECT id, code, label, type, value, min_order, is_active FROM promos WHERE restaurant_id = ? AND is_active = 1')
+          .all(rest.id);
+        return json(res, 200, {
+          restaurant: publicRestaurant(rest),
+          categories,
+          items,
+          tables,
+          promos,
+          kitchenEtaMins: estimateKitchenEta(rest.id, 6),
+        });
+      }
+
+      // Guest: Validate promo code
+      if (method === 'POST' && sub === '/promos/validate') {
+        const body = await readBody(req);
+        const ev = evaluatePromo(rest.id, body.code, Number(body.subtotal) || 0);
+        if (ev.error) return json(res, 400, { error: ev.error });
+        return json(res, 200, { code: ev.code, discount: ev.discount, label: ev.promo?.label || '' });
+      }
+
+      // Guest: Table session (active orders, bill total, discounts, tip, UPI QR URI)
+      const tableSessMatch = sub.match(/^\/table\/(\d+)\/session$/);
+      if (method === 'GET' && tableSessMatch) {
+        const tableNumber = Number(tableSessMatch[1]);
+        const openOrders = hydrateOrders(
+          db
+            .prepare(
+              `SELECT * FROM orders
+               WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled'
+               ORDER BY created_at ASC`
+            )
+            .all(rest.id, tableNumber)
+        ).map((o) => hydrateOrderWithWindow(rest, o));
+        // Also return recently closed receipts (last 1 hour) so guests can view/screenshot after paying!
+        const recentClosed = hydrateOrders(
+          db
+            .prepare(
+              `SELECT * FROM orders
+               WHERE restaurant_id = ? AND table_number = ? AND session_closed = 1 AND status != 'cancelled' AND updated_at >= ?
+               ORDER BY updated_at DESC LIMIT 6`
+            )
+            .all(rest.id, tableNumber, Date.now() - 3600_000)
+        );
+        const subtotal = openOrders.reduce((s, o) => s + o.subtotal, 0);
+        const discount = openOrders.reduce((s, o) => s + (o.discount || 0), 0);
+        const tax = openOrders.reduce((s, o) => s + o.tax, 0);
+        const tip = openOrders.reduce((s, o) => s + (o.tip || 0), 0);
+        const total = openOrders.reduce((s, o) => s + o.total, 0);
+        const unpaidTotal = openOrders
+          .filter((o) => o.payment_status !== 'paid')
+          .reduce((s, o) => s + o.total, 0);
+        const alerts = db
+          .prepare(
+            `SELECT * FROM service_alerts
+             WHERE restaurant_id = ? AND table_number = ? AND (status = 'open' OR resolved_at >= ?)
+             ORDER BY created_at DESC LIMIT 5`
+          )
+          .all(rest.id, tableNumber, Date.now() - 5 * 60_000);
+        const tableRow = db.prepare('SELECT * FROM tables WHERE restaurant_id = ? AND number = ?').get(rest.id, tableNumber);
+        const upiUri = unpaidTotal > 0 ? buildUpiUri(rest, unpaidTotal, `${rest.name} Table ${tableNumber}`) : '';
+        return json(res, 200, {
+          tableNumber,
+          table: tableRow || null,
+          orders: openOrders,
+          recentClosed,
+          kitchenEtaMins: estimateKitchenEta(rest.id, 8),
+          summary: { subtotal, discount, tax, tip, total, unpaidTotal },
+          alerts,
+          upiUri,
+          upiQrSvg: upiUri ? generateQRSvg(upiUri, { size: 220, margin: 3 }) : '',
+        });
+      }
+
+      // Guest / Waiter POS: Place order (with modifiers, promo, tip, GST invoice no & ETA!)
+      if (method === 'POST' && sub === '/orders') {
+        const body = await readBody(req);
+        const tableNumber = Number(body.table_number);
+        if (!Number.isInteger(tableNumber) || tableNumber < 1 || tableNumber > 200) {
+          return json(res, 400, { error: 'Valid table number is required.' });
+        }
+        const rawItems = Array.isArray(body.items) ? body.items : [];
+        if (rawItems.length === 0) return json(res, 400, { error: 'Cart is empty.' });
+
+        // Server-side idempotency guard (prevents duplicate kitchen tickets on double-tap / flaky 4G)
+        const idemKey = String(body.idempotency_key || '').trim().slice(0, 80);
+        if (idemKey) {
+          const dup = db
+            .prepare('SELECT * FROM orders WHERE restaurant_id = ? AND idempotency_key = ?')
+            .get(rest.id, idemKey);
+          if (dup) {
+            return json(res, 200, { order: hydrateOrderWithWindow(rest, hydrateOrders([dup])[0]), duplicate: true });
+          }
+        }
+
+        // Anti-prank Table PIN guard (optional setting for real dine-in security!)
+        const sourceCheck = body.source === 'waiter_pos' ? 'waiter_pos' : 'qr';
+        if (sourceCheck === 'qr' && rest.table_pin_enabled) {
+          const pin = String(body.table_pin || '').trim();
+          if (pin !== String(rest.table_pin || '')) {
+            return json(res, 403, { error: 'Incorrect Table PIN. Ask your server for today’s 4-digit PIN.' });
+          }
+        }
+
+        const resolved = [];
+        let maxPrep = 4;
+        for (const ri of rawItems) {
+          const itemId = Number(ri.menu_item_id);
+          const qty = Math.floor(Number(ri.quantity));
+          if (!itemId || qty < 1 || qty > 50) return json(res, 400, { error: 'Invalid item or quantity.' });
+          const dish = db
+            .prepare('SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?')
+            .get(itemId, rest.id);
+          if (!dish) return json(res, 404, { error: `Dish #${itemId} not found.` });
+          if (!dish.is_available || dish.stock_qty <= 0) {
+            return json(res, 409, { error: `"${dish.name}" just sold out. Please remove it from your cart.` });
+          }
+          const mods = resolveModifiers(dish, ri.modifiers);
+          maxPrep = Math.max(maxPrep, Number(dish.prep_mins) || 8);
+          resolved.push({
+            menu_item_id: dish.id,
+            name: dish.name,
+            price: dish.price + mods.extra,
+            unit_extra: mods.extra,
+            modifiers_text: mods.text,
+            quantity: qty,
+            station: dish.station,
+            note: String(ri.note || '').slice(0, 140),
+          });
+        }
+
+        const subtotalBase = resolved.reduce((s, i) => s + i.price * i.quantity, 0);
+        const isParcel = body.is_parcel ? 1 : 0;
+        const parcelFee = isParcel ? resolved.reduce((s, i) => s + i.quantity, 0) * (Number(rest.packing_fee) || 10) : 0;
+        const subtotal = subtotalBase + parcelFee;
+        const promoEval = evaluatePromo(rest.id, body.promo_code, subtotal);
+        if (promoEval.error) return json(res, 400, { error: promoEval.error });
+        const discount = promoEval.discount || 0;
+        const taxable = Math.max(0, subtotal - discount);
+        const taxRate = rest.gst_enabled ? (Number(rest.cgst_pct) + Number(rest.sgst_pct)) / 100 : 0;
+        const rawTax = taxable * taxRate;
+        const tax = Math.round(rawTax);
+        const tip = Math.max(0, Math.min(2000, Math.round(Number(body.tip) || 0)));
+        const exactTotal = taxable + rawTax + tip;
+        const total = Math.round(exactTotal);
+        const roundOff = Number((total - exactTotal).toFixed(2));
+        const now = Date.now();
+        const code = createOrderCode(rest.id);
+        const invoiceNo = createInvoiceNo(rest);
+        const source = body.source === 'waiter_pos' ? 'waiter_pos' : 'qr';
+        const partySize = Math.max(1, Math.min(20, Math.floor(Number(body.party_size) || 2)));
+        const guestName = String(body.guest_name || '').slice(0, 80);
+        const guestPhone = String(body.guest_phone || '').slice(0, 20);
+        const consent = body.whatsapp_consent && guestPhone ? 1 : 0;
+        const servePref = String(body.serve_pref || '').slice(0, 60);
+        const dietaryTags = Array.isArray(body.dietary_tags) ? body.dietary_tags.map((x) => String(x).slice(0, 30)).join(',') : String(body.dietary_tags || '').slice(0, 120);
+        const priorRounds = db
+          .prepare(`SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled'`)
+          .get(rest.id, tableNumber).c;
+        const roundNum = priorRounds + 1;
+
+        let newOrderId;
+        db.exec('BEGIN;');
+        try {
+          const info = db
+            .prepare(
+              `INSERT INTO orders
+               (restaurant_id, order_code, invoice_no, table_number, source, party_size, guest_name, guest_phone, whatsapp_consent, status, payment_status, subtotal, promo_code, discount, tax, tip, round_off, total, notes, serve_pref, dietary_tags, is_parcel, round_num, idempotency_key, session_closed, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+            )
+            .run(rest.id, code, invoiceNo, tableNumber, source, partySize, guestName, guestPhone, consent, subtotal, promoEval.code || '', discount, tax, tip, roundOff, total, String(body.notes || '').slice(0, 200), servePref, dietaryTags, isParcel, roundNum, idemKey, now, now);
+          newOrderId = Number(info.lastInsertRowid);
+          const insItem = db.prepare(
+            `INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, station, note, modifiers_text, unit_extra)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+          const decStock = db.prepare(
+            'UPDATE menu_items SET stock_qty = MAX(0, stock_qty - ?), is_available = CASE WHEN stock_qty - ? <= 0 THEN 0 ELSE is_available END WHERE id = ?'
+          );
+          for (const it of resolved) {
+            insItem.run(newOrderId, it.menu_item_id, it.name, it.price, it.quantity, it.station, it.note, it.modifiers_text, it.unit_extra);
+            decStock.run(it.quantity, it.quantity, it.menu_item_id);
+          }
+          db.prepare(
+            'INSERT OR IGNORE INTO tables (restaurant_id, number, label, zone, seats, status, party_size) VALUES (?, ?, ?, ?, 4, ?, ?)'
+          ).run(rest.id, tableNumber, `Table ${tableNumber}`, 'Main Hall', 'occupied', partySize);
+          db.prepare('UPDATE tables SET party_size = ? WHERE restaurant_id = ? AND number = ?').run(partySize, rest.id, tableNumber);
+          recomputeTableStatus(rest.id, tableNumber);
+          db.exec('COMMIT;');
+        } catch (err) {
+          db.exec('ROLLBACK;');
+          throw err;
+        }
+
+        const order = hydrateOrderWithWindow(rest, hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(newOrderId)])[0]);
+        order.eta_mins = estimateKitchenEta(rest.id, maxPrep);
+        broadcast(rest.id, 'order_created', order);
+        broadcast(rest.id, 'menu_updated', { reason: 'stock' });
+        broadcast(rest.id, 'tables_updated', { tableNumber });
+
+        if (rest.wa_auto_order_alert) {
+          dispatchWhatsApp(db, {
+            restaurant: rest,
+            recipientType: 'owner',
+            toPhone: rest.wa_owner_phone,
+            messageType: 'new_order',
+            bodyText: buildNewOrderMessage(rest, order, resolved),
+            broadcast,
+          }).catch(() => {});
+        }
+        // Automated Low-Stock Owner WhatsApp Alert
+        for (const it of resolved) {
+          const after = db.prepare('SELECT name, stock_qty FROM menu_items WHERE id = ?').get(it.menu_item_id);
+          if (after && after.stock_qty <= 5) {
+            dispatchWhatsApp(db, {
+              restaurant: rest,
+              recipientType: 'owner',
+              toPhone: rest.wa_owner_phone,
+              messageType: 'low_stock',
+              bodyText: `Low stock alert at ${rest.name}\n${after.name}: only ${after.stock_qty} left${after.stock_qty === 0 ? ' (marked SOLD OUT on all menus)' : ''}.`,
+              broadcast,
+            }).catch(() => {});
+          }
+        }
+        dispatchWebhook(db, { restaurant: rest, event: 'order.created', payload: order }).catch(() => {});
+
+        return json(res, 201, { order });
+      }
+
+      // Guest: Mark UPI payment sent (with optional UTR / ref # -> awaits restaurant verification!)
+      const markPaidMatch = sub.match(/^\/table\/(\d+)\/mark-paid-pending$/);
+      if (method === 'POST' && markPaidMatch) {
+        const tableNumber = Number(markPaidMatch[1]);
+        const body = await readBody(req);
+        const utr = String(body.utr || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 32);
+        const now = Date.now();
+        db.prepare(
+          `UPDATE orders SET payment_status = 'pending_verification', payment_method = 'upi', upi_utr = ?, updated_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND payment_status IN ('unpaid', 'rejected')`
+        ).run(utr, now, rest.id, tableNumber);
+        const due = db
+          .prepare(`SELECT SUM(total) AS t FROM orders WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND payment_status = 'pending_verification'`)
+          .get(rest.id, tableNumber)?.t || 0;
+        const reason = `Verify UPI ₹${Math.round(due)}${utr ? ` • UTR: ${utr}` : ' • Check bank app'}`;
+        const ins = db
+          .prepare(
+            `INSERT INTO service_alerts (restaurant_id, table_number, alert_type, reason, status, created_at)
+             VALUES (?, ?, 'bill', ?, 'open', ?)`
+          )
+          .run(rest.id, tableNumber, reason, now);
+        const alert = db.prepare('SELECT * FROM service_alerts WHERE id = ?').get(Number(ins.lastInsertRowid));
+        recomputeTableStatus(rest.id, tableNumber);
+        broadcast(rest.id, 'alert_created', alert);
+        broadcast(rest.id, 'payment_pending', { table_number: tableNumber, amount: Math.round(due), utr });
+        broadcast(rest.id, 'tables_updated', { tableNumber });
+        return json(res, 200, { ok: true, alert, utr, amount: Math.round(due) });
+      }
+
+      // Restaurant Cashier/Owner: CONFIRM payment received -> sends live verified receipt to guest!
+      const confirmPayMatch = sub.match(/^\/table\/(\d+)\/confirm-payment$/);
+      if (method === 'POST' && confirmPayMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const tableNumber = Number(confirmPayMatch[1]);
+        const body = await readBody(req);
+        const payMethod = ['upi', 'cash', 'card', 'online'].includes(body.payment_method) ? body.payment_method : 'upi';
+        const now = Date.now();
+        const openOrders = db
+          .prepare(`SELECT * FROM orders WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled'`)
+          .all(rest.id, tableNumber);
+        const totalPaid = Math.round(openOrders.reduce((s, o) => s + o.total, 0));
+        const inv = openOrders[0]?.invoice_no || `INV-T${tableNumber}`;
+        const utr = openOrders.find((o) => o.upi_utr)?.upi_utr || '';
+        const guestPhone = openOrders.find((o) => o.whatsapp_consent && o.guest_phone)?.guest_phone || '';
+
+        db.prepare(
+          `UPDATE orders SET payment_status = 'paid', payment_method = ?, payment_verified_at = ?, payment_verified_by = ?, session_closed = 1, status = CASE WHEN status = 'cancelled' THEN 'cancelled' ELSE 'served' END, updated_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled'`
+        ).run(payMethod, now, auth.user.name, now, rest.id, tableNumber);
+        db.prepare(
+          `UPDATE service_alerts SET status = 'acknowledged', resolved_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND alert_type = 'bill' AND status = 'open'`
+        ).run(now, rest.id, tableNumber);
+        db.prepare('UPDATE tables SET needs_cleaning = 1 WHERE restaurant_id = ? AND number = ?').run(rest.id, tableNumber);
+        recomputeTableStatus(rest.id, tableNumber);
+
+        const payload = {
+          table_number: tableNumber,
+          amount: totalPaid,
+          payment_method: payMethod,
+          invoice_no: inv,
+          utr,
+          verified_by: auth.user.name,
+          verified_at: now,
+        };
+        broadcast(rest.id, 'payment_confirmed', payload);
+        broadcast(rest.id, 'tables_updated', { tableNumber });
+        broadcast(rest.id, 'order_updated', { table_number: tableNumber, settled: true });
+
+        // Send WhatsApp receipt only if guest opted in!
+        if (guestPhone) {
+          dispatchWhatsApp(db, {
+            restaurant: rest,
+            recipientType: 'guest',
+            toPhone: guestPhone,
+            messageType: 'payment_receipt',
+            bodyText: `Payment confirmed at ${rest.name}!\nAmount: ₹${totalPaid.toLocaleString('en-IN')} (${payMethod.toUpperCase()})\nInvoice: ${inv}\nThank you for dining with us!`,
+            consentVerified: true,
+            broadcast,
+          }).catch(() => {});
+        }
+        return json(res, 200, { ok: true, confirmation: payload });
+      }
+
+      // Restaurant Cashier/Owner: REJECT unreceived UPI payment -> notifies guest immediately!
+      const rejectPayMatch = sub.match(/^\/table\/(\d+)\/reject-payment$/);
+      if (method === 'POST' && rejectPayMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const tableNumber = Number(rejectPayMatch[1]);
+        const body = await readBody(req);
+        const reason = String(body.reason || 'Payment not received yet in restaurant bank account. Please verify or pay at counter.').slice(0, 180);
+        const now = Date.now();
+        db.prepare(
+          `UPDATE orders SET payment_status = 'rejected', updated_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND payment_status = 'pending_verification'`
+        ).run(now, rest.id, tableNumber);
+        db.prepare(
+          `UPDATE service_alerts SET status = 'acknowledged', resolved_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND alert_type = 'bill' AND status = 'open'`
+        ).run(now, rest.id, tableNumber);
+        recomputeTableStatus(rest.id, tableNumber);
+        broadcast(rest.id, 'payment_rejected', { table_number: tableNumber, reason });
+        broadcast(rest.id, 'tables_updated', { tableNumber });
+        return json(res, 200, { ok: true });
+      }
+
+      // ---------- 120-SECOND GUEST ORDER MODIFY / CANCEL GRACE WINDOW ----------
+      const modifyMatch = sub.match(/^\/orders\/(\d+)\/modify$/);
+      if (method === 'PATCH' && modifyMatch) {
+        const oid = Number(modifyMatch[1]);
+        const order = db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').get(oid, rest.id);
+        if (!order) return json(res, 404, { error: 'Order not found.' });
+        const winMs = (Number(rest.edit_window_sec) || 120) * 1000;
+        if (order.status !== 'new') {
+          return json(res, 409, { error: 'Chef has already started cooking. Tap Call Waiter for urgent changes.' });
+        }
+        if (Date.now() > order.created_at + winMs) {
+          return json(res, 409, { error: 'The 120-second edit window has ended. Tap Call Waiter to adjust.' });
+        }
+        const b = await readBody(req);
+        const edits = Array.isArray(b.items) ? b.items : [];
+        if (!edits.length) return json(res, 400, { error: 'Order must keep at least 1 item (or tap Cancel Order).' });
+
+        db.exec('BEGIN;');
+        try {
+          let newSub = 0;
+          const keepIds = [];
+          for (const ed of edits) {
+            const row = db.prepare('SELECT * FROM order_items WHERE id = ? AND order_id = ?').get(Number(ed.id), oid);
+            if (!row) continue;
+            const newQty = Math.max(0, Math.min(50, Math.floor(Number(ed.quantity))));
+            const delta = newQty - row.quantity;
+            if (newQty === 0) {
+              if (row.menu_item_id) {
+                db.prepare('UPDATE menu_items SET stock_qty = stock_qty + ?, is_available = 1 WHERE id = ?').run(row.quantity, row.menu_item_id);
+              }
+              db.prepare('DELETE FROM order_items WHERE id = ?').run(row.id);
+            } else {
+              if (delta !== 0 && row.menu_item_id) {
+                db.prepare('UPDATE menu_items SET stock_qty = MAX(0, stock_qty - ?) WHERE id = ?').run(delta, row.menu_item_id);
+              }
+              db.prepare('UPDATE order_items SET quantity = ?, note = ? WHERE id = ?').run(
+                newQty,
+                ed.note !== undefined ? String(ed.note).slice(0, 140) : row.note,
+                row.id
+              );
+              newSub += row.price * newQty;
+              keepIds.push(row.id);
+            }
+          }
+          if (!keepIds.length) {
+            db.exec('ROLLBACK;');
+            return json(res, 400, { error: 'Use Cancel Order to remove all items.' });
+          }
+          const parcelFee = order.is_parcel ? db.prepare('SELECT SUM(quantity) AS q FROM order_items WHERE order_id = ?').get(oid).q * (Number(rest.packing_fee) || 10) : 0;
+          const subtotal = newSub + parcelFee;
+          const promoEv = evaluatePromo(rest.id, order.promo_code, subtotal);
+          const discount = promoEv.error ? 0 : promoEv.discount || 0;
+          const taxable = Math.max(0, subtotal - discount);
+          const taxRate = rest.gst_enabled ? (Number(rest.cgst_pct) + Number(rest.sgst_pct)) / 100 : 0;
+          const tax = Math.round(taxable * taxRate);
+          const total = Math.round(taxable + tax + (order.tip || 0));
+          const now = Date.now();
+          db.prepare(
+            'UPDATE orders SET subtotal = ?, discount = ?, tax = ?, total = ?, notes = ?, modified_at = ?, updated_at = ? WHERE id = ?'
+          ).run(subtotal, discount, tax, total, b.notes !== undefined ? String(b.notes).slice(0, 200) : order.notes, now, now, oid);
+          db.exec('COMMIT;');
+        } catch (err) {
+          db.exec('ROLLBACK;');
+          throw err;
+        }
+        const updated = hydrateOrderWithWindow(rest, hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0]);
+        broadcast(rest.id, 'order_modified', updated);
+        broadcast(rest.id, 'menu_updated', { reason: 'stock' });
+        return json(res, 200, { order: updated });
+      }
+
+      const guestCancelMatch = sub.match(/^\/orders\/(\d+)\/guest-cancel$/);
+      if (method === 'POST' && guestCancelMatch) {
+        const oid = Number(guestCancelMatch[1]);
+        const order = db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').get(oid, rest.id);
+        if (!order) return json(res, 404, { error: 'Order not found.' });
+        const winMs = (Number(rest.edit_window_sec) || 120) * 1000;
+        if (order.status !== 'new' || Date.now() > order.created_at + winMs) {
+          return json(res, 409, { error: 'Cancel window closed. Please tap Call Waiter for help.' });
+        }
+        const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(oid);
+        db.exec('BEGIN;');
+        try {
+          for (const it of items) {
+            if (it.menu_item_id) {
+              db.prepare('UPDATE menu_items SET stock_qty = stock_qty + ?, is_available = 1 WHERE id = ?').run(it.quantity, it.menu_item_id);
+            }
+          }
+          db.prepare(
+            "UPDATE orders SET status = 'cancelled', void_reason = 'Cancelled by guest inside 120s window', session_closed = 1, updated_at = ? WHERE id = ?"
+          ).run(Date.now(), oid);
+          recomputeTableStatus(rest.id, order.table_number);
+          db.exec('COMMIT;');
+        } catch (err) {
+          db.exec('ROLLBACK;');
+          throw err;
+        }
+        broadcast(rest.id, 'order_updated', { id: oid, status: 'cancelled', table_number: order.table_number });
+        broadcast(rest.id, 'tables_updated', { tableNumber: order.table_number });
+        broadcast(rest.id, 'menu_updated', { reason: 'stock' });
+        return json(res, 200, { ok: true });
+      }
+
+      // Per-item KDS ready checkbox
+      const itemReadyMatch = sub.match(/^\/order-items\/(\d+)\/toggle$/);
+      if (method === 'PATCH' && itemReadyMatch) {
+        const itemId = Number(itemReadyMatch[1]);
+        const row = db
+          .prepare(`SELECT oi.*, o.restaurant_id, o.table_number FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.id = ?`)
+          .get(itemId);
+        if (!row || row.restaurant_id !== rest.id) return json(res, 404, { error: 'Item not found.' });
+        const next = row.is_ready ? 0 : 1;
+        db.prepare('UPDATE order_items SET is_ready = ? WHERE id = ?').run(next, itemId);
+        broadcast(rest.id, 'order_updated', { id: row.order_id, table_number: row.table_number });
+        return json(res, 200, { ok: true, is_ready: Boolean(next) });
+      }
+
+      // Table cleaning workflow (Bill settled -> Needs Cleaning -> Free!)
+      const cleanMatch = sub.match(/^\/table\/(\d+)\/mark-clean$/);
+      if (method === 'POST' && cleanMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const tbl = Number(cleanMatch[1]);
+        db.prepare("UPDATE tables SET needs_cleaning = 0, status = 'free', opened_at = NULL WHERE restaurant_id = ? AND number = ?").run(rest.id, tbl);
+        broadcast(rest.id, 'tables_updated', { tableNumber: tbl });
+        return json(res, 200, { ok: true });
+      }
+
+      // ---------- Guest: Call Waiter / Request Bill (Playbook Job #4, p.6) ----------
+      if (method === 'POST' && sub === '/alerts') {
+        const body = await readBody(req);
+        const tableNumber = Number(body.table_number);
+        const alertType = body.alert_type === 'bill' ? 'bill' : 'waiter';
+        const reason = String(body.reason || (alertType === 'bill' ? 'Requested bill' : 'Called waiter')).slice(0, 120);
+        if (!tableNumber || tableNumber < 1) return json(res, 400, { error: 'Valid table number required.' });
+        const ins = db
+          .prepare(
+            `INSERT INTO service_alerts (restaurant_id, table_number, alert_type, reason, status, created_at)
+             VALUES (?, ?, ?, ?, 'open', ?)`
+          )
+          .run(rest.id, tableNumber, alertType, reason, Date.now());
+        const alert = db.prepare('SELECT * FROM service_alerts WHERE id = ?').get(Number(ins.lastInsertRowid));
+        recomputeTableStatus(rest.id, tableNumber);
+        broadcast(rest.id, 'alert_created', alert);
+        broadcast(rest.id, 'tables_updated', { tableNumber });
+        dispatchWebhook(db, {
+          restaurant: rest,
+          event: alertType === 'bill' ? 'table.bill_requested' : 'waiter.called',
+          payload: alert,
+        }).catch(() => {});
+        return json(res, 201, { alert });
+      }
+
+      // Guest: Submit Review + Optional Consented WhatsApp Follow-up (Playbook Job #8, p.13-14)
+      if (method === 'POST' && sub === '/reviews') {
+        const body = await readBody(req);
+        const rating = Math.floor(Number(body.rating));
+        if (rating < 1 || rating > 5) return json(res, 400, { error: 'Rating must be between 1 and 5.' });
+        const guestPhone = String(body.guest_phone || '').slice(0, 20);
+        const consent = Boolean(body.whatsapp_consent && guestPhone.replace(/\D/g, '').length >= 10);
+        const now = Date.now();
+        const ins = db
+          .prepare(
+            `INSERT INTO reviews
+             (restaurant_id, table_number, order_id, rating, tags, comment, guest_name, guest_phone, whatsapp_consent, consent_timestamp, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            rest.id,
+            body.table_number ? Number(body.table_number) : null,
+            body.order_id ? Number(body.order_id) : null,
+            rating,
+            Array.isArray(body.tags) ? body.tags.join(',') : String(body.tags || ''),
+            String(body.comment || '').slice(0, 500),
+            String(body.guest_name || '').slice(0, 80),
+            guestPhone,
+            consent ? 1 : 0,
+            consent ? now : null,
+            now
+          );
+        const review = db.prepare('SELECT * FROM reviews WHERE id = ?').get(Number(ins.lastInsertRowid));
+        broadcast(rest.id, 'review_created', review);
+        dispatchWebhook(db, { restaurant: rest, event: 'review.submitted', payload: review }).catch(() => {});
+
+        if (consent && rest.wa_auto_review_request) {
+          const baseUrl = getPrimaryBaseUrl(PORT);
+          const link = `${baseUrl}/r/${rest.slug}/table/${body.table_number || 1}#review`;
+          dispatchWhatsApp(db, {
+            restaurant: rest,
+            recipientType: 'guest',
+            toPhone: guestPhone,
+            messageType: 'review_request',
+            bodyText: buildReviewMessage(rest, link),
+            consentVerified: true,
+            broadcast,
+          }).catch(() => {});
+        }
+        return json(res, 201, { review });
+      }
+
+      // ---------- Kitchen Display API (public for demo ease on tablet OR authenticated) ----------
+      if (method === 'GET' && sub === '/kitchen') {
+        const orders = hydrateOrders(
+          db
+            .prepare(
+              `SELECT * FROM orders
+               WHERE restaurant_id = ? AND status IN ('new', 'cooking', 'ready')
+               ORDER BY created_at ASC`
+            )
+            .all(rest.id)
+        ).map((o) => hydrateOrderWithWindow(rest, o));
+        const recentServed = hydrateOrders(
+          db
+            .prepare(
+              `SELECT * FROM orders
+               WHERE restaurant_id = ? AND status = 'served' AND updated_at >= ?
+               ORDER BY updated_at DESC LIMIT 8`
+            )
+            .all(rest.id, Date.now() - 2 * 3600_000)
+        );
+        const alerts = db
+          .prepare(
+            `SELECT * FROM service_alerts
+             WHERE restaurant_id = ? AND status = 'open'
+             ORDER BY created_at DESC`
+          )
+          .all(rest.id);
+        return json(res, 200, {
+          restaurant: publicRestaurant(rest),
+          orders,
+          recentServed,
+          alerts,
+        });
+      }
+
+      // Kitchen: Update order status (supports recall!)
+      const statusMatch = sub.match(/^\/orders\/(\d+)\/status$/);
+      if (method === 'PATCH' && statusMatch) {
+        const oid = Number(statusMatch[1]);
+        const body = await readBody(req);
+        const allowed = ['new', 'cooking', 'ready', 'served', 'cancelled'];
+        if (!allowed.includes(body.status)) return json(res, 400, { error: 'Invalid status.' });
+        const existing = db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').get(oid, rest.id);
+        if (!existing) return json(res, 404, { error: 'Order not found.' });
+        db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?').run(body.status, Date.now(), oid);
+        recomputeTableStatus(rest.id, existing.table_number);
+        const updated = hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0];
+        broadcast(rest.id, 'order_updated', updated);
+        broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
+        dispatchWebhook(db, { restaurant: rest, event: 'order.updated', payload: updated }).catch(() => {});
+        return json(res, 200, { order: updated });
+      }
+
+      // Kitchen / Counter: Acknowledge alert
+      const ackMatch = sub.match(/^\/alerts\/(\d+)\/ack$/);
+      if (method === 'PATCH' && ackMatch) {
+        const aid = Number(ackMatch[1]);
+        const existing = db.prepare('SELECT * FROM service_alerts WHERE id = ? AND restaurant_id = ?').get(aid, rest.id);
+        if (!existing) return json(res, 404, { error: 'Alert not found.' });
+        db.prepare('UPDATE service_alerts SET status = ?, resolved_at = ? WHERE id = ?').run(
+          'acknowledged',
+          Date.now(),
+          aid
+        );
+        recomputeTableStatus(rest.id, existing.table_number);
+        broadcast(rest.id, 'alert_resolved', { id: aid, table_number: existing.table_number });
+        broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
+        return json(res, 200, { ok: true });
+      }
+
+      // Public read for live demo 4-screen console dashboard preview
+      if (method === 'GET' && sub === '/live-snapshot') {
+        const stats = computeStats(rest.id, startOfDayMs());
+        const waLogs = db
+          .prepare('SELECT * FROM whatsapp_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 8')
+          .all(rest.id);
+        return json(res, 200, { stats, waLogs });
+      }
+
+      // ---------- New Commercial APIs: Single Order, Void, Transfer, Promos, Z-Report, Rush Sim & Pitch Rebrand ----------
+      const singleOrderMatch = sub.match(/^\/orders\/(\d+)$/);
+      if (method === 'GET' && singleOrderMatch) {
+        const order = hydrateOrders(
+          db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').all(Number(singleOrderMatch[1]), rest.id)
+        )[0];
+        if (!order) return json(res, 404, { error: 'Order not found.' });
+        return json(res, 200, { restaurant: publicRestaurant(rest), order });
+      }
+
+      const voidMatch = sub.match(/^\/orders\/(\d+)\/void$/);
+      if (method === 'POST' && voidMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const oid = Number(voidMatch[1]);
+        const body = await readBody(req);
+        const reason = String(body.reason || 'Guest changed mind').slice(0, 140);
+        const existing = db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').get(oid, rest.id);
+        if (!existing) return json(res, 404, { error: 'Order not found.' });
+        db.prepare(
+          `UPDATE orders SET status = 'cancelled', void_reason = ?, session_closed = 1, updated_at = ? WHERE id = ?`
+        ).run(reason, Date.now(), oid);
+        recomputeTableStatus(rest.id, existing.table_number);
+        broadcast(rest.id, 'order_updated', { id: oid, status: 'cancelled', table_number: existing.table_number });
+        broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
+        return json(res, 200, { ok: true });
+      }
+
+      const transferMatch = sub.match(/^\/table\/(\d+)\/transfer$/);
+      if (method === 'POST' && transferMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const fromTbl = Number(transferMatch[1]);
+        const body = await readBody(req);
+        const toTbl = Number(body.to_table);
+        if (!Number.isInteger(toTbl) || toTbl < 1 || toTbl === fromTbl) {
+          return json(res, 400, { error: 'Choose a valid destination table.' });
+        }
+        db.prepare(
+          `UPDATE orders SET table_number = ?, updated_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled'`
+        ).run(toTbl, Date.now(), rest.id, fromTbl);
+        db.prepare(
+          `UPDATE service_alerts SET table_number = ? WHERE restaurant_id = ? AND table_number = ? AND status = 'open'`
+        ).run(toTbl, rest.id, fromTbl);
+        recomputeTableStatus(rest.id, fromTbl);
+        recomputeTableStatus(rest.id, toTbl);
+        broadcast(rest.id, 'tables_updated', { fromTbl, toTbl });
+        broadcast(rest.id, 'order_updated', { transferred: true, table_number: toTbl });
+        return json(res, 200, { ok: true, fromTbl, toTbl });
+      }
+
+      // Promos CRUD
+      if (method === 'GET' && sub === '/promos') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const promos = db.prepare('SELECT * FROM promos WHERE restaurant_id = ? ORDER BY id DESC').all(rest.id);
+        return json(res, 200, { promos });
+      }
+      if (method === 'POST' && sub === '/promos') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const b = await readBody(req);
+        const code = String(b.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!code) return json(res, 400, { error: 'Valid promo code required.' });
+        db.prepare(
+          `INSERT INTO promos (restaurant_id, code, label, type, value, min_order, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, 1)`
+        ).run(rest.id, code, String(b.label || `${code} offer`), b.type === 'percent' ? 'percent' : 'flat', Number(b.value) || 10, Number(b.min_order) || 0);
+        return json(res, 201, { ok: true });
+      }
+      const promoDelMatch = sub.match(/^\/promos\/(\d+)$/);
+      if (method === 'DELETE' && promoDelMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        db.prepare('DELETE FROM promos WHERE id = ? AND restaurant_id = ?').run(Number(promoDelMatch[1]), rest.id);
+        return json(res, 200, { ok: true });
+      }
+
+      // Nightly Z-Report / Cash Drawer Reconciliation
+      if (method === 'GET' && sub === '/z-report') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const since = startOfDayMs();
+        const stats = computeStats(rest.id, since);
+        const voided = db
+          .prepare(
+            `SELECT order_code, table_number, total, void_reason, updated_at
+             FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status = 'cancelled'`
+          )
+          .all(rest.id, since);
+        const history = db
+          .prepare('SELECT * FROM day_closes WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 10')
+          .all(rest.id);
+        return json(res, 200, { restaurant: publicRestaurant(rest), stats, voided, history });
+      }
+
+      if (method === 'POST' && sub === '/z-report/close') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const b = await readBody(req);
+        const since = startOfDayMs();
+        const stats = computeStats(rest.id, since);
+        const voidedCount = db
+          .prepare(`SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status = 'cancelled'`)
+          .get(rest.id, since).c;
+        const openingFloat = Number(b.opening_float) || 0;
+        const expectedCash = Math.round(openingFloat + (stats.paySplit.cash || 0));
+        const actualCash = Math.round(Number(b.actual_cash) || 0);
+        const variance = actualCash - expectedCash;
+        db.prepare(
+          `INSERT INTO day_closes
+           (restaurant_id, close_date, opening_float, expected_cash, actual_cash, variance, total_sales, orders_count, voided_count, upi_total, card_total, cash_total, notes, closed_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          rest.id,
+          new Date().toISOString().slice(0, 10),
+          openingFloat,
+          expectedCash,
+          actualCash,
+          variance,
+          stats.totalSales,
+          stats.ordersCount,
+          voidedCount,
+          Math.round(stats.paySplit.upi || 0),
+          Math.round(stats.paySplit.card || 0),
+          Math.round(stats.paySplit.cash || 0),
+          String(b.notes || ''),
+          auth.user.name,
+          Date.now()
+        );
+        const msg = buildDailySummaryMessage(rest, stats) + `\nCash drawer variance: ₹${variance >= 0 ? '+' : ''}${variance}`;
+        await dispatchWhatsApp(db, {
+          restaurant: rest,
+          recipientType: 'owner',
+          toPhone: rest.wa_owner_phone,
+          messageType: 'daily_summary',
+          bodyText: msg,
+          broadcast,
+        });
+        return json(res, 201, { ok: true, variance, expectedCash });
+      }
+
+      // ---------- Real Razorpay Online Payment & Verified Webhook Endpoints ----------
+      if (method === 'POST' && sub === '/payments/create-order') {
+        const body = await readBody(req);
+        const tableNumber = Number(body.table_number);
+        const open = db
+          .prepare(
+            `SELECT SUM(total) AS due FROM orders
+             WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND status != 'cancelled' AND payment_status != 'paid'`
+          )
+          .get(rest.id, tableNumber);
+        const amount = Number(open?.due || 0);
+        if (amount <= 0) return json(res, 400, { error: 'No unpaid balance on this table.' });
+        const keyId = rest.payment_online_key_id || process.env.RAZORPAY_KEY_ID;
+        const keySecret = rest.payment_online_key_secret || process.env.RAZORPAY_KEY_SECRET;
+        const rzpOrder = await createRazorpayOrder({
+          keyId,
+          keySecret,
+          amountInr: amount,
+          receipt: `${rest.slug}-T${tableNumber}-${Date.now()}`,
+          notes: { restaurant: rest.name, table: String(tableNumber) },
+        });
+        return json(res, 201, { orderId: rzpOrder.id, amount: rzpOrder.amount, currency: rzpOrder.currency, keyId });
+      }
+
+      if (method === 'POST' && sub === '/payments/verify') {
+        const b = await readBody(req);
+        const keySecret = rest.payment_online_key_secret || process.env.RAZORPAY_KEY_SECRET;
+        const valid = verifyRazorpaySignature({
+          orderId: b.razorpay_order_id,
+          paymentId: b.razorpay_payment_id,
+          signature: b.razorpay_signature,
+          keySecret,
+        });
+        if (!valid) return json(res, 400, { error: 'Invalid payment signature.' });
+        const tbl = Number(b.table_number);
+        db.prepare(
+          `UPDATE orders SET payment_status = 'paid', payment_method = 'online', session_closed = 1, updated_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0`
+        ).run(Date.now(), rest.id, tbl);
+        recomputeTableStatus(rest.id, tbl);
+        broadcast(rest.id, 'tables_updated', { tableNumber: tbl });
+        return json(res, 200, { ok: true, verified: true });
+      }
+
+      if (method === 'POST' && sub === '/payments/razorpay/webhook') {
+        const rawChunks = [];
+        for await (const chunk of req) rawChunks.push(chunk);
+        const rawBody = Buffer.concat(rawChunks).toString('utf8');
+        const sig = String(req.headers['x-razorpay-signature'] || '');
+        const secret = rest.payment_webhook_secret || process.env.RAZORPAY_WEBHOOK_SECRET;
+        if (!verifyRazorpayWebhook(rawBody, sig, secret)) {
+          return json(res, 400, { error: 'Invalid webhook signature.' });
+        }
+        const ev = JSON.parse(rawBody || '{}');
+        if (ev.event === 'payment.captured') {
+          const tblNote = ev.payload?.payment?.entity?.notes?.table;
+          if (tblNote) {
+            const tbl = Number(tblNote);
+            db.prepare(
+              `UPDATE orders SET payment_status = 'paid', payment_method = 'online', updated_at = ?
+               WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0`
+            ).run(Date.now(), rest.id, tbl);
+            recomputeTableStatus(rest.id, tbl);
+            broadcast(rest.id, 'tables_updated', { tableNumber: tbl });
+          }
+        }
+        return json(res, 200, { received: true });
+      }
+
+      // ---------- Team / Staff Management (Owner only) ----------
+      if (method === 'GET' && sub === '/users') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const users = db
+          .prepare('SELECT id, email, name, role, is_default_password, created_at FROM users WHERE restaurant_id = ? ORDER BY id ASC')
+          .all(rest.id);
+        return json(res, 200, { users, tablePin: rest.table_pin, tablePinEnabled: Boolean(rest.table_pin_enabled) });
+      }
+      if (method === 'POST' && sub === '/users') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const b = await readBody(req);
+        const email = String(b.email || '').trim().toLowerCase();
+        const name = String(b.name || '').trim();
+        const role = b.role === 'owner' ? 'owner' : 'staff';
+        const password = String(b.password || '');
+        if (!email.includes('@') || !name || password.length < 8) {
+          return json(res, 400, { error: 'Valid name, email, and 8+ character password are required.' });
+        }
+        const exists = db.prepare('SELECT id FROM users WHERE LOWER(email) = ?').get(email);
+        if (exists) return json(res, 409, { error: 'A staff account with that email already exists.' });
+        const info = db
+          .prepare(
+            `INSERT INTO users (restaurant_id, email, name, role, password_hash, is_default_password, created_at)
+             VALUES (?, ?, ?, ?, ?, 0, ?)`
+          )
+          .run(rest.id, email, name, role, hashPassword(password), Date.now());
+        return json(res, 201, {
+          user: db.prepare('SELECT id, email, name, role, created_at FROM users WHERE id = ?').get(Number(info.lastInsertRowid)),
+        });
+      }
+      const userDelMatch = sub.match(/^\/users\/(\d+)$/);
+      if (method === 'DELETE' && userDelMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const uid = Number(userDelMatch[1]);
+        if (uid === auth.user.id) return json(res, 400, { error: 'You cannot delete your own active account.' });
+        db.prepare('DELETE FROM users WHERE id = ? AND restaurant_id = ?').run(uid, rest.id);
+        return json(res, 200, { ok: true });
+      }
+      if (method === 'POST' && sub === '/tables/rotate-pin') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const pin = String(crypto.randomInt(1000, 9999));
+        db.prepare('UPDATE restaurants SET table_pin = ? WHERE id = ?').run(pin, rest.id);
+        broadcast(rest.id, 'tables_updated', { pinRotated: true });
+        return json(res, 200, { table_pin: pin });
+      }
+
+      // Live Pitch: Instant Rush Simulator (spawns realistic multi-table floor activity!)
+      if (method === 'POST' && sub === '/demo/rush') {
+        const dishes = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? AND is_available = 1').all(rest.id);
+        if (!dishes.length) return json(res, 400, { error: 'No available dishes to simulate.' });
+        const pick = (regex) => dishes.find((d) => regex.test(d.name)) || dishes[0];
+        const chai = pick(/chai/i);
+        const roll = pick(/roll/i);
+        const biryani = pick(/biryani/i);
+        const now = Date.now();
+
+        const insRush = (tbl, party, name, list, modsText, extra, status) => {
+          const subT = list.reduce((s, [d, q, ex = 0]) => s + (d.price + ex) * q, 0);
+          const tax = Math.round(subT * 0.05);
+          const total = subT + tax;
+          const code = createOrderCode(rest.id);
+          const info = db
+            .prepare(
+              `INSERT INTO orders (restaurant_id, order_code, invoice_no, table_number, source, party_size, guest_name, status, payment_status, subtotal, tax, total, session_closed, created_at, updated_at)
+               VALUES (?, ?, ?, ?, 'qr', ?, ?, ?, 'unpaid', ?, ?, ?, 0, ?, ?)`
+            )
+            .run(rest.id, code, createInvoiceNo(rest), tbl, party, name, status, subT, tax, total, now, now);
+          const oid = Number(info.lastInsertRowid);
+          const insOI = db.prepare(
+            `INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, station, modifiers_text, unit_extra)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+          for (const [d, q, ex = 0, mt = ''] of list) {
+            insOI.run(oid, d.id, d.name, d.price + ex, q, d.station, mt, ex);
+          }
+          recomputeTableStatus(rest.id, tbl);
+          return hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0];
+        };
+
+        const o1 = insRush(2, 4, 'Vikram (Family)', [[biryani, 1, 180, 'Family Share (Serves 2), Boondi Raita'], [chai, 2, 0, 'Kulhad Regular, Less Sugar']], '', 0, 'new');
+        const o2 = insRush(4, 2, 'Anjali', [[roll, 1, 30, 'Single Roll, Extra Cheese, Jain (No Onion/Garlic)']], '', 0, 'cooking');
+        const al = db
+          .prepare(`INSERT INTO service_alerts (restaurant_id, table_number, alert_type, reason, status, created_at) VALUES (?, 6, 'waiter', 'Water refill & extra plates', 'open', ?)`)
+          .run(rest.id, now);
+        recomputeTableStatus(rest.id, 6);
+        const alertObj = db.prepare('SELECT * FROM service_alerts WHERE id = ?').get(Number(al.lastInsertRowid));
+
+        broadcast(rest.id, 'order_created', o1);
+        broadcast(rest.id, 'order_created', o2);
+        broadcast(rest.id, 'alert_created', alertObj);
+        broadcast(rest.id, 'tables_updated', { rush: true });
+
+        dispatchWhatsApp(db, {
+          restaurant: rest,
+          recipientType: 'owner',
+          toPhone: rest.wa_owner_phone,
+          messageType: 'new_order',
+          bodyText: `Rush Alert! 2 new orders:\n• Table 2: ₹${o1.total} (${o1.order_code})\n• Table 4: ₹${o2.total} (${o2.order_code})\n• Table 6 needs water`,
+          broadcast,
+        }).catch(() => {});
+
+        return json(res, 201, { ok: true, orders: [o1, o2], alert: alertObj });
+      }
+
+      // Live Pitch: 5-second white-label rebrand during owner meeting!
+      if (method === 'POST' && sub === '/demo/rebrand') {
+        const b = await readBody(req);
+        const name = String(b.name || '').trim().slice(0, 60);
+        if (!name) return json(res, 400, { error: 'Enter a restaurant name.' });
+        const color = /^#[0-9a-fA-F]{6}$/.test(b.brand_color || '') ? b.brand_color : rest.brand_color;
+        const upi = String(b.upi_id || `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}@upi`).slice(0, 80);
+        db.prepare('UPDATE restaurants SET name = ?, brand_color = ?, upi_id = ?, upi_name = ? WHERE id = ?').run(
+          name,
+          color,
+          upi,
+          name,
+          rest.id
+        );
+        const updated = publicRestaurant(db.prepare('SELECT * FROM restaurants WHERE id = ?').get(rest.id));
+        broadcast(rest.id, 'menu_updated', { restaurant: updated });
+        return json(res, 200, { restaurant: updated });
+      }
+
+      // ---------- Protected Dashboard / Staff APIs ----------
+      if (method === 'GET' && sub === '/dashboard') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const todayStats = computeStats(rest.id, startOfDayMs());
+        const tables = db
+          .prepare('SELECT * FROM tables WHERE restaurant_id = ? ORDER BY number ASC')
+          .all(rest.id);
+        const openOrders = hydrateOrders(
+          db
+            .prepare(
+              `SELECT * FROM orders
+               WHERE restaurant_id = ? AND session_closed = 0 AND status != 'cancelled'
+               ORDER BY created_at DESC`
+            )
+            .all(rest.id)
+        );
+        const lowStock = db
+          .prepare(
+            `SELECT id, name, stock_qty, is_available FROM menu_items
+             WHERE restaurant_id = ? AND (stock_qty <= 8 OR is_available = 0)
+             ORDER BY stock_qty ASC`
+          )
+          .all(rest.id);
+        const alerts = db
+          .prepare(`SELECT * FROM service_alerts WHERE restaurant_id = ? AND status = 'open' ORDER BY created_at DESC`)
+          .all(rest.id);
+        const reviewStats = db
+          .prepare(
+            `SELECT COUNT(*) AS count, AVG(rating) AS avgRating,
+                    SUM(CASE WHEN whatsapp_consent = 1 THEN 1 ELSE 0 END) AS consentedCount
+             FROM reviews WHERE restaurant_id = ?`
+          )
+          .get(rest.id);
+        const defaultPwCount = db
+          .prepare('SELECT COUNT(*) AS c FROM users WHERE restaurant_id = ? AND is_default_password = 1')
+          .get(rest.id).c;
+        return json(res, 200, {
+          restaurant: publicRestaurant(rest),
+          stats: todayStats,
+          tables,
+          openOrders,
+          lowStock,
+          alerts,
+          reviewStats: {
+            count: reviewStats.count,
+            avgRating: reviewStats.avgRating ? Number(reviewStats.avgRating.toFixed(1)) : 0,
+            consentedCount: reviewStats.consentedCount || 0,
+          },
+          securityWarnings: {
+            defaultPasswordInUse: defaultPwCount > 0,
+            httpsActive: req.headers['x-forwarded-proto'] === 'https',
+          },
+        });
+      }
+
+      if (method === 'GET' && sub === '/orders') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const limit = Math.min(200, Number(url.searchParams.get('limit') || 80));
+        const orders = hydrateOrders(
+          db
+            .prepare('SELECT * FROM orders WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT ?')
+            .all(rest.id, limit)
+        );
+        return json(res, 200, { orders });
+      }
+
+      // Pay single order
+      const payMatch = sub.match(/^\/orders\/(\d+)\/pay$/);
+      if (method === 'PATCH' && payMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const oid = Number(payMatch[1]);
+        const body = await readBody(req);
+        const payMethod = ['cash', 'card', 'upi', 'online'].includes(body.payment_method)
+          ? body.payment_method
+          : 'cash';
+        const existing = db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').get(oid, rest.id);
+        if (!existing) return json(res, 404, { error: 'Order not found.' });
+        const closeSession = body.close_session ? 1 : existing.session_closed;
+        db.prepare(
+          `UPDATE orders SET payment_status = 'paid', payment_method = ?, session_closed = ?, updated_at = ? WHERE id = ?`
+        ).run(payMethod, closeSession, Date.now(), oid);
+        recomputeTableStatus(rest.id, existing.table_number);
+        const updated = hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0];
+        broadcast(rest.id, 'order_updated', updated);
+        broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
+        return json(res, 200, { order: updated });
+      }
+
+      // Settle entire table (cashier closes table bill)
+      const settleMatch = sub.match(/^\/table\/(\d+)\/settle$/);
+      if (method === 'POST' && settleMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const tableNumber = Number(settleMatch[1]);
+        const body = await readBody(req);
+        const payMethod = ['cash', 'card', 'upi', 'online'].includes(body.payment_method)
+          ? body.payment_method
+          : 'upi';
+        const now = Date.now();
+        db.prepare(
+          `UPDATE orders SET payment_status = 'paid', payment_method = ?, session_closed = 1, status = CASE WHEN status = 'cancelled' THEN 'cancelled' ELSE 'served' END, updated_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0`
+        ).run(payMethod, now, rest.id, tableNumber);
+        db.prepare(
+          `UPDATE service_alerts SET status = 'acknowledged', resolved_at = ?
+           WHERE restaurant_id = ? AND table_number = ? AND status = 'open'`
+        ).run(now, rest.id, tableNumber);
+        db.prepare('UPDATE tables SET needs_cleaning = 1 WHERE restaurant_id = ? AND number = ?').run(rest.id, tableNumber);
+        recomputeTableStatus(rest.id, tableNumber);
+        broadcast(rest.id, 'tables_updated', { tableNumber });
+        broadcast(rest.id, 'order_updated', { table_number: tableNumber, settled: true });
+        return json(res, 200, { ok: true });
+      }
+
+      // Reports: Monthly One-Page Report (Step 10, p.22)
+      if (method === 'GET' && sub === '/reports/monthly') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const stats = computeStats(rest.id, startOfMonthMs());
+        const today = computeStats(rest.id, startOfDayMs());
+        const busiest = [...stats.hourly]
+          .sort((a, b) => b.orders - a.orders)
+          .slice(0, 3)
+          .filter((h) => h.orders > 0);
+        const careLogs = db
+          .prepare('SELECT * FROM care_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 20')
+          .all(rest.id);
+        const reviewSummary = db
+          .prepare(
+            `SELECT COUNT(*) AS count, AVG(rating) AS avgRating FROM reviews WHERE restaurant_id = ? AND created_at >= ?`
+          )
+          .get(rest.id, startOfMonthMs());
+        return json(res, 200, {
+          restaurant: publicRestaurant(rest),
+          monthLabel: new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
+          stats,
+          today,
+          busiestHours: busiest,
+          careLogs,
+          reviewSummary: {
+            count: reviewSummary.count,
+            avgRating: reviewSummary.avgRating ? Number(reviewSummary.avgRating.toFixed(1)) : 0,
+          },
+        });
+      }
+
+      if (method === 'GET' && sub === '/reports/export.csv') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const rows = db
+          .prepare('SELECT * FROM orders WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 1000')
+          .all(rest.id);
+        const header = ['Order Code', 'Table', 'Status', 'Payment Status', 'Method', 'Subtotal', 'Tax', 'Total', 'Date'];
+        const lines = [header.join(',')];
+        for (const r of rows) {
+          lines.push(
+            [
+              r.order_code,
+              r.table_number,
+              r.status,
+              r.payment_status,
+              r.payment_method,
+              r.subtotal,
+              r.tax,
+              r.total,
+              new Date(r.created_at).toISOString(),
+            ]
+              .map(csvCell)
+              .join(',')
+          );
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${rest.slug}-orders.csv"`,
+        });
+        res.end(lines.join('\n'));
+        return;
+      }
+
+      // Reviews & Consented CRM
+      if (method === 'GET' && sub === '/reviews') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const reviews = db
+          .prepare('SELECT * FROM reviews WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 200')
+          .all(rest.id);
+        return json(res, 200, { reviews });
+      }
+
+      if (method === 'GET' && sub === '/reviews/export.csv') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const rows = db
+          .prepare('SELECT * FROM reviews WHERE restaurant_id = ? AND whatsapp_consent = 1 ORDER BY created_at DESC')
+          .all(rest.id);
+        const lines = ['Name,Phone,Rating,Tags,Comment,Consent Timestamp'];
+        for (const r of rows) {
+          lines.push(
+            [
+              r.guest_name,
+              r.guest_phone,
+              r.rating,
+              r.tags,
+              r.comment,
+              r.consent_timestamp ? new Date(r.consent_timestamp).toISOString() : '',
+            ]
+              .map(csvCell)
+              .join(',')
+          );
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${rest.slug}-consented-guests.csv"`,
+        });
+        res.end(lines.join('\n'));
+        return;
+      }
+
+      // WhatsApp logs & actions
+      if (method === 'GET' && sub === '/whatsapp/logs') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const logs = db
+          .prepare('SELECT * FROM whatsapp_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 60')
+          .all(rest.id);
+        return json(res, 200, { logs, waConfigured: Boolean(rest.wa_phone_number_id && rest.wa_access_token) });
+      }
+
+      if (method === 'POST' && sub === '/whatsapp/daily-summary') {
+        const stats = computeStats(rest.id, startOfDayMs());
+        const msg = buildDailySummaryMessage(rest, stats);
+        const result = await dispatchWhatsApp(db, {
+          restaurant: rest,
+          recipientType: 'owner',
+          toPhone: rest.wa_owner_phone,
+          messageType: 'daily_summary',
+          bodyText: msg,
+          broadcast,
+        });
+        return json(res, 200, result);
+      }
+
+      if (method === 'POST' && sub === '/whatsapp/test') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const result = await dispatchWhatsApp(db, {
+          restaurant: rest,
+          recipientType: 'owner',
+          toPhone: rest.wa_owner_phone,
+          messageType: 'test',
+          bodyText: `Test alert from ${rest.name} QR System.\nYour WhatsApp layer is wired and ready.`,
+          broadcast,
+        });
+        return json(res, 200, result);
+      }
+
+      if (method === 'POST' && sub === '/whatsapp/review-request') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const body = await readBody(req);
+        const review = db.prepare('SELECT * FROM reviews WHERE id = ? AND restaurant_id = ?').get(Number(body.review_id), rest.id);
+        if (!review) return json(res, 404, { error: 'Guest record not found.' });
+        if (!review.whatsapp_consent) {
+          return json(res, 403, { error: 'Blocked: guest did not give explicit WhatsApp consent.' });
+        }
+        const link = `${getPrimaryBaseUrl(PORT)}/r/${rest.slug}/table/${review.table_number || 1}#review`;
+        const result = await dispatchWhatsApp(db, {
+          restaurant: rest,
+          recipientType: 'guest',
+          toPhone: review.guest_phone,
+          messageType: 'review_request',
+          bodyText: buildReviewMessage(rest, link),
+          consentVerified: true,
+          broadcast,
+        });
+        return json(res, 200, result);
+      }
+
+      // ---------- Owner-only Menu / Settings / Tables / Care Logs ----------
+      if (method === 'POST' && sub === '/categories') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const body = await readBody(req);
+        const name = String(body.name || '').trim();
+        if (!name) return json(res, 400, { error: 'Category name required.' });
+        const info = db
+          .prepare('INSERT INTO categories (restaurant_id, name, name_hi, sort_order) VALUES (?, ?, ?, ?)')
+          .run(rest.id, name, String(body.name_hi || ''), Number(body.sort_order || 99));
+        broadcast(rest.id, 'menu_updated', { reason: 'category' });
+        return json(res, 201, { category: db.prepare('SELECT * FROM categories WHERE id = ?').get(Number(info.lastInsertRowid)) });
+      }
+
+      const catDelMatch = sub.match(/^\/categories\/(\d+)$/);
+      if (method === 'DELETE' && catDelMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        db.prepare('DELETE FROM categories WHERE id = ? AND restaurant_id = ?').run(Number(catDelMatch[1]), rest.id);
+        broadcast(rest.id, 'menu_updated', { reason: 'category' });
+        return json(res, 200, { ok: true });
+      }
+
+      if (method === 'POST' && sub === '/items') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const body = await readBody(req);
+        const name = String(body.name || '').trim();
+        const price = Number(body.price);
+        if (!name || !Number.isFinite(price) || price < 0) return json(res, 400, { error: 'Valid name and price required.' });
+        const info = db
+          .prepare(
+            `INSERT INTO menu_items
+             (restaurant_id, category_id, name, name_hi, description, price, is_veg, is_popular, spice_level, station, image_url, stock_qty, is_available, sort_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            rest.id,
+            Number(body.category_id),
+            name,
+            String(body.name_hi || ''),
+            String(body.description || ''),
+            price,
+            body.is_veg === false ? 0 : 1,
+            body.is_popular ? 1 : 0,
+            ['none', 'mild', 'medium', 'spicy'].includes(body.spice_level) ? body.spice_level : 'mild',
+            body.station === 'bar' ? 'bar' : 'kitchen',
+            String(body.image_url || '/images/veg-thali.svg'),
+            Number.isFinite(Number(body.stock_qty)) ? Math.max(0, Number(body.stock_qty)) : 30,
+            body.is_available === false ? 0 : 1,
+            Number(body.sort_order || 99)
+          );
+        const item = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(Number(info.lastInsertRowid));
+        broadcast(rest.id, 'menu_updated', { item });
+        return json(res, 201, { item });
+      }
+
+      const itemToggleMatch = sub.match(/^\/items\/(\d+)\/toggle$/);
+      if (method === 'POST' && itemToggleMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const iid = Number(itemToggleMatch[1]);
+        const item = db.prepare('SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?').get(iid, rest.id);
+        if (!item) return json(res, 404, { error: 'Dish not found.' });
+        const nextAvail = item.is_available ? 0 : 1;
+        const nextStock = nextAvail && item.stock_qty <= 0 ? 20 : item.stock_qty;
+        db.prepare('UPDATE menu_items SET is_available = ?, stock_qty = ? WHERE id = ?').run(nextAvail, nextStock, iid);
+        const updated = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(iid);
+        broadcast(rest.id, 'menu_updated', { item: updated });
+        return json(res, 200, { item: updated });
+      }
+
+      const itemMatch = sub.match(/^\/items\/(\d+)$/);
+      if (method === 'PATCH' && itemMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const iid = Number(itemMatch[1]);
+        const existing = db.prepare('SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?').get(iid, rest.id);
+        if (!existing) return json(res, 404, { error: 'Dish not found.' });
+        const b = await readBody(req);
+        db.prepare(
+          `UPDATE menu_items SET
+            category_id = ?, name = ?, name_hi = ?, description = ?, price = ?,
+            is_veg = ?, is_popular = ?, spice_level = ?, station = ?, image_url = ?,
+            stock_qty = ?, is_available = ?
+           WHERE id = ?`
+        ).run(
+          b.category_id !== undefined ? Number(b.category_id) : existing.category_id,
+          b.name !== undefined ? String(b.name).trim() : existing.name,
+          b.name_hi !== undefined ? String(b.name_hi) : existing.name_hi,
+          b.description !== undefined ? String(b.description) : existing.description,
+          b.price !== undefined ? Number(b.price) : existing.price,
+          b.is_veg !== undefined ? (b.is_veg ? 1 : 0) : existing.is_veg,
+          b.is_popular !== undefined ? (b.is_popular ? 1 : 0) : existing.is_popular,
+          b.spice_level !== undefined ? String(b.spice_level) : existing.spice_level,
+          b.station !== undefined ? (b.station === 'bar' ? 'bar' : 'kitchen') : existing.station,
+          b.image_url !== undefined ? String(b.image_url) : existing.image_url,
+          b.stock_qty !== undefined ? Math.max(0, Number(b.stock_qty)) : existing.stock_qty,
+          b.is_available !== undefined ? (b.is_available ? 1 : 0) : existing.is_available,
+          iid
+        );
+        const updated = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(iid);
+        broadcast(rest.id, 'menu_updated', { item: updated });
+        return json(res, 200, { item: updated });
+      }
+
+      if (method === 'DELETE' && itemMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        db.prepare('DELETE FROM menu_items WHERE id = ? AND restaurant_id = ?').run(Number(itemMatch[1]), rest.id);
+        broadcast(rest.id, 'menu_updated', { reason: 'deleted' });
+        return json(res, 200, { ok: true });
+      }
+
+      // Upload restaurant's own food photo (base64 data URL)
+      if (method === 'POST' && sub === '/upload') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const body = await readBody(req, 5 * 1024 * 1024);
+        const match = String(body.dataUrl || '').match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/);
+        if (!match) return json(res, 400, { error: 'Please upload a PNG, JPG, or WebP image.' });
+        const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+        const fileName = `${crypto.randomBytes(8).toString('hex')}.${ext}`;
+        const buffer = Buffer.from(match[2], 'base64');
+        if (buffer.length > 3 * 1024 * 1024) return json(res, 400, { error: 'Image must be under 3 MB.' });
+        fs.writeFileSync(path.join(UPLOAD_DIR, fileName), buffer);
+        return json(res, 201, { url: `/images/uploads/${fileName}` });
+      }
+
+      // Update table count
+      if (method === 'PATCH' && sub === '/tables/count') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const body = await readBody(req);
+        const count = Math.min(60, Math.max(1, Math.floor(Number(body.count))));
+        const current = db.prepare('SELECT number FROM tables WHERE restaurant_id = ? ORDER BY number ASC').all(rest.id);
+        const existingNums = new Set(current.map((t) => t.number));
+        for (let i = 1; i <= count; i++) {
+          if (!existingNums.has(i)) {
+            db.prepare('INSERT INTO tables (restaurant_id, number, label, zone, seats, status) VALUES (?, ?, ?, ?, 4, ?)').run(
+              rest.id, i, `Table ${i}`, 'Main Hall', 'free'
+            );
+          }
+        }
+        db.prepare('DELETE FROM tables WHERE restaurant_id = ? AND number > ? AND status = ?').run(rest.id, count, 'free');
+        const tables = db.prepare('SELECT * FROM tables WHERE restaurant_id = ? ORDER BY number ASC').all(rest.id);
+        broadcast(rest.id, 'tables_updated', { count });
+        return json(res, 200, { tables });
+      }
+
+      // White-label & integration settings
+      if (method === 'PATCH' && sub === '/settings') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const b = await readBody(req);
+        db.prepare(
+          `UPDATE restaurants SET
+            name = ?, tagline = ?, brand_color = ?, address = ?, phone = ?, gstin = ?,
+            cgst_pct = ?, sgst_pct = ?, gst_enabled = ?,
+            upi_id = ?, upi_name = ?,
+            payment_counter_enabled = ?, payment_upi_enabled = ?, payment_online_enabled = ?,
+            payment_online_provider = ?, payment_online_key_id = ?, payment_online_key_secret = ?, payment_webhook_secret = ?,
+            table_pin_enabled = ?,
+            closing_time = ?, wifi_note = ?, offline_note = ?,
+            wa_enabled = ?, wa_phone_number_id = ?, wa_access_token = ?, wa_owner_phone = ?,
+            wa_auto_order_alert = ?, wa_auto_daily_summary = ?, wa_auto_review_request = ?,
+            webhook_url = ?, webhook_secret = ?
+           WHERE id = ?`
+        ).run(
+          b.name !== undefined ? String(b.name).trim() || rest.name : rest.name,
+          b.tagline !== undefined ? String(b.tagline) : rest.tagline,
+          b.brand_color && /^#[0-9a-fA-F]{6}$/.test(b.brand_color) ? b.brand_color : rest.brand_color,
+          b.address !== undefined ? String(b.address) : rest.address,
+          b.phone !== undefined ? String(b.phone) : rest.phone,
+          b.gstin !== undefined ? String(b.gstin) : rest.gstin,
+          b.cgst_pct !== undefined ? Number(b.cgst_pct) : rest.cgst_pct,
+          b.sgst_pct !== undefined ? Number(b.sgst_pct) : rest.sgst_pct,
+          b.gst_enabled !== undefined ? (b.gst_enabled ? 1 : 0) : rest.gst_enabled,
+          b.upi_id !== undefined ? String(b.upi_id).trim() : rest.upi_id,
+          b.upi_name !== undefined ? String(b.upi_name).trim() : rest.upi_name,
+          b.payment_counter_enabled !== undefined ? (b.payment_counter_enabled ? 1 : 0) : rest.payment_counter_enabled,
+          b.payment_upi_enabled !== undefined ? (b.payment_upi_enabled ? 1 : 0) : rest.payment_upi_enabled,
+          b.payment_online_enabled !== undefined ? (b.payment_online_enabled ? 1 : 0) : rest.payment_online_enabled,
+          b.payment_online_provider !== undefined ? String(b.payment_online_provider) : rest.payment_online_provider,
+          b.payment_online_key_id !== undefined ? String(b.payment_online_key_id) : rest.payment_online_key_id,
+          b.payment_online_key_secret !== undefined && b.payment_online_key_secret !== '' ? String(b.payment_online_key_secret) : rest.payment_online_key_secret,
+          b.payment_webhook_secret !== undefined && b.payment_webhook_secret !== '' ? String(b.payment_webhook_secret) : rest.payment_webhook_secret,
+          b.table_pin_enabled !== undefined ? (b.table_pin_enabled ? 1 : 0) : rest.table_pin_enabled,
+          b.closing_time !== undefined ? String(b.closing_time) : rest.closing_time,
+          b.wifi_note !== undefined ? String(b.wifi_note) : rest.wifi_note,
+          b.offline_note !== undefined ? String(b.offline_note) : rest.offline_note,
+          b.wa_enabled !== undefined ? (b.wa_enabled ? 1 : 0) : rest.wa_enabled,
+          b.wa_phone_number_id !== undefined ? String(b.wa_phone_number_id) : rest.wa_phone_number_id,
+          b.wa_access_token !== undefined && b.wa_access_token !== '' ? String(b.wa_access_token) : rest.wa_access_token,
+          b.wa_owner_phone !== undefined ? String(b.wa_owner_phone) : rest.wa_owner_phone,
+          b.wa_auto_order_alert !== undefined ? (b.wa_auto_order_alert ? 1 : 0) : rest.wa_auto_order_alert,
+          b.wa_auto_daily_summary !== undefined ? (b.wa_auto_daily_summary ? 1 : 0) : rest.wa_auto_daily_summary,
+          b.wa_auto_review_request !== undefined ? (b.wa_auto_review_request ? 1 : 0) : rest.wa_auto_review_request,
+          b.webhook_url !== undefined ? String(b.webhook_url) : rest.webhook_url,
+          b.webhook_secret !== undefined && b.webhook_secret !== '' ? String(b.webhook_secret) : rest.webhook_secret,
+          rest.id
+        );
+        const updated = publicRestaurant(db.prepare('SELECT * FROM restaurants WHERE id = ?').get(rest.id));
+        broadcast(rest.id, 'menu_updated', { restaurant: updated });
+        return json(res, 200, { restaurant: updated });
+      }
+
+      // Reset demo data
+      if (method === 'POST' && sub === '/reset-demo') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        resetRestaurantDemoData(db, rest.id);
+        broadcast(rest.id, 'menu_updated', { reason: 'reset' });
+        broadcast(rest.id, 'tables_updated', { reason: 'reset' });
+        return json(res, 200, { ok: true });
+      }
+
+      // Trigger backup
+      if (method === 'POST' && sub === '/backup') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const info = runBackup();
+        return json(res, 201, info);
+      }
+
+      // Monthly care logs (Step 10)
+      if (method === 'GET' && sub === '/care-logs') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const logs = db.prepare('SELECT * FROM care_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 50').all(rest.id);
+        return json(res, 200, { logs });
+      }
+      if (method === 'POST' && sub === '/care-logs') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const body = await readBody(req);
+        const summary = String(body.summary || '').trim();
+        if (!summary) return json(res, 400, { error: 'Summary required.' });
+        const ins = db
+          .prepare('INSERT INTO care_logs (restaurant_id, log_date, category, summary, created_at) VALUES (?, ?, ?, ?, ?)')
+          .run(rest.id, body.log_date || new Date().toISOString().slice(0, 10), body.category || 'fix', summary, Date.now());
+        return json(res, 201, { log: db.prepare('SELECT * FROM care_logs WHERE id = ?').get(Number(ins.lastInsertRowid)) });
+      }
+      const careDelMatch = sub.match(/^\/care-logs\/(\d+)$/);
+      if (method === 'DELETE' && careDelMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        db.prepare('DELETE FROM care_logs WHERE id = ? AND restaurant_id = ?').run(Number(careDelMatch[1]), rest.id);
+        return json(res, 200, { ok: true });
+      }
+
+      // Playbook interactive checklists (Steps 2, 6, 9, 10 — persisted in SQLite!)
+      if (method === 'GET' && sub === '/checklists') {
+        const rows = db.prepare('SELECT item_key, checked FROM checklist_state WHERE restaurant_id = ?').all(rest.id);
+        const state = {};
+        for (const row of rows) state[row.item_key] = Boolean(row.checked);
+        return json(res, 200, { state });
+      }
+      if (method === 'PATCH' && sub === '/checklists') {
+        const body = await readBody(req);
+        const key = String(body.item_key || '').slice(0, 80);
+        if (!key) return json(res, 400, { error: 'item_key required.' });
+        db.prepare(
+          `INSERT INTO checklist_state (restaurant_id, item_key, checked, updated_at)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT(restaurant_id, item_key) DO UPDATE SET checked = excluded.checked, updated_at = excluded.updated_at`
+        ).run(rest.id, key, body.checked ? 1 : 0, Date.now());
+        return json(res, 200, { ok: true });
+      }
+    }
+
+    json(res, 404, { error: 'Endpoint not found.' });
+  } catch (err) {
+    console.error('[server error]', err);
+    json(res, 500, { error: err.message || 'Internal server error' });
+  }
+});
+
+// Check if invoked directly
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  server.listen(PORT, '0.0.0.0', () => {
+    const base = getPrimaryBaseUrl(PORT);
+    console.log('');
+    console.log('  ======================================================');
+    console.log('    KESARI CAFE — Full-Stack Restaurant QR POC Running');
+    console.log('  ======================================================');
+    console.log(`    Hub / Launcher : http://localhost:${PORT}`);
+    console.log(`    Guest Menu T7  : ${base}/table/7`);
+    console.log(`    Kitchen Screen : http://localhost:${PORT}/kitchen`);
+    console.log(`    Owner Dashboard: http://localhost:${PORT}/admin`);
+    console.log(`    5-Min Live Demo: http://localhost:${PORT}/demo`);
+    console.log(`    Print QR Codes : http://localhost:${PORT}/qr-print`);
+    console.log(`    Playbook & ROI : http://localhost:${PORT}/playbook`);
+    console.log('  ------------------------------------------------------');
+    console.log('    Demo Owner : owner@kesaricafe.demo / kesari123');
+    console.log('    Demo Staff : kitchen@kesaricafe.demo / staff123');
+    console.log('  ======================================================');
+    console.log('');
+  });
+  const shutdown = (sig) => {
+    console.log(`\nReceived ${sig}. Closing SQLite database cleanly...`);
+    server.close(() => {
+      try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); db.close(); } catch {}
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 3000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}

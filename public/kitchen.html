@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Kitchen Display — Kesari Cafe</title>
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/tokens.css?v=5" />
+  <link rel="stylesheet" href="/css/kitchen.css?v=5" />
+</head>
+<body class="kds-body">
+  <header class="kds-bar">
+    <div class="kds-title">
+      <a class="brand-dot" href="/" title="Back to Hub">K</a>
+      <div>
+        <h1 id="kds-name">Kitchen</h1>
+        <span id="kds-counts">0 active tickets</span>
+      </div>
+    </div>
+
+    <div class="kds-controls">
+      <div class="station-tabs" id="station-tabs">
+        <button class="st-tab active" data-st="all" type="button">All</button>
+        <button class="st-tab" data-st="kitchen" type="button">Kitchen</button>
+        <button class="st-tab" data-st="bar" type="button">Chai &amp; Bar</button>
+      </div>
+      <button class="btn btn-outline btn-sm" id="sound-btn" type="button" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border)">🔔 Sound On</button>
+      <span class="live-indicator" id="kds-live"><span class="live-dot"></span> Live</span>
+      <div class="kds-clock tnum" id="kds-clock">--:--</div>
+    </div>
+  </header>
+
+  <div class="offline-alarm" id="offline-alarm">⚠️ Kitchen Wi-Fi Disconnected — Reconnecting… Check table verbally until green dot returns.</div>
+  <section class="alert-strip" id="alert-strip"></section>
+  <main class="kds-grid" id="kds-grid"></main>
+
+  <section class="recall-bar" id="recall-bar" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="font-size:13.5px;color:#cbd5e1">Recently Served (Tap Recall to bring back)</strong>
+    </div>
+    <div class="recall-list" id="recall-list"></div>
+  </section>
+
+  <script type="module" src="/js/kitchen.js?v=3"></script>
+</body>
+</html>

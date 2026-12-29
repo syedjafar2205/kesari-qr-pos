@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#F26B1D" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Print Table QR Codes — Kesari Cafe</title>
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/hub.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="wrap topbar-inner">
+      <a class="brand-mark" href="/"><span class="brand-dot" id="qr-dot">K</span><span id="qr-brand">Kesari Cafe</span></a>
+      <nav class="nav-links">
+        <a class="nav-link" href="/">Hub</a>
+        <a class="nav-link" href="/demo">5-Min Demo</a>
+        <a class="nav-link" href="/admin">Dashboard</a>
+        <a class="nav-link active" href="/qr-print">QR Codes</a>
+        <a class="nav-link" href="/playbook">Playbook</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="section-title no-print">
+      <div>
+        <h2>Print-Ready Table QR Generator</h2>
+        <p>Scan on mobile data or same Wi-Fi. Includes Step 6's small arm's-length test sheet.</p>
+      </div>
+      <button class="btn btn-primary" onclick="window.print()" type="button">🖨 Print / Save PDF</button>
+    </div>
+
+    <div class="print-toolbar no-print">
+      <div class="field" style="flex:2;min-width:240px">
+        <label>Base URL encoded in QR (auto-detected LAN IP — replace with HTTPS domain when live)</label>
+        <input class="input" id="base-url-input" placeholder="http://192.168.1.5:3000" />
+      </div>
+      <div class="field" style="width:120px">
+        <label>Tables count</label>
+        <input class="input" id="tables-count-input" type="number" min="1" max="40" value="8" />
+      </div>
+      <div class="field" style="width:200px">
+        <label>Print Layout</label>
+        <select class="select" id="layout-select">
+          <option value="tent">Table Tent Cards (A4)</option>
+          <option value="small-test">Small Test Grid (Step 6 QA)</option>
+        </select>
+      </div>
+      <button class="btn btn-dark" id="regen-btn" type="button">Regenerate</button>
+    </div>
+
+    <section class="qr-grid" id="qr-grid"></section>
+  </main>
+
+  <script type="module" src="/js/qr-print.js"></script>
+</body>
+</html>

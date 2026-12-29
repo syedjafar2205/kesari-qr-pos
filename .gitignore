@@ -1,0 +1,13 @@
+# Secrets & local runtime data (never commit!)
+.env
+data/
+data-test*/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.pre-restore
+public/images/uploads/*
+!public/images/uploads/.gitkeep
+node_modules/
+.DS_Store
+Thumbs.db

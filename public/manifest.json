@@ -1,0 +1,17 @@
+{
+  "name": "Kesari Cafe — QR Ordering & POS",
+  "short_name": "Kesari POS",
+  "description": "Real-time table QR ordering, Kitchen Display, UPI billing, GST invoicing & owner dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFAF5",
+  "theme_color": "#F26B1D",
+  "icons": [
+    {
+      "src": "/images/masala-chai.svg",
+      "sizes": "240x240",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

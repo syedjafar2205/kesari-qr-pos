@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Owner Dashboard — Kesari Cafe</title>
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/css/tokens.css?v=7" />
+  <link rel="stylesheet" href="/css/admin.css?v=7" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <div class="login-wrap" id="login-view" style="display:none">
+    <div class="login-card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+        <span class="brand-dot">K</span>
+        <div>
+          <strong style="font-size:19px">Kesari Cafe Admin</strong>
+          <div style="font-size:12.5px;color:var(--ink-muted)">Owner &amp; Counter Sign In</div>
+        </div>
+      </div>
+      <form id="login-form" style="display:flex;flex-direction:column;gap:12px">
+        <div class="field">
+          <label>Email</label>
+          <input class="input" id="login-email" type="email" required value="owner@kesaricafe.demo" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input class="input" id="login-pass" type="password" required value="kesari123" />
+        </div>
+        <button class="btn btn-primary" type="submit" style="width:100%">Sign In</button>
+      </form>
+      <div style="margin-top:16px;padding:12px;background:var(--surface-warm);border-radius:12px;font-size:12px;color:var(--ink-muted)">
+        <strong>POC Demo Accounts:</strong><br/>
+        Owner: <code>owner@kesaricafe.demo</code> / <code>kesari123</code><br/>
+        Staff: <code>kitchen@kesaricafe.demo</code> / <code>staff123</code>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-outline btn-sm" id="fill-owner" type="button">Fill Owner</button>
+          <button class="btn btn-outline btn-sm" id="fill-staff" type="button">Fill Staff</button>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:14px"><a href="/" style="font-size:13px;color:var(--brand);font-weight:700">← Back to Hub</a></div>
+    </div>
+  </div>
+
+  <!-- Dashboard App -->
+  <div class="admin-shell" id="app-view" style="display:none">
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <span class="brand-dot" id="sb-dot">K</span>
+        <div>
+          <strong id="sb-name">Kesari Cafe</strong>
+          <small id="sb-role">Owner</small>
+        </div>
+      </div>
+      <button class="sb-nav active" data-view="overview" type="button">📊 Overview</button>
+      <button class="sb-nav" data-view="tables" type="button">🪑 Tables &amp; Billing</button>
+      <button class="sb-nav" data-view="pos" type="button">🧑‍🍳 Waiter POS</button>
+      <button class="sb-nav" data-view="orders" type="button">🧾 Orders History</button>
+      <button class="sb-nav" data-view="menu" type="button">🍛 Menu &amp; Stock</button>
+      <button class="sb-nav" data-view="promos" type="button">🏷 Promo Codes</button>
+      <button class="sb-nav" data-view="whatsapp" type="button">💬 WhatsApp Layer</button>
+      <button class="sb-nav" data-view="reviews" type="button">⭐ Reviews &amp; Guests</button>
+      <button class="sb-nav" data-view="zreport" type="button">🧮 Day Close / Z-Report</button>
+      <button class="sb-nav" data-view="reports" type="button">📄 Monthly Report</button>
+      <button class="sb-nav" data-view="settings" type="button">⚙️ Settings &amp; Brand</button>
+
+      <div class="sb-foot">
+        <select class="select" id="rest-switcher" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border);min-height:36px;font-size:12.5px"></select>
+        <a class="sb-nav" href="/demo" style="padding:7px 12px">🎬 5-Min Pitch</a>
+        <a class="sb-nav" href="/kitchen" target="_blank" style="padding:7px 12px">🍳 Kitchen KDS</a>
+        <a class="sb-nav" href="/qr-print" target="_blank" style="padding:7px 12px">🖨️ Print QRs</a>
+        <button class="sb-nav" id="logout-btn" type="button" style="color:#FCA5A5">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <div class="sec-warn no-print" id="default-pw-warn" style="display:none">
+        <span><strong>Security reminder (Step 2):</strong> Default demo password is still active. Change it in Settings before going live.</span>
+        <button class="btn btn-dark btn-sm" id="jump-sec-btn" type="button">Change password</button>
+      </div>
+      <div id="view-root"></div>
+    </main>
+  </div>
+
+  <!-- Add/Edit Dish Modal -->
+  <div class="modal-backdrop" id="dish-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="dish-modal-title">Add Dish</h3>
+        <button class="btn btn-ghost btn-sm" id="close-dish-modal" type="button">✕</button>
+      </div>
+      <form id="dish-form" style="display:flex;flex-direction:column;gap:11px">
+        <input type="hidden" id="d-id" />
+        <div class="form-grid">
+          <div class="field"><label>Dish name (English)</label><input class="input" id="d-name" required /></div>
+          <div class="field"><label>Hindi name (optional)</label><input class="input" id="d-name-hi" /></div>
+          <div class="field"><label>Category</label><select class="select" id="d-cat" required></select></div>
+          <div class="field"><label>Price (₹)</label><input class="input" id="d-price" type="number" min="0" step="1" required /></div>
+          <div class="field"><label>Station</label><select class="select" id="d-station"><option value="kitchen">Kitchen</option><option value="bar">Chai &amp; Bar</option></select></div>
+          <div class="field"><label>Stock quantity</label><input class="input" id="d-stock" type="number" min="0" value="30" /></div>
+          <div class="field"><label>Spice level</label><select class="select" id="d-spice"><option value="none">None</option><option value="mild">Mild</option><option value="medium">Medium</option><option value="spicy">Spicy</option></select></div>
+          <div class="field" style="justify-content:flex-end">
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-veg" checked /> Veg dish</label>
+            <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-popular" /> Mark Popular</label>
+          </div>
+        </div>
+        <div class="field"><label>Short description</label><textarea class="textarea" id="d-desc" style="min-height:60px"></textarea></div>
+        <div class="field">
+          <label>Photo URL — or upload your own food photo (Step 3 rule!)</label>
+          <div style="display:flex;gap:8px">
+            <input class="input" id="d-img" placeholder="/images/masala-chai.svg" />
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;white-space:nowrap">Upload<input type="file" id="d-file" accept="image/png,image/jpeg,image/webp" hidden /></label>
+          </div>
+        </div>
+        <button class="btn btn-primary" type="submit">Save Dish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- GST Bill Print Modal -->
+  <div class="modal-backdrop" id="bill-modal">
+    <div class="modal-box">
+      <div class="modal-head no-print">
+        <h3>Table GST Bill &amp; Settlement</h3>
+        <button class="btn btn-ghost btn-sm" id="close-bill-modal" type="button">✕</button>
+      </div>
+      <div id="bill-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Native Mobile Bottom Tab Bar (visible on phones & tablets <= 980px) -->
+  <nav class="mobile-dock no-print" id="mobile-dock" style="display:none" aria-label="Dashboard navigation">
+    <button class="dock-btn active" data-dock="overview" type="button"><span>📊</span><small>Home</small></button>
+    <button class="dock-btn" data-dock="tables" type="button"><span>🏠</span><small>3D Floor</small></button>
+    <button class="dock-btn" data-dock="pos" type="button"><span>🧑‍🍳</span><small>POS</small></button>
+    <button class="dock-btn" data-dock="orders" type="button"><span>🧾</span><small>Orders</small></button>
+    <button class="dock-btn" id="dock-more-btn" type="button"><span>☰</span><small>More</small></button>
+  </nav>
+
+  <!-- Mobile More Sheet -->
+  <div class="modal-backdrop" id="mobile-more-modal">
+    <div class="modal-box" style="margin-top:auto;border-radius:26px 26px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))">
+      <div class="modal-head">
+        <h3>More Tools</h3>
+        <button class="btn btn-ghost btn-sm" id="close-more-modal" type="button">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="mobile-more-grid">
+        <button class="btn btn-outline" data-more="menu" type="button">🍛 Menu &amp; Stock</button>
+        <button class="btn btn-outline" data-more="promos" type="button">🏷 Promo Codes</button>
+        <button class="btn btn-outline" data-more="whatsapp" type="button">💬 WhatsApp</button>
+        <button class="btn btn-outline" data-more="reviews" type="button">⭐ Reviews</button>
+        <button class="btn btn-outline" data-more="zreport" type="button">🧮 Z-Report</button>
+        <button class="btn btn-outline" data-more="reports" type="button">📄 Monthly Report</button>
+        <button class="btn btn-outline" data-more="settings" type="button">⚙️ Settings</button>
+        <a class="btn btn-dark" href="/demo">🎬 5-Min Pitch</a>
+        <a class="btn btn-outline" href="/kitchen" target="_blank">🍳 Kitchen KDS</a>
+        <a class="btn btn-outline" href="/qr-print" target="_blank">🖨️ Print QRs</a>
+      </div>
+      <button class="btn btn-red" id="mobile-logout-btn" style="width:100%;margin-top:14px" type="button">Sign out</button>
+    </div>
+  </div>
+
+  <script type="module" src="/js/admin.js?v=7"></script>
+</body>
+</html>
