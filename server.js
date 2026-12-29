@@ -1363,9 +1363,23 @@ const server = http.createServer(async (req, res) => {
         if (!allowed.includes(body.status)) return json(res, 400, { error: 'Invalid status.' });
         const existing = db.prepare('SELECT * FROM orders WHERE id = ? AND restaurant_id = ?').get(oid, rest.id);
         if (!existing) return json(res, 404, { error: 'Order not found.' });
+
+        // Protect guest's 120s edit/cancel window: block starting cooking on fresh QR orders until window expires
+        const winMs = (Number(rest.edit_window_sec) || 120) * 1000;
+        const editableUntil = existing.created_at + winMs;
+        const msLeft = editableUntil - Date.now();
+        if (existing.source !== 'waiter_pos' && existing.status === 'new' && body.status === 'cooking' && msLeft > 0) {
+          const retryAfterSec = Math.ceil(msLeft / 1000);
+          return json(res, 409, {
+            error: `Guest edit window active — wait ${retryAfterSec}s before starting cooking.`,
+            retry_after_sec: retryAfterSec,
+            editable_until: editableUntil,
+          });
+        }
+
         db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?').run(body.status, Date.now(), oid);
         recomputeTableStatus(rest.id, existing.table_number);
-        const updated = hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0];
+        const updated = hydrateOrderWithWindow(rest, hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0]);
         broadcast(rest.id, 'order_updated', updated);
         broadcast(rest.id, 'display_updated', { order_code: updated.order_code, status: updated.status });
         broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });

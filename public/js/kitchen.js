@@ -92,15 +92,27 @@ function renderTickets() {
       const ageMin = Math.floor((Date.now() - o.created_at) / 60_000);
       const lateClass = ageMin >= 12 ? 'late' : ageMin >= 8 ? 'warn' : '';
       const isFlash = updatedFlashIds.has(o.id);
+      const winMs = (o.edit_window_sec || 120) * 1000;
+      const editableUntil = o.editable_until || (o.created_at + winMs);
+      const msLeft = editableUntil - Date.now();
+      const cookLocked = o.source !== 'waiter_pos' && o.status === 'new' && msLeft > 0;
+      const fmtLock = (ms) => {
+        const s = Math.max(0, Math.ceil(ms / 1000));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      };
       const pill =
-        o.status === 'new'
+        cookLocked
+          ? '<span class="pill pill-cooking" data-lock-pill="' + o.id + '">⏳ Edit Window</span>'
+          : o.status === 'new'
           ? '<span class="pill pill-new">New</span>'
           : o.status === 'cooking'
           ? '<span class="pill pill-cooking">Cooking</span>'
           : '<span class="pill pill-ready">Ready</span>';
       const nextBtn =
         o.status === 'new'
-          ? `<button class="btn btn-primary" data-status="${o.id}:cooking" type="button">Start Cooking</button>`
+          ? cookLocked
+            ? `<button class="btn btn-primary btn-cook-locked" data-status="${o.id}:cooking" data-cook-lock="${o.id}" data-until="${editableUntil}" disabled title="Locked until guest's 120s edit window ends" type="button">🔒 Wait <span class="tnum">${fmtLock(msLeft)}</span></button>`
+            : `<button class="btn btn-primary" data-status="${o.id}:cooking" type="button">Start Cooking</button>`
           : o.status === 'cooking'
           ? `<button class="btn btn-green" data-status="${o.id}:ready" type="button">Mark Ready</button>`
           : `<button class="btn btn-dark" data-status="${o.id}:served" type="button">Mark Served</button>`;
@@ -143,6 +155,7 @@ function renderTickets() {
               )
               .join('')}
           </div>
+          ${cookLocked ? `<div class="lock-hold-bar" data-lock-bar="${o.id}">✏️ Guest can still edit/cancel for <strong class="tnum">${fmtLock(msLeft)}</strong> — cooking unlocks automatically</div>` : ''}
           ${o.notes ? `<div class="ticket-order-note">Note: ${esc(o.notes)}</div>` : ''}
           <div class="ticket-foot">
             <a class="btn btn-outline btn-sm" style="flex:0 0 auto;min-height:42px" href="/r/${esc(slug)}/print/kot/${o.id}" target="_blank" title="Print 80mm KOT">🖨 KOT</a>
@@ -267,4 +280,40 @@ connectEvents(
 updateClock();
 setInterval(updateClock, 15_000);
 setInterval(renderTickets, 30_000);
+
+// Live 1-second countdown ticker: unlocks Start Cooking button automatically the exact second 120s ends!
+setInterval(() => {
+  const btns = document.querySelectorAll('[data-cook-lock]');
+  if (!btns.length) return;
+  const now = Date.now();
+  btns.forEach((btn) => {
+    const oid = btn.dataset.cookLock;
+    const until = Number(btn.dataset.until);
+    const left = until - now;
+    if (left <= 0) {
+      btn.disabled = false;
+      btn.removeAttribute('data-cook-lock');
+      btn.classList.remove('btn-cook-locked');
+      btn.classList.add('btn-unlock-pop');
+      btn.textContent = 'Start Cooking';
+      const bar = document.querySelector(`[data-lock-bar="${oid}"]`);
+      if (bar) bar.remove();
+      const pill = document.querySelector(`[data-lock-pill="${oid}"]`);
+      if (pill) {
+        pill.className = 'pill pill-new';
+        pill.textContent = 'New';
+      }
+      if (state.sound) playChime('order');
+      toast(`Order #${oid} locked in — ready to start cooking!`, 'ok');
+    } else {
+      const s = Math.ceil(left / 1000);
+      const txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      const num = btn.querySelector('span');
+      if (num) num.textContent = txt;
+      const barNum = document.querySelector(`[data-lock-bar="${oid}"] strong`);
+      if (barNum) barNum.textContent = txt;
+    }
+  });
+}, 1000);
+
 loadKitchen().catch((e) => toast(e.message, 'err'));

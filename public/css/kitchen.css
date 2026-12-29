@@ -253,6 +253,30 @@ body.kds-body {
   align-items: center;
 }
 .ticket-foot .btn { flex: 1; }
+.btn-cook-locked {
+  background: #475569 !important;
+  color: #E2E8F0 !important;
+  border-color: #64748B !important;
+  opacity: 0.9 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+.lock-hold-bar {
+  margin: 0 16px 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #FEF3C7;
+  border: 1px dashed #F59E0B;
+  color: #92400E;
+  font-size: 12px;
+  font-weight: 700;
+}
+@keyframes unlockPop {
+  0% { transform: scale(0.95); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.35); }
+  100% { transform: scale(1); }
+}
+.btn-unlock-pop { animation: unlockPop 420ms var(--ease-spring); }
 
 .recall-bar {
   margin: 8px 22px 28px;
