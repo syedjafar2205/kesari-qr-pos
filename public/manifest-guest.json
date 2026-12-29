@@ -1,0 +1,13 @@
+{
+  "name": "Kesari Guest Menu",
+  "short_name": "Table Menu",
+  "description": "Scan Table QR to browse menu, customize dishes, order, pay UPI & rate your visit.",
+  "start_url": "/table/7",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFFAF5",
+  "theme_color": "#F26B1D",
+  "icons": [
+    { "src": "/images/icons/icon-guest.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

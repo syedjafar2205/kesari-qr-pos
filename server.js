@@ -442,7 +442,7 @@ const server = http.createServer(async (req, res) => {
       (pathname.startsWith('/css/') ||
         pathname.startsWith('/js/') ||
         pathname.startsWith('/images/') ||
-        pathname === '/manifest.json' ||
+        /^\/manifest(-[a-z]+)?\.json$/.test(pathname) ||
         pathname === '/sw.js' ||
         pathname === '/favicon.ico')
     ) {

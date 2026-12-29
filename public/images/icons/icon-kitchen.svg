@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#12805C"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Crisp Chef Hat / Ticket for Kitchen Screen -->
+  <path d="M168 296 C116 290 98 228 134 190 C154 170 184 172 198 184 C206 130 306 130 314 184 C328 172 358 170 378 190 C414 228 396 290 344 296 Z" fill="#FFFFFF"/>
+  <rect x="166" y="302" width="180" height="84" rx="22" fill="#ECFDF5"/>
+  <rect x="196" y="330" width="120" height="22" rx="11" fill="#12805C" opacity="0.35"/>
+</svg>

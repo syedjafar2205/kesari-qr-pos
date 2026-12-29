@@ -7,11 +7,12 @@
   "background_color": "#FFFAF5",
   "theme_color": "#F26B1D",
   "icons": [
-    {
-      "src": "/images/masala-chai.svg",
-      "sizes": "240x240",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
+    { "src": "/images/icons/icon-owner.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Owner Dashboard", "short_name": "Owner", "url": "/admin", "icons": [{ "src": "/images/icons/icon-owner.svg", "sizes": "512x512" }] },
+    { "name": "Customer Menu", "short_name": "Menu", "url": "/table/7", "icons": [{ "src": "/images/icons/icon-guest.svg", "sizes": "512x512" }] },
+    { "name": "Kitchen Screen", "short_name": "Kitchen", "url": "/kitchen", "icons": [{ "src": "/images/icons/icon-kitchen.svg", "sizes": "512x512" }] },
+    { "name": "Live Pitch Demo", "short_name": "Pitch", "url": "/demo", "icons": [{ "src": "/images/icons/icon-demo.svg", "sizes": "512x512" }] }
   ]
 }

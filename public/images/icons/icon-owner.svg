@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="64" y="64" width="384" height="384" rx="84" fill="none" stroke="#F26B1D" stroke-width="14" opacity="0.35"/>
+  <!-- Clean bar chart + crown dot for Owner Dashboard -->
+  <rect x="132" y="290" width="58" height="106" rx="16" fill="#FDBA74"/>
+  <rect x="227" y="220" width="58" height="176" rx="16" fill="#FB923C"/>
+  <rect x="322" y="138" width="58" height="258" rx="16" fill="#F26B1D"/>
+  <path d="M132 232 L256 154 L351 104" stroke="#34D399" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="351" cy="104" r="20" fill="#34D399"/>
+</svg>

@@ -1,0 +1,19 @@
+{
+  "name": "Kesari Owner Dashboard",
+  "short_name": "Owner POS",
+  "description": "3D live floor plan, orders, Z-report, GST billing & WhatsApp automation.",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0F172A",
+  "icons": [
+    { "src": "/images/icons/icon-owner.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Owner Dashboard", "url": "/admin", "icons": [{ "src": "/images/icons/icon-owner.svg", "sizes": "512x512" }] },
+    { "name": "Customer Menu", "url": "/table/7", "icons": [{ "src": "/images/icons/icon-guest.svg", "sizes": "512x512" }] },
+    { "name": "Kitchen Screen", "url": "/kitchen", "icons": [{ "src": "/images/icons/icon-kitchen.svg", "sizes": "512x512" }] },
+    { "name": "Live Pitch Demo", "url": "/demo", "icons": [{ "src": "/images/icons/icon-demo.svg", "sizes": "512x512" }] }
+  ]
+}

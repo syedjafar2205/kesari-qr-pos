@@ -1,0 +1,13 @@
+{
+  "name": "Kesari 5-Min Live Demo",
+  "short_name": "Live Pitch",
+  "description": "4-screen live restaurant sales demo with Rush Hour simulator & instant white-label rebrand.",
+  "start_url": "/demo",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#7C3AED",
+  "icons": [
+    { "src": "/images/icons/icon-demo.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

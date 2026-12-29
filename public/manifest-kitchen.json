@@ -1,0 +1,13 @@
+{
+  "name": "Kesari Kitchen Display",
+  "short_name": "Kitchen KDS",
+  "description": "Live kitchen order tickets, timers, item checkboxes & waiter alerts.",
+  "start_url": "/kitchen",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#12805C",
+  "icons": [
+    { "src": "/images/icons/icon-kitchen.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
