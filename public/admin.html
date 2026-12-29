@@ -11,8 +11,8 @@
   <link rel="manifest" href="/manifest-owner.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-owner.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-owner.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=9" />
-  <link rel="stylesheet" href="/css/admin.css?v=9" />
+  <link rel="stylesheet" href="/css/tokens.css?v=10" />
+  <link rel="stylesheet" href="/css/admin.css?v=10" />
 </head>
 <body>
   <!-- Auth Gate -->
@@ -60,11 +60,16 @@
         </div>
       </div>
       <button class="sb-nav active" data-view="overview" type="button">📊 Overview</button>
-      <button class="sb-nav" data-view="tables" type="button">🪑 Tables &amp; Billing</button>
+      <button class="sb-nav" data-view="analytics" type="button">📈 Analytics Pro</button>
+      <button class="sb-nav" data-view="tables" type="button">🪑 3D Floor &amp; Billing</button>
+      <button class="sb-nav" data-view="bookings" type="button">📅 Bookings &amp; Queue</button>
       <button class="sb-nav" data-view="pos" type="button">🧑‍🍳 Waiter POS</button>
       <button class="sb-nav" data-view="orders" type="button">🧾 Orders History</button>
-      <button class="sb-nav" data-view="menu" type="button">🍛 Menu &amp; Stock</button>
+      <button class="sb-nav" data-view="menu" type="button">🍛 Menu &amp; Modifiers</button>
+      <button class="sb-nav" data-view="inventory" type="button">📦 Inventory &amp; P&amp;L</button>
+      <button class="sb-nav" data-view="staff" type="button">👥 Staff &amp; Tips</button>
       <button class="sb-nav" data-view="promos" type="button">🏷 Promo Codes</button>
+      <button class="sb-nav" data-view="campaigns" type="button">📣 WA Campaigns</button>
       <button class="sb-nav" data-view="whatsapp" type="button">💬 WhatsApp Layer</button>
       <button class="sb-nav" data-view="reviews" type="button">⭐ Reviews &amp; Guests</button>
       <button class="sb-nav" data-view="zreport" type="button">🧮 Day Close / Z-Report</button>
@@ -73,9 +78,11 @@
 
       <div class="sb-foot">
         <select class="select" id="rest-switcher" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border);min-height:36px;font-size:12.5px"></select>
+        <button class="sb-nav" id="admin-theme-btn" type="button" style="padding:7px 12px">🌙 Dark Mode</button>
+        <a class="sb-nav" id="sb-display-link" href="/display" target="_blank" style="padding:7px 12px">📺 TV Pickup Board</a>
         <a class="sb-nav" href="/demo" style="padding:7px 12px">🎬 5-Min Pitch</a>
-        <a class="sb-nav" href="/kitchen" target="_blank" style="padding:7px 12px">🍳 Kitchen KDS</a>
-        <a class="sb-nav" href="/qr-print" target="_blank" style="padding:7px 12px">🖨️ Print QRs</a>
+        <a class="sb-nav" id="sb-kitchen-link" href="/kitchen" target="_blank" style="padding:7px 12px">🍳 Kitchen KDS</a>
+        <a class="sb-nav" id="sb-qr-link" href="/qr-print" target="_blank" style="padding:7px 12px">🖨️ Print QRs</a>
         <button class="sb-nav" id="logout-btn" type="button" style="color:#FCA5A5">Sign out</button>
       </div>
     </aside>
@@ -103,15 +110,31 @@
           <div class="field"><label>Hindi name (optional)</label><input class="input" id="d-name-hi" /></div>
           <div class="field"><label>Category</label><select class="select" id="d-cat" required></select></div>
           <div class="field"><label>Price (₹)</label><input class="input" id="d-price" type="number" min="0" step="1" required /></div>
-          <div class="field"><label>Station</label><select class="select" id="d-station"><option value="kitchen">Kitchen</option><option value="bar">Chai &amp; Bar</option></select></div>
+          <div class="field"><label>Food Cost (₹) — for P&amp;L</label><input class="input" id="d-cost" type="number" min="0" step="1" value="0" /></div>
+          <div class="field"><label>Kitchen Station</label><select class="select" id="d-station">
+            <option value="kitchen">Main Kitchen</option>
+            <option value="pizza_oven">Pizza Oven</option>
+            <option value="grill">Grill &amp; Burger</option>
+            <option value="biryani">Biryani Handi</option>
+            <option value="tandoor">Tandoor &amp; Kebabs</option>
+            <option value="bar">Drinks &amp; Desserts</option>
+          </select></div>
+          <div class="field"><label>Prep Time (mins)</label><input class="input" id="d-prep" type="number" min="1" value="10" /></div>
           <div class="field"><label>Stock quantity</label><input class="input" id="d-stock" type="number" min="0" value="30" /></div>
           <div class="field"><label>Spice level</label><select class="select" id="d-spice"><option value="none">None</option><option value="mild">Mild</option><option value="medium">Medium</option><option value="spicy">Spicy</option></select></div>
-          <div class="field" style="justify-content:flex-end">
+          <div class="field" style="justify-content:flex-end;grid-column:1/-1;flex-direction:row;gap:18px;align-items:center">
             <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-veg" checked /> Veg dish</label>
             <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-popular" /> Mark Popular</label>
           </div>
         </div>
-        <div class="field"><label>Short description</label><textarea class="textarea" id="d-desc" style="min-height:60px"></textarea></div>
+        <div class="field"><label>Short description</label><textarea class="textarea" id="d-desc" style="min-height:54px"></textarea></div>
+        <div class="field" style="border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--surface-warm)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <label style="margin:0">Visual Modifier / Add-on Groups (Sizes, Crusts, Extras)</label>
+            <button class="btn btn-outline btn-sm" id="add-mod-group-btn" type="button" style="min-height:28px;font-size:12px">+ Add Group</button>
+          </div>
+          <div id="mod-editor-root" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
         <div class="field">
           <label>Photo URL — or upload your own food photo (Step 3 rule!)</label>
           <div style="display:flex;gap:8px">
@@ -152,6 +175,11 @@
         <button class="btn btn-ghost btn-sm" id="close-more-modal" type="button">✕</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="mobile-more-grid">
+        <button class="btn btn-outline" data-more="analytics" type="button">📈 Analytics Pro</button>
+        <button class="btn btn-outline" data-more="bookings" type="button">📅 Bookings</button>
+        <button class="btn btn-outline" data-more="inventory" type="button">📦 Inventory &amp; P&amp;L</button>
+        <button class="btn btn-outline" data-more="staff" type="button">👥 Staff &amp; Tips</button>
+        <button class="btn btn-outline" data-more="campaigns" type="button">📣 WA Campaigns</button>
         <button class="btn btn-outline" data-more="menu" type="button">🍛 Menu &amp; Stock</button>
         <button class="btn btn-outline" data-more="promos" type="button">🏷 Promo Codes</button>
         <button class="btn btn-outline" data-more="whatsapp" type="button">💬 WhatsApp</button>
@@ -159,7 +187,8 @@
         <button class="btn btn-outline" data-more="zreport" type="button">🧮 Z-Report</button>
         <button class="btn btn-outline" data-more="reports" type="button">📄 Monthly Report</button>
         <button class="btn btn-outline" data-more="settings" type="button">⚙️ Settings</button>
-        <a class="btn btn-dark" href="/demo">🎬 5-Min Pitch</a>
+        <a class="btn btn-dark" href="/display" target="_blank">📺 TV Board</a>
+        <a class="btn btn-outline" href="/demo">🎬 5-Min Pitch</a>
         <a class="btn btn-outline" href="/kitchen" target="_blank">🍳 Kitchen KDS</a>
         <a class="btn btn-outline" href="/qr-print" target="_blank">🖨️ Print QRs</a>
       </div>
@@ -167,6 +196,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=7"></script>
+  <script type="module" src="/js/admin.js?v=10"></script>
 </body>
 </html>

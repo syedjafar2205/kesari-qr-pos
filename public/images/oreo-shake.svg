@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <radialGradient id="g" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#475569" stop-opacity="0.18"/>
+    </radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#3E1E0B" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect width="240" height="240" rx="28" fill="#F1F5F9"/>
+  <rect width="240" height="240" rx="28" fill="url(#g)"/>
+  <circle cx="195" cy="48" r="42" fill="#475569" opacity="0.09"/>
+  <circle cx="42" cy="198" r="36" fill="#475569" opacity="0.08"/>
+  
+    <g filter="url(#sh)">
+      <path d="M84 68 L92 188 C93 196 147 196 148 188 L156 68 Z" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="3"/>
+      <path d="M89 88 L95 184 C96 190 144 190 145 184 L151 88 Z" fill="#64748B"/>
+      <path d="M86 78 C86 48 154 48 154 78 C154 90 86 90 86 78 Z" fill="#FFFFFF"/>
+      <circle cx="136" cy="60" r="18" fill="#1E293B"/>
+      <circle cx="136" cy="60" r="11" fill="#334155"/>
+      <circle cx="102" cy="70" r="3" fill="#0F172A"/><circle cx="118" cy="76" r="3" fill="#0F172A"/><circle cx="112" cy="62" r="2.5" fill="#0F172A"/>
+      <line x1="106" y1="24" x2="118" y2="114" stroke="#E11D48" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  
+</svg>

@@ -10,8 +10,8 @@
   <link rel="manifest" href="/manifest-kitchen.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-kitchen.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-kitchen.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=5" />
-  <link rel="stylesheet" href="/css/kitchen.css?v=5" />
+  <link rel="stylesheet" href="/css/tokens.css?v=10" />
+  <link rel="stylesheet" href="/css/kitchen.css?v=10" />
 </head>
 <body class="kds-body">
   <header class="kds-bar">
@@ -27,7 +27,11 @@
       <div class="station-tabs" id="station-tabs">
         <button class="st-tab active" data-st="all" type="button">All</button>
         <button class="st-tab" data-st="kitchen" type="button">Kitchen</button>
-        <button class="st-tab" data-st="bar" type="button">Chai &amp; Bar</button>
+        <button class="st-tab" data-st="pizza_oven" type="button">Pizza Oven</button>
+        <button class="st-tab" data-st="grill" type="button">Grill &amp; Burger</button>
+        <button class="st-tab" data-st="biryani" type="button">Biryani</button>
+        <button class="st-tab" data-st="tandoor" type="button">Tandoor</button>
+        <button class="st-tab" data-st="bar" type="button">Drinks</button>
       </div>
       <button class="btn btn-outline btn-sm" id="sound-btn" type="button" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border)">🔔 Sound On</button>
       <span class="live-indicator" id="kds-live"><span class="live-dot"></span> Live</span>
@@ -46,6 +50,6 @@
     <div class="recall-list" id="recall-list"></div>
   </section>
 
-  <script type="module" src="/js/kitchen.js?v=3"></script>
+  <script type="module" src="/js/kitchen.js?v=10"></script>
 </body>
 </html>

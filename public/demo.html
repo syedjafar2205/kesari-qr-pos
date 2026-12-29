@@ -9,9 +9,9 @@
   <link rel="manifest" href="/manifest-demo.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-demo.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-demo.svg" />
-  <title>5-Minute Live Pitch Console — Kesari Cafe</title>
-  <link rel="stylesheet" href="/css/tokens.css?v=8" />
-  <link rel="stylesheet" href="/css/hub.css?v=8" />
+  <title>5-Minute Live Pitch Console — Multi-Brand Restaurant OS</title>
+  <link rel="stylesheet" href="/css/tokens.css?v=10" />
+  <link rel="stylesheet" href="/css/hub.css?v=10" />
 </head>
 <body class="demo-shell">
   <header class="demo-top">
@@ -23,10 +23,12 @@
       </div>
     </div>
     <div class="demo-controls">
+      <select class="select" id="demo-brand-select" style="width:auto;min-height:36px;background:var(--navy-card);color:#fff;border-color:var(--navy-border)" aria-label="Select demo brand"></select>
       <span class="live-indicator" id="demo-live"><span class="live-dot"></span> Live Sync</span>
-      <button class="btn btn-primary btn-sm" id="sim-order-btn" type="button">⚡ Chai Order (T7)</button>
+      <button class="btn btn-primary btn-sm" id="sim-order-btn" type="button">⚡ Demo Order (T7)</button>
       <button class="btn btn-outline btn-sm" id="sim-rush-btn" type="button" style="background:#7F1D1D;color:#fff;border-color:#F87171">🔥 Rush Hour Sim</button>
       <button class="btn btn-green btn-sm" id="sim-close-btn" type="button">📩 Closing Summary</button>
+      <a class="btn btn-outline btn-sm" id="demo-tv-link" href="/display" style="background:var(--navy-card);color:#6EE7B7;border-color:#065F46">📺 TV Board</a>
       <a class="btn btn-outline btn-sm" href="/" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border)">← Hub</a>
     </div>
   </header>
@@ -103,6 +105,6 @@
     </div>
   </section>
 
-  <script type="module" src="/js/demo.js"></script>
+  <script type="module" src="/js/demo.js?v=10"></script>
 </body>
 </html>

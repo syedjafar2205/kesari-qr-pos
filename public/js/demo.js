@@ -20,8 +20,55 @@ function fireDemoTrail(label = 'Order') {
   shootPacket(panes[2], panes[3], 'WhatsApp', 820);
 }
 
-const slug = getSlugFromPath();
+const urlSlug = new URLSearchParams(window.location.search).get('slug');
+let slug = urlSlug || getSlugFromPath();
 let menuItems = [];
+let sseRef = null;
+
+function bindDemoSSE() {
+  if (sseRef) sseRef.close();
+  sseRef = connectEvents(
+    slug,
+    {
+      order_created: (o) => {
+        playChime('order');
+        fireDemoTrail(o.order_code || 'Order');
+        refreshLive();
+      },
+      order_modified: () => {
+        playChime('alert');
+        fireDemoTrail('UPDATED');
+        refreshLive();
+      },
+      order_updated: () => refreshLive(),
+      whatsapp: () => refreshLive(),
+      tables_updated: () => refreshLive(),
+    },
+    (ok) => {
+      const el = document.getElementById('demo-live');
+      el.classList.toggle('off', !ok);
+      el.innerHTML = `<span class="live-dot"></span> ${ok ? 'Live Sync' : 'Reconnecting'}`;
+    }
+  );
+}
+
+async function initBrandSelector() {
+  try {
+    const { restaurants } = await apiFetch('/api/restaurants');
+    const sel = document.getElementById('demo-brand-select');
+    if (!sel) return;
+    sel.innerHTML = restaurants.map((r) => `<option value="${esc(r.slug)}" ${r.slug === slug ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+    sel.onchange = () => {
+      slug = sel.value;
+      const tvLink = document.getElementById('demo-tv-link');
+      if (tvLink) tvLink.href = `/r/${encodeURIComponent(slug)}/display`;
+      loadAll();
+      bindDemoSSE();
+    };
+    const tvLink = document.getElementById('demo-tv-link');
+    if (tvLink) tvLink.href = `/r/${encodeURIComponent(slug)}/display`;
+  } catch {}
+}
 
 async function loadAll() {
   const [menu, kds, snap] = await Promise.all([
@@ -135,12 +182,11 @@ function renderWA(logs) {
 }
 
 document.getElementById('sim-order-btn').onclick = async () => {
-  const chai = menuItems.find((i) => /chai/i.test(i.name) && i.is_available);
-  const roll = menuItems.find((i) => /roll/i.test(i.name) && i.is_available);
+  const avail = menuItems.filter((i) => i.is_available);
   const pick = [];
-  if (chai) pick.push({ menu_item_id: chai.id, quantity: 2, note: 'Extra ginger' });
-  if (roll) pick.push({ menu_item_id: roll.id, quantity: 1 });
-  if (!pick.length && menuItems[0]) pick.push({ menu_item_id: menuItems[0].id, quantity: 1 });
+  if (avail[0]) pick.push({ menu_item_id: avail[0].id, quantity: 2, note: 'Live demo order' });
+  if (avail[1]) pick.push({ menu_item_id: avail[1].id, quantity: 1 });
+  if (!pick.length) return toast('No available dishes right now.', 'err');
   try {
     const { order } = await apiFetch(`/api/r/${encodeURIComponent(slug)}/orders`, {
       method: 'POST',
@@ -199,30 +245,6 @@ document.getElementById('pitch-reset-name').onclick = async () => {
   toast('Reset back to Kesari Cafe.', 'info');
 };
 
-connectEvents(
-  slug,
-  {
-    order_created: (o) => {
-      playChime('order');
-      fireDemoTrail(o.order_code || 'Order');
-      refreshLive();
-    },
-    order_modified: (o) => {
-      playChime('alert');
-      fireDemoTrail('UPDATED');
-      refreshLive();
-    },
-    order_updated: () => refreshLive(),
-    whatsapp: () => refreshLive(),
-    tables_updated: () => refreshLive(),
-  },
-  (ok) => {
-    const el = document.getElementById('demo-live');
-    el.classList.toggle('off', !ok);
-    el.innerHTML = `<span class="live-dot"></span> ${ok ? 'Live Sync' : 'Reconnecting'}`;
-  }
-);
-
 // Mobile 4-Screen Tab Switcher
 document.querySelectorAll('#demo-mobile-tabs .dmt-btn').forEach((btn) => {
   btn.onclick = () => {
@@ -234,4 +256,6 @@ document.querySelectorAll('#demo-mobile-tabs .dmt-btn').forEach((btn) => {
 const firstPane = document.querySelector('#demo-grid .demo-pane');
 if (firstPane) firstPane.classList.add('m-active');
 
+initBrandSelector();
+bindDemoSSE();
 loadAll().catch((e) => toast(e.message, 'err'));

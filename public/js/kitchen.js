@@ -108,7 +108,7 @@ function renderTickets() {
           <div class="ticket-head">
             <div>
               <h2>Table ${o.table_number} ${o.round_num > 1 ? `<span class="pill pill-new" style="font-size:10px;padding:2px 7px;vertical-align:middle">ROUND ${o.round_num}</span>` : ''}</h2>
-              <small>${esc(o.order_code)} • ${o.source === 'waiter_pos' ? 'POS' : 'QR'}${o.modified_at ? ` • <strong style="color:#C2410C">UPDATED</strong>` : ''}${o.guest_name ? ` • ${esc(o.guest_name)}` : ''}</small>
+              <small>${esc(o.order_code)} • ${o.source === 'waiter_pos' ? 'POS' : 'QR'}${o.modified_at ? ` • <strong style="color:#C2410C">UPDATED</strong>` : ''}${o.guest_name ? ` • ${esc(o.guest_name)}` : ''}${o.delivery_address ? ` • 🛵 ${esc(o.delivery_address)}` : ''}</small>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
               <span class="timer-badge tnum ${lateClass}">${timeAgo(o.created_at)}</span>
@@ -120,7 +120,7 @@ function renderTickets() {
               ? `<div class="ticket-meta-flags">
                   ${o.dietary_tags ? o.dietary_tags.split(',').map((t) => `<span class="${/allergy|jain/i.test(t) ? 'flag-allergy' : 'flag-pref'}">${esc(t)}</span>`).join('') : ''}
                   ${o.serve_pref ? `<span class="flag-pref">🍽 ${esc(o.serve_pref)}</span>` : ''}
-                  ${o.is_parcel ? `<span class="flag-allergy" style="background:#1D4ED8">🛍 PARCEL</span>` : ''}
+                  ${o.order_mode === 'delivery' ? `<span class="flag-allergy" style="background:#7C3AED">🛵 DELIVERY</span>` : o.order_mode === 'takeaway' || o.is_parcel ? `<span class="flag-allergy" style="background:#1D4ED8">🛍 TAKEAWAY</span>` : ''}
                 </div>`
               : ''
           }

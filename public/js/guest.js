@@ -29,6 +29,9 @@ const state = {
   dietaryTags: new Set(),
   servePref: 'Serve as ready',
   isParcel: false,
+  orderMode: 'dine_in',
+  loyaltyWallet: null,
+  redeemPoints: 0,
   promo: null,
   tip: 0,
   splitBy: 2,
@@ -416,19 +419,38 @@ function renderCartSheet() {
   const base = cartSubtotalBase();
   const packFee = parcelFeeTotal();
   const sub = base + packFee;
-  const discount = state.promo && sub >= (state.promo.min_order || 0) ? state.promo.discount : 0;
+  const promoDisc = state.promo && sub >= (state.promo.min_order || 0) ? state.promo.discount : 0;
+  const maxRedeem = state.loyaltyWallet ? Math.min(state.loyaltyWallet.points || 0, Math.floor(sub * 0.5)) : 0;
+  const loyDisc = Math.min(state.redeemPoints || 0, maxRedeem);
+  const discount = promoDisc + loyDisc;
   const taxable = Math.max(0, sub - discount);
   const r = state.restaurant;
   const taxRate = r && r.gst_enabled ? (Number(r.cgst_pct) + Number(r.sgst_pct)) / 100 : 0;
   const tax = Math.round(taxable * taxRate);
   const total = Math.round(taxable + tax + state.tip);
+  const earnEst = Math.floor(total / (Number(r?.loyalty_earn_per_inr) || 20));
+  const lBar = document.getElementById('loyalty-cart-bar');
+  if (lBar) {
+    if (state.loyaltyWallet && maxRedeem > 0) {
+      lBar.style.display = 'flex';
+      lBar.style.justifyContent = 'space-between';
+      lBar.style.alignItems = 'center';
+      lBar.innerHTML = `<span>🎁 <strong>${state.loyaltyWallet.points} pts</strong> available</span><button class="btn ${loyDisc > 0 ? 'btn-green' : 'btn-outline'} btn-sm" style="min-height:28px;font-size:11.5px" id="btn-toggle-redeem" type="button">${loyDisc > 0 ? `Redeemed −₹${loyDisc}` : `Redeem −₹${maxRedeem}`}</button>`;
+      document.getElementById('btn-toggle-redeem').onclick = () => {
+        state.redeemPoints = loyDisc > 0 ? 0 : maxRedeem;
+        renderCartSheet();
+      };
+    } else lBar.style.display = 'none';
+  }
   document.getElementById('cart-totals').innerHTML = `
     <div style="display:flex;justify-content:space-between"><span>Items subtotal</span><strong class="tnum">${inr(base)}</strong></div>
     ${packFee > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--ink-muted);margin-top:3px"><span>Parcel / Packing fee</span><span class="tnum">${inr(packFee)}</span></div>` : ''}
-    ${discount > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--green);margin-top:3px"><span>Promo (${esc(state.promo.code)})</span><span class="tnum">−${inr(discount)}</span></div>` : ''}
+    ${promoDisc > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--green);margin-top:3px"><span>Promo (${esc(state.promo.code)})</span><span class="tnum">−${inr(promoDisc)}</span></div>` : ''}
+    ${loyDisc > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--green);margin-top:3px"><span>Rewards Points (${loyDisc} pts)</span><span class="tnum">−${inr(loyDisc)}</span></div>` : ''}
     ${r && r.gst_enabled ? `<div style="display:flex;justify-content:space-between;color:var(--ink-muted);margin-top:3px"><span>GST (${r.cgst_pct + r.sgst_pct}%)</span><span class="tnum">${inr(tax)}</span></div>` : ''}
     ${state.tip > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--ink-muted);margin-top:3px"><span>Staff tip</span><span class="tnum">${inr(state.tip)}</span></div>` : ''}
     <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><strong>Grand Total</strong><strong class="tnum">${inr(total)}</strong></div>
+    ${earnEst > 0 ? `<div style="font-size:11.5px;color:var(--green);margin-top:4px;font-weight:700">✨ Add your 10-digit mobile above to earn +${earnEst} Reward pts!</div>` : ''}
   `;
 }
 
@@ -449,7 +471,11 @@ async function submitOrder() {
         items,
         serve_pref: state.servePref,
         dietary_tags: [...state.dietaryTags],
-        is_parcel: state.isParcel,
+        is_parcel: state.isParcel || state.orderMode !== 'dine_in',
+        order_mode: state.orderMode,
+        delivery_address: document.getElementById('delivery-address')?.value.trim() || '',
+        guest_phone: document.getElementById('guest-phone')?.value.trim() || '',
+        redeem_points: state.redeemPoints || 0,
         table_pin: document.getElementById('table-pin-input').value.trim(),
         promo_code: state.promo ? state.promo.code : '',
         tip: state.tip,
@@ -462,6 +488,7 @@ async function submitOrder() {
     state.promo = null;
     state.tip = 0;
     state.isParcel = false;
+    state.redeemPoints = 0;
     state.dietaryTags.clear();
     state.pendingIdemKey = null;
     document.getElementById('parcel-toggle').checked = false;
@@ -870,6 +897,77 @@ document.getElementById('btn-open-cart').onclick = () => { renderCartSheet(); do
 document.getElementById('btn-close-cart').onclick = () => document.getElementById('cart-sheet').classList.remove('open');
 document.getElementById('btn-confirm-order').onclick = submitOrder;
 document.getElementById('parcel-toggle').onchange = (e) => { state.isParcel = e.target.checked; renderCartSheet(); updateCartBar(); };
+
+// Order Mode Pills (Dine-In / Takeaway / Delivery)
+document.querySelectorAll('#mode-pills [data-mode]').forEach((b) => {
+  b.onclick = () => {
+    state.orderMode = b.dataset.mode;
+    document.querySelectorAll('#mode-pills [data-mode]').forEach((x) => x.classList.toggle('on', x === b));
+    state.isParcel = state.orderMode !== 'dine_in';
+    const pt = document.getElementById('parcel-toggle');
+    if (pt) pt.checked = state.isParcel;
+    const da = document.getElementById('delivery-addr-field');
+    if (da) da.style.display = state.orderMode === 'delivery' ? '' : 'none';
+    const chip = document.getElementById('table-chip');
+    if (chip) chip.textContent = state.orderMode === 'dine_in' ? `Table ${tableNumber}` : state.orderMode === 'takeaway' ? '🛍 Takeaway' : '🛵 Delivery';
+    updateCartBar();
+  };
+});
+
+// Loyalty Wallet & 5-Stamp Card Sheet
+const loySheet = document.getElementById('loyalty-sheet');
+document.getElementById('btn-open-loyalty').onclick = () => loySheet.classList.add('open');
+document.getElementById('close-loyalty-sheet').onclick = () => loySheet.classList.remove('open');
+document.getElementById('loy-check-btn').onclick = async () => {
+  const phone = document.getElementById('loy-phone').value.trim();
+  const out = document.getElementById('loy-result');
+  try {
+    const res = await apiFetch(`/api/r/${encodeURIComponent(slug)}/loyalty?phone=${encodeURIComponent(phone)}`);
+    state.loyaltyWallet = res.wallet;
+    document.getElementById('guest-phone').value = res.wallet.phone;
+    const stamps = Math.min(5, (res.wallet.visits || 0) % 5 || (res.wallet.visits ? 5 : 0));
+    out.innerHTML = `<div class="card" style="background:linear-gradient(135deg,var(--navy),#1E293B);color:#fff;text-align:center">
+      <div style="font-size:12px;color:#94A3B8;font-weight:700">LOYALTY BALANCE • ${esc(res.wallet.name || res.wallet.phone)}</div>
+      <div class="tnum" style="font-size:36px;font-weight:900;color:#FDE68A;margin:4px 0">${res.wallet.points} pts</div>
+      <div style="font-size:12px;color:#CBD5E1;margin-bottom:12px">${res.wallet.visits} visits • Worth ${inr(res.wallet.points * res.pointValue)} off</div>
+      <div style="display:flex;justify-content:center;gap:8px">
+        ${Array.from({ length: 5 }, (_, i) => `<span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:${i < stamps ? 'var(--brand)' : 'rgba(255,255,255,.12)'};color:#fff">${i < stamps ? '★' : i + 1}</span>`).join('')}
+      </div>
+      <small style="display:block;margin-top:8px;color:#94A3B8">Auto-applied option unlocked in your cart!</small>
+    </div>`;
+    renderCartSheet();
+  } catch (e) {
+    out.innerHTML = `<div style="color:var(--red);font-size:13px">${esc(e.message)}</div>`;
+  }
+};
+
+// Table Booking & Waitlist Sheet
+const bookSheet = document.getElementById('booking-sheet');
+document.getElementById('btn-open-booking').onclick = () => bookSheet.classList.add('open');
+document.getElementById('close-booking-sheet').onclick = () => bookSheet.classList.remove('open');
+document.getElementById('guest-res-form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const { reservation } = await apiFetch(`/api/r/${encodeURIComponent(slug)}/reservations`, {
+      method: 'POST',
+      body: Object.fromEntries(new FormData(e.target).entries()),
+    });
+    toast(`✅ Table reserved for ${reservation.party_size} at ${reservation.slot_time}!`, 'ok');
+    e.target.reset();
+    bookSheet.classList.remove('open');
+  } catch (err) { toast(err.message, 'err'); }
+};
+document.getElementById('guest-wait-form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const { entry } = await apiFetch(`/api/r/${encodeURIComponent(slug)}/waitlist`, {
+      method: 'POST',
+      body: Object.fromEntries(new FormData(e.target).entries()),
+    });
+    document.getElementById('guest-wait-msg').innerHTML = `<div class="pill pill-live" style="width:100%;justify-content:center;padding:10px">🎉 Token <strong>#${entry.token_no}</strong> • Est. wait ~${entry.est_wait_mins} mins</div>`;
+    e.target.reset();
+  } catch (err) { toast(err.message, 'err'); }
+};
 
 document.querySelectorAll('#dietary-chips .chip-sel').forEach((b) => {
   b.onclick = () => {

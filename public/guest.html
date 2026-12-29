@@ -8,8 +8,8 @@
   <link rel="manifest" href="/manifest-guest.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-guest.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-guest.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=5" />
-  <link rel="stylesheet" href="/css/guest.css?v=5" />
+  <link rel="stylesheet" href="/css/tokens.css?v=10" />
+  <link rel="stylesheet" href="/css/guest.css?v=10" />
 </head>
 <body class="guest-body">
   <div class="guest-shell">
@@ -41,6 +41,14 @@
       <div class="g-actions">
         <button class="quick-btn" id="btn-call-waiter" type="button">🔔 <span data-i18n="callWaiter">Call waiter</span></button>
         <button class="quick-btn" id="btn-req-bill" type="button">🧾 <span data-i18n="requestBill">Request bill</span></button>
+      </div>
+
+      <div style="display:flex;gap:7px;padding:0 14px 8px;overflow-x:auto" id="mode-pills">
+        <button class="chip-sel on" data-mode="dine_in" type="button">🪑 Dine-In</button>
+        <button class="chip-sel" data-mode="takeaway" type="button">🛍 Takeaway</button>
+        <button class="chip-sel" data-mode="delivery" type="button">🛵 Delivery</button>
+        <button class="chip-sel" id="btn-open-loyalty" type="button">🎁 Rewards</button>
+        <button class="chip-sel" id="btn-open-booking" type="button">📅 Book / Queue</button>
       </div>
 
       <div class="g-filters">
@@ -186,12 +194,20 @@
       </div>
 
       <div class="field" style="margin-top:12px">
-        <label>Your name &amp; extra kitchen instructions</label>
-        <div style="display:grid;grid-template-columns:1fr 1.3fr;gap:8px">
+        <label>Your name, mobile (for Rewards pts) &amp; kitchen instructions</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
           <input class="input" id="guest-name" placeholder="Name" style="min-height:38px" />
-          <input class="input" id="order-notes" placeholder="e.g. Peanut allergy, no ice" style="min-height:38px" />
+          <input class="input" id="guest-phone" inputmode="tel" placeholder="10-digit Mobile (pts)" style="min-height:38px" />
+          <input class="input" id="order-notes" placeholder="e.g. Peanut allergy, no ice" style="min-height:38px;grid-column:1/-1" />
         </div>
       </div>
+
+      <div class="field" id="delivery-addr-field" style="margin-top:10px;display:none">
+        <label>🛵 Delivery Address &amp; Landmark</label>
+        <input class="input" id="delivery-address" placeholder="Flat / house #, street, landmark" style="min-height:38px" />
+      </div>
+
+      <div id="loyalty-cart-bar" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--green-soft);border:1px solid #6EE7B7;font-size:12.5px"></div>
 
       <div class="field" id="pin-field" style="margin-top:10px;display:none">
         <label>🔒 4-digit Table PIN (ask your server — prevents prank orders)</label>
@@ -224,6 +240,53 @@
     </div>
   </div>
 
-  <script type="module" src="/js/guest.js?v=5"></script>
+  <!-- Loyalty Rewards & 5-Stamp Card Sheet -->
+  <div class="sheet-backdrop" id="loyalty-sheet">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>🎁 Rewards &amp; Stamp Card</h3>
+        <button class="btn btn-ghost btn-sm" id="close-loyalty-sheet" type="button">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-muted);margin:0 0 10px">Earn <strong>1 point for every ₹20</strong> spent. Redeem points right in your cart!</p>
+      <div style="display:flex;gap:8px">
+        <input class="input tnum" id="loy-phone" inputmode="tel" placeholder="Enter 10-digit mobile" style="min-height:40px" />
+        <button class="btn btn-primary btn-sm" id="loy-check-btn" type="button">Check</button>
+      </div>
+      <div id="loy-result" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- Table Booking & Walk-In Waitlist Sheet -->
+  <div class="sheet-backdrop" id="booking-sheet">
+    <div class="sheet-box">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3>📅 Reserve Table / Waitlist</h3>
+        <button class="btn btn-ghost btn-sm" id="close-booking-sheet" type="button">✕</button>
+      </div>
+      <form id="guest-res-form" style="display:flex;flex-direction:column;gap:9px;margin-bottom:16px">
+        <strong style="font-size:13px">Book a Future Table</strong>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <input class="input" name="guest_name" placeholder="Your name" required style="min-height:38px" />
+          <input class="input" name="guest_phone" inputmode="tel" placeholder="Mobile" style="min-height:38px" />
+          <input class="input" name="slot_time" type="time" value="20:00" required style="min-height:38px" />
+          <input class="input" name="party_size" type="number" min="1" max="20" value="4" style="min-height:38px" />
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Confirm Reservation</button>
+      </form>
+      <div style="border-top:1px dashed var(--border-strong);padding-top:12px">
+        <strong style="font-size:13px;display:block;margin-bottom:6px">Standing Outside? Join Live Waitlist</strong>
+        <form id="guest-wait-form" style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px">
+          <input class="input" name="guest_name" placeholder="Your name" required style="min-height:38px" />
+          <input class="input" name="party_size" type="number" min="1" max="16" value="2" style="min-height:38px" />
+          <button class="btn btn-dark btn-sm" type="submit" style="grid-column:1/-1">Get Waitlist Token #</button>
+        </form>
+        <div id="guest-wait-msg" style="margin-top:8px;font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/guest.js?v=10"></script>
 </body>
 </html>

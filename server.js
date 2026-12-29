@@ -98,16 +98,6 @@ function sendHtml(res, fileName) {
     });
     res.end(content);
   });
-  const shutdown = (sig) => {
-    console.log(`\nReceived ${sig}. Closing SQLite database cleanly...`);
-    server.close(() => {
-      try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); db.close(); } catch {}
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(0), 3000).unref();
-  };
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 function readBody(req, maxBytes = 6 * 1024 * 1024) {
@@ -134,16 +124,6 @@ function readBody(req, maxBytes = 6 * 1024 * 1024) {
     });
     req.on('error', reject);
   });
-  const shutdown = (sig) => {
-    console.log(`\nReceived ${sig}. Closing SQLite database cleanly...`);
-    server.close(() => {
-      try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); db.close(); } catch {}
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(0), 3000).unref();
-  };
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 const loginAttempts = new Map();
@@ -469,6 +449,7 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET') {
       if (pathname === '/' || pathname === '/index.html') return sendHtml(res, 'index.html');
       if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return sendHtml(res, 'kitchen.html');
+      if (pathname === '/display' || /^\/r\/[^/]+\/display\/?$/.test(pathname)) return sendHtml(res, 'display.html');
       if (pathname === '/admin' || /^\/r\/[^/]+\/admin\/?$/.test(pathname)) return sendHtml(res, 'admin.html');
       if (pathname === '/demo') return sendHtml(res, 'demo.html');
       if (pathname === '/qr-print' || /^\/r\/[^/]+\/qr-print\/?$/.test(pathname)) return sendHtml(res, 'qr-print.html');
@@ -539,7 +520,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'GET' && pathname === '/api/restaurants') {
-      const rows = db.prepare('SELECT id, slug, name, tagline, brand_color, currency FROM restaurants ORDER BY id ASC').all();
+      const rows = db.prepare('SELECT id, slug, name, tagline, brand_color, cuisine_type, currency FROM restaurants ORDER BY id ASC').all();
       return json(res, 200, { restaurants: rows });
     }
 
@@ -840,12 +821,32 @@ const server = http.createServer(async (req, res) => {
         }
 
         const subtotalBase = resolved.reduce((s, i) => s + i.price * i.quantity, 0);
-        const isParcel = body.is_parcel ? 1 : 0;
+        const orderMode = ['dine_in', 'takeaway', 'delivery'].includes(body.order_mode) ? body.order_mode : body.is_parcel ? 'takeaway' : 'dine_in';
+        const isParcel = body.is_parcel || orderMode !== 'dine_in' ? 1 : 0;
+        const deliveryAddress = orderMode === 'delivery' ? String(body.delivery_address || '').slice(0, 220) : '';
         const parcelFee = isParcel ? resolved.reduce((s, i) => s + i.quantity, 0) * (Number(rest.packing_fee) || 10) : 0;
         const subtotal = subtotalBase + parcelFee;
         const promoEval = evaluatePromo(rest.id, body.promo_code, subtotal);
         if (promoEval.error) return json(res, 400, { error: promoEval.error });
-        const discount = promoEval.discount || 0;
+        const guestName = String(body.guest_name || '').slice(0, 80);
+        const guestPhone = String(body.guest_phone || '').slice(0, 20);
+        const cleanPhone = guestPhone.replace(/\D/g, '').slice(-10);
+
+        // Server-validated Loyalty Point Redemption
+        let loyaltyPointsUsed = 0;
+        let loyaltyDiscount = 0;
+        const wantRedeem = Math.max(0, Math.floor(Number(body.redeem_points) || 0));
+        if (rest.loyalty_enabled && wantRedeem > 0 && cleanPhone.length === 10) {
+          const wallet = db.prepare('SELECT * FROM loyalty_wallets WHERE restaurant_id = ? AND phone = ?').get(rest.id, cleanPhone);
+          const maxBySubtotal = Math.floor((subtotal * 0.5) / (Number(rest.loyalty_point_value) || 1));
+          const allowed = Math.min(wantRedeem, wallet?.points || 0, maxBySubtotal);
+          if (allowed > 0) {
+            loyaltyPointsUsed = allowed;
+            loyaltyDiscount = Math.round(allowed * (Number(rest.loyalty_point_value) || 1));
+          }
+        }
+
+        const discount = (promoEval.discount || 0) + loyaltyDiscount;
         const taxable = Math.max(0, subtotal - discount);
         const taxRate = rest.gst_enabled ? (Number(rest.cgst_pct) + Number(rest.sgst_pct)) / 100 : 0;
         const rawTax = taxable * taxRate;
@@ -854,13 +855,13 @@ const server = http.createServer(async (req, res) => {
         const exactTotal = taxable + rawTax + tip;
         const total = Math.round(exactTotal);
         const roundOff = Number((total - exactTotal).toFixed(2));
+        const earnDivisor = Math.max(1, Number(rest.loyalty_earn_per_inr) || 20);
+        const loyaltyPointsEarned = rest.loyalty_enabled && cleanPhone.length === 10 ? Math.floor(total / earnDivisor) : 0;
         const now = Date.now();
         const code = createOrderCode(rest.id);
         const invoiceNo = createInvoiceNo(rest);
         const source = body.source === 'waiter_pos' ? 'waiter_pos' : 'qr';
         const partySize = Math.max(1, Math.min(20, Math.floor(Number(body.party_size) || 2)));
-        const guestName = String(body.guest_name || '').slice(0, 80);
-        const guestPhone = String(body.guest_phone || '').slice(0, 20);
         const consent = body.whatsapp_consent && guestPhone ? 1 : 0;
         const servePref = String(body.serve_pref || '').slice(0, 60);
         const dietaryTags = Array.isArray(body.dietary_tags) ? body.dietary_tags.map((x) => String(x).slice(0, 30)).join(',') : String(body.dietary_tags || '').slice(0, 120);
@@ -875,10 +876,10 @@ const server = http.createServer(async (req, res) => {
           const info = db
             .prepare(
               `INSERT INTO orders
-               (restaurant_id, order_code, invoice_no, table_number, source, party_size, guest_name, guest_phone, whatsapp_consent, status, payment_status, subtotal, promo_code, discount, tax, tip, round_off, total, notes, serve_pref, dietary_tags, is_parcel, round_num, idempotency_key, session_closed, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+               (restaurant_id, order_code, invoice_no, table_number, source, party_size, guest_name, guest_phone, whatsapp_consent, status, payment_status, subtotal, promo_code, discount, tax, tip, round_off, total, notes, serve_pref, dietary_tags, is_parcel, order_mode, delivery_address, loyalty_points_used, loyalty_points_earned, round_num, idempotency_key, session_closed, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', 'unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
             )
-            .run(rest.id, code, invoiceNo, tableNumber, source, partySize, guestName, guestPhone, consent, subtotal, promoEval.code || '', discount, tax, tip, roundOff, total, String(body.notes || '').slice(0, 200), servePref, dietaryTags, isParcel, roundNum, idemKey, now, now);
+            .run(rest.id, code, invoiceNo, tableNumber, source, partySize, guestName, cleanPhone || guestPhone, consent, subtotal, promoEval.code || '', discount, tax, tip, roundOff, total, String(body.notes || '').slice(0, 200), servePref, dietaryTags, isParcel, orderMode, deliveryAddress, loyaltyPointsUsed, loyaltyPointsEarned, roundNum, idemKey, now, now);
           newOrderId = Number(info.lastInsertRowid);
           const insItem = db.prepare(
             `INSERT INTO order_items (order_id, menu_item_id, name, price, quantity, station, note, modifiers_text, unit_extra)
@@ -890,6 +891,19 @@ const server = http.createServer(async (req, res) => {
           for (const it of resolved) {
             insItem.run(newOrderId, it.menu_item_id, it.name, it.price, it.quantity, it.station, it.note, it.modifiers_text, it.unit_extra);
             decStock.run(it.quantity, it.quantity, it.menu_item_id);
+          }
+          // Update Loyalty Wallet atomically
+          if (rest.loyalty_enabled && cleanPhone.length === 10) {
+            db.prepare(
+              `INSERT INTO loyalty_wallets (restaurant_id, phone, name, points, visits, total_spent, updated_at)
+               VALUES (?, ?, ?, ?, 1, ?, ?)
+               ON CONFLICT(restaurant_id, phone) DO UPDATE SET
+                 name = CASE WHEN excluded.name != '' THEN excluded.name ELSE loyalty_wallets.name END,
+                 points = MAX(0, loyalty_wallets.points - ? + ?),
+                 visits = loyalty_wallets.visits + 1,
+                 total_spent = loyalty_wallets.total_spent + ?,
+                 updated_at = excluded.updated_at`
+            ).run(rest.id, cleanPhone, guestName, Math.max(0, loyaltyPointsEarned - loyaltyPointsUsed), total, now, loyaltyPointsUsed, loyaltyPointsEarned, total);
           }
           db.prepare(
             'INSERT OR IGNORE INTO tables (restaurant_id, number, label, zone, seats, status, party_size) VALUES (?, ?, ?, ?, 4, ?, ?)'
@@ -905,6 +919,7 @@ const server = http.createServer(async (req, res) => {
         const order = hydrateOrderWithWindow(rest, hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(newOrderId)])[0]);
         order.eta_mins = estimateKitchenEta(rest.id, maxPrep);
         broadcast(rest.id, 'order_created', order);
+        broadcast(rest.id, 'display_updated', { order_code: order.order_code, status: order.status });
         broadcast(rest.id, 'menu_updated', { reason: 'stock' });
         broadcast(rest.id, 'tables_updated', { tableNumber });
 
@@ -1293,6 +1308,7 @@ const server = http.createServer(async (req, res) => {
         recomputeTableStatus(rest.id, existing.table_number);
         const updated = hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0];
         broadcast(rest.id, 'order_updated', updated);
+        broadcast(rest.id, 'display_updated', { order_code: updated.order_code, status: updated.status });
         broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
         dispatchWebhook(db, { restaurant: rest, event: 'order.updated', payload: updated }).catch(() => {});
         return json(res, 200, { order: updated });
@@ -1586,6 +1602,342 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { table_pin: pin });
       }
 
+      // ---------- Public API: TV Order Pickup Board (/display) ----------
+      if (method === 'GET' && sub === '/display') {
+        const preparing = db
+          .prepare(
+            `SELECT id, order_code, table_number, order_mode, guest_name, status, created_at, updated_at
+             FROM orders WHERE restaurant_id = ? AND status IN ('new', 'cooking') ORDER BY created_at ASC LIMIT 24`
+          )
+          .all(rest.id);
+        const ready = db
+          .prepare(
+            `SELECT id, order_code, table_number, order_mode, guest_name, status, created_at, updated_at
+             FROM orders WHERE restaurant_id = ? AND status = 'ready' ORDER BY updated_at DESC LIMIT 24`
+          )
+          .all(rest.id);
+        return json(res, 200, { restaurant: publicRestaurant(rest), preparing, ready, serverTime: Date.now() });
+      }
+
+      // ---------- Guest Loyalty Wallet Lookup ----------
+      if (method === 'GET' && sub === '/loyalty') {
+        const phone = String(url.searchParams.get('phone') || '').replace(/\D/g, '').slice(-10);
+        if (phone.length < 10) return json(res, 400, { error: 'Enter a valid 10-digit mobile number.' });
+        const wallet = db.prepare('SELECT * FROM loyalty_wallets WHERE restaurant_id = ? AND phone = ?').get(rest.id, phone);
+        return json(res, 200, {
+          wallet: wallet || { phone, name: '', points: 0, visits: 0, total_spent: 0 },
+          earnPerInr: Number(rest.loyalty_earn_per_inr) || 20,
+          pointValue: Number(rest.loyalty_point_value) || 1,
+        });
+      }
+
+      // ---------- Reservations & Walk-In Waitlist Queue ----------
+      if (method === 'GET' && sub === '/reservations') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const rows = db.prepare('SELECT * FROM reservations WHERE restaurant_id = ? ORDER BY slot_time ASC, id DESC LIMIT 100').all(rest.id);
+        return json(res, 200, { reservations: rows });
+      }
+      if (method === 'POST' && sub === '/reservations') {
+        const b = await readBody(req);
+        const name = String(b.guest_name || '').trim().slice(0, 80);
+        const slot = String(b.slot_time || '').trim().slice(0, 40);
+        if (!name || !slot) return json(res, 400, { error: 'Guest name and time slot are required.' });
+        const party = Math.max(1, Math.min(24, Number(b.party_size) || 2));
+        const info = db
+          .prepare(
+            `INSERT INTO reservations (restaurant_id, guest_name, guest_phone, party_size, table_number, slot_time, status, note, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)`
+          )
+          .run(rest.id, name, String(b.guest_phone || '').slice(0, 20), party, b.table_number ? Number(b.table_number) : null, slot, String(b.note || '').slice(0, 180), Date.now());
+        const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(info.lastInsertRowid));
+        broadcast(rest.id, 'bookings_updated', { type: 'reservation', row });
+        return json(res, 201, { reservation: row });
+      }
+      const resPatch = sub.match(/^\/reservations\/(\d+)$/);
+      if (method === 'PATCH' && resPatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const b = await readBody(req);
+        const allowed = ['confirmed', 'seated', 'cancelled', 'completed'];
+        const status = allowed.includes(b.status) ? b.status : 'confirmed';
+        db.prepare('UPDATE reservations SET status = ?, table_number = COALESCE(?, table_number) WHERE id = ? AND restaurant_id = ?').run(
+          status,
+          b.table_number ? Number(b.table_number) : null,
+          Number(resPatch[1]),
+          rest.id
+        );
+        broadcast(rest.id, 'bookings_updated', { type: 'reservation' });
+        return json(res, 200, { ok: true });
+      }
+
+      if (method === 'GET' && sub === '/waitlist') {
+        const rows = db.prepare("SELECT * FROM waitlist WHERE restaurant_id = ? AND status = 'waiting' ORDER BY token_no ASC").all(rest.id);
+        return json(res, 200, { waitlist: rows });
+      }
+      if (method === 'POST' && sub === '/waitlist') {
+        const b = await readBody(req);
+        const name = String(b.guest_name || '').trim().slice(0, 80);
+        if (!name) return json(res, 400, { error: 'Guest name is required.' });
+        const maxTok = db.prepare('SELECT COALESCE(MAX(token_no), 0) AS m FROM waitlist WHERE restaurant_id = ?').get(rest.id).m;
+        const ahead = db.prepare("SELECT COUNT(*) AS c FROM waitlist WHERE restaurant_id = ? AND status = 'waiting'").get(rest.id).c;
+        const est = Math.max(5, (ahead + 1) * 8);
+        const info = db
+          .prepare(
+            `INSERT INTO waitlist (restaurant_id, token_no, guest_name, guest_phone, party_size, est_wait_mins, status, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'waiting', ?)`
+          )
+          .run(rest.id, maxTok + 1, name, String(b.guest_phone || '').slice(0, 20), Math.max(1, Math.min(20, Number(b.party_size) || 2)), est, Date.now());
+        const row = db.prepare('SELECT * FROM waitlist WHERE id = ?').get(Number(info.lastInsertRowid));
+        broadcast(rest.id, 'bookings_updated', { type: 'waitlist', row });
+        return json(res, 201, { entry: row });
+      }
+      const waitPatch = sub.match(/^\/waitlist\/(\d+)$/);
+      if (method === 'PATCH' && waitPatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const b = await readBody(req);
+        const status = ['waiting', 'seated', 'left'].includes(b.status) ? b.status : 'seated';
+        db.prepare('UPDATE waitlist SET status = ? WHERE id = ? AND restaurant_id = ?').run(status, Number(waitPatch[1]), rest.id);
+        broadcast(rest.id, 'bookings_updated', { type: 'waitlist' });
+        return json(res, 200, { ok: true });
+      }
+
+      // ---------- Raw Materials Inventory & Expenses ----------
+      if (method === 'GET' && sub === '/inventory') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const materials = db.prepare('SELECT * FROM raw_materials WHERE restaurant_id = ? ORDER BY (qty <= reorder_level) DESC, name ASC').all(rest.id);
+        return json(res, 200, { materials });
+      }
+      if (method === 'POST' && sub === '/inventory') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const b = await readBody(req);
+        const name = String(b.name || '').trim();
+        if (!name) return json(res, 400, { error: 'Material name required.' });
+        const info = db
+          .prepare('INSERT INTO raw_materials (restaurant_id, name, unit, qty, reorder_level, unit_cost, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(rest.id, name, String(b.unit || 'kg').slice(0, 12), Math.max(0, Number(b.qty) || 0), Math.max(0, Number(b.reorder_level) || 5), Math.max(0, Number(b.unit_cost) || 0), Date.now());
+        return json(res, 201, { material: db.prepare('SELECT * FROM raw_materials WHERE id = ?').get(Number(info.lastInsertRowid)) });
+      }
+      const invMatch = sub.match(/^\/inventory\/(\d+)$/);
+      if (method === 'PATCH' && invMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const cur = db.prepare('SELECT * FROM raw_materials WHERE id = ? AND restaurant_id = ?').get(Number(invMatch[1]), rest.id);
+        if (!cur) return json(res, 404, { error: 'Material not found.' });
+        const b = await readBody(req);
+        const nextQty = b.add_qty !== undefined ? Math.max(0, cur.qty + Number(b.add_qty)) : b.qty !== undefined ? Math.max(0, Number(b.qty)) : cur.qty;
+        db.prepare('UPDATE raw_materials SET qty = ?, reorder_level = ?, unit_cost = ?, updated_at = ? WHERE id = ?').run(
+          nextQty,
+          b.reorder_level !== undefined ? Number(b.reorder_level) : cur.reorder_level,
+          b.unit_cost !== undefined ? Number(b.unit_cost) : cur.unit_cost,
+          Date.now(),
+          cur.id
+        );
+        return json(res, 200, { material: db.prepare('SELECT * FROM raw_materials WHERE id = ?').get(cur.id) });
+      }
+      if (method === 'DELETE' && invMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        db.prepare('DELETE FROM raw_materials WHERE id = ? AND restaurant_id = ?').run(Number(invMatch[1]), rest.id);
+        return json(res, 200, { ok: true });
+      }
+
+      if (method === 'GET' && sub === '/expenses') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const expenses = db.prepare('SELECT * FROM expenses WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 80').all(rest.id);
+        return json(res, 200, { expenses });
+      }
+      if (method === 'POST' && sub === '/expenses') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const b = await readBody(req);
+        const amount = Number(b.amount);
+        if (!Number.isFinite(amount) || amount <= 0) return json(res, 400, { error: 'Enter a valid expense amount.' });
+        const info = db
+          .prepare('INSERT INTO expenses (restaurant_id, expense_date, category, amount, note, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(rest.id, b.expense_date || new Date().toISOString().slice(0, 10), String(b.category || 'Supplies').slice(0, 40), amount, String(b.note || '').slice(0, 160), Date.now());
+        return json(res, 201, { expense: db.prepare('SELECT * FROM expenses WHERE id = ?').get(Number(info.lastInsertRowid)) });
+      }
+      const expDelMatch = sub.match(/^\/expenses\/(\d+)$/);
+      if (method === 'DELETE' && expDelMatch) {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        db.prepare('DELETE FROM expenses WHERE id = ? AND restaurant_id = ?').run(Number(expDelMatch[1]), rest.id);
+        return json(res, 200, { ok: true });
+      }
+
+      // ---------- Analytics Pro & Net P&L & Menu Engineering Matrix ----------
+      if (method === 'GET' && sub === '/analytics/pro') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const since7d = startOfDayMs() - 6 * 86400_000;
+        const since30d = startOfDayMs() - 29 * 86400_000;
+
+        const categoryMix = db
+          .prepare(
+            `SELECT COALESCE(c.name, 'Other') AS category, SUM(oi.quantity * oi.price) AS revenue, SUM(oi.quantity) AS qty
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id
+             LEFT JOIN menu_items mi ON mi.id = oi.menu_item_id
+             LEFT JOIN categories c ON c.id = mi.category_id
+             WHERE o.restaurant_id = ? AND o.created_at >= ? AND o.status != 'cancelled'
+             GROUP BY category ORDER BY revenue DESC`
+          )
+          .all(rest.id, since30d);
+
+        const orderModes = db
+          .prepare(
+            `SELECT COALESCE(order_mode, 'dine_in') AS mode, COUNT(*) AS count, SUM(total) AS revenue
+             FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status != 'cancelled'
+             GROUP BY mode`
+          )
+          .all(rest.id, since30d);
+
+        const dailyTrend = [];
+        for (let i = 6; i >= 0; i--) {
+          const dStart = startOfDayMs() - i * 86400_000;
+          const dEnd = dStart + 86400_000;
+          const label = new Date(dStart).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' });
+          const dateIso = new Date(dStart).toISOString().slice(0, 10);
+          const sales = db
+            .prepare(`SELECT COALESCE(SUM(total), 0) AS s FROM orders WHERE restaurant_id = ? AND created_at >= ? AND created_at < ? AND status != 'cancelled'`)
+            .get(rest.id, dStart, dEnd).s;
+          const exp = db
+            .prepare(`SELECT COALESCE(SUM(amount), 0) AS e FROM expenses WHERE restaurant_id = ? AND expense_date = ?`)
+            .get(rest.id, dateIso).e;
+          dailyTrend.push({ label, sales: Math.round(sales), expenses: Math.round(exp) });
+        }
+
+        // Peak hour heatmap: 7 days x 12 hour buckets (10am-9pm)
+        const heatOrders = db
+          .prepare(`SELECT created_at FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status != 'cancelled'`)
+          .all(rest.id, since30d);
+        const heatmap = Array.from({ length: 7 }, (_, dow) => ({
+          day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dow],
+          hours: Array(12).fill(0),
+        }));
+        for (const o of heatOrders) {
+          const dt = new Date(o.created_at);
+          const hrIdx = dt.getHours() - 10;
+          if (hrIdx >= 0 && hrIdx < 12) heatmap[dt.getDay()].hours[hrIdx] += 1;
+        }
+
+        // Menu Engineering Matrix (Stars / Plowhorses / Puzzles / Dogs)
+        const dishPerf = db
+          .prepare(
+            `SELECT mi.id, mi.name, mi.price, COALESCE(NULLIF(mi.cost_price, 0), ROUND(mi.price * 0.35)) AS cost_price,
+                    COALESCE(SUM(CASE WHEN o.status != 'cancelled' AND o.created_at >= ? THEN oi.quantity ELSE 0 END), 0) AS qty_sold
+             FROM menu_items mi
+             LEFT JOIN order_items oi ON oi.menu_item_id = mi.id
+             LEFT JOIN orders o ON o.id = oi.order_id
+             WHERE mi.restaurant_id = ?
+             GROUP BY mi.id`
+          )
+          .all(since30d, rest.id);
+        const avgQty = dishPerf.reduce((s, d) => s + d.qty_sold, 0) / Math.max(1, dishPerf.length);
+        const avgMargin = dishPerf.reduce((s, d) => s + (d.price - d.cost_price), 0) / Math.max(1, dishPerf.length);
+        const menuMatrix = dishPerf.map((d) => {
+          const margin = Math.round(d.price - d.cost_price);
+          const highPop = d.qty_sold >= avgQty;
+          const highMar = margin >= avgMargin;
+          const quadrant = highPop && highMar ? 'Star' : highPop && !highMar ? 'Plowhorse' : !highPop && highMar ? 'Puzzle' : 'Dog';
+          return { ...d, margin, revenue: Math.round(d.qty_sold * d.price), quadrant };
+        }).sort((a, b) => b.revenue - a.revenue);
+
+        // Net P&L (30d)
+        const totalSales30d = Math.round(db.prepare(`SELECT COALESCE(SUM(total), 0) AS s FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status != 'cancelled'`).get(rest.id, since30d).s);
+        const estFoodCost30d = Math.round(dishPerf.reduce((s, d) => s + d.qty_sold * d.cost_price, 0));
+        const expenses30d = Math.round(db.prepare(`SELECT COALESCE(SUM(amount), 0) AS e FROM expenses WHERE restaurant_id = ? AND created_at >= ?`).get(rest.id, since30d).e);
+        const netProfit = totalSales30d - estFoodCost30d - expenses30d;
+        const loyaltyTotal = db.prepare('SELECT COUNT(*) AS members, COALESCE(SUM(points), 0) AS totalPoints FROM loyalty_wallets WHERE restaurant_id = ?').get(rest.id);
+
+        return json(res, 200, {
+          categoryMix,
+          orderModes,
+          dailyTrend,
+          heatmap,
+          menuMatrix,
+          pnl: { totalSales: totalSales30d, estFoodCost: estFoodCost30d, expenses: expenses30d, netProfit, marginPct: totalSales30d ? Math.round((netProfit / totalSales30d) * 100) : 0 },
+          loyaltyTotal,
+        });
+      }
+
+      // ---------- Staff Shifts & Equal Tip Pool Split ----------
+      if (method === 'GET' && sub === '/shifts') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const shifts = db.prepare('SELECT * FROM staff_shifts WHERE restaurant_id = ? ORDER BY (clock_out IS NULL) DESC, clock_in DESC LIMIT 40').all(rest.id);
+        const tipsToday = Math.round(
+          db.prepare(`SELECT COALESCE(SUM(tip), 0) AS t FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status != 'cancelled'`).get(rest.id, startOfDayMs()).t
+        );
+        const activeToday = shifts.filter((s) => s.shift_date === todayStr).length || 1;
+        return json(res, 200, {
+          shifts,
+          tipsToday,
+          staffCountToday: shifts.filter((s) => s.shift_date === todayStr).length,
+          tipSharePerStaff: Math.round(tipsToday / activeToday),
+        });
+      }
+      if (method === 'POST' && sub === '/shifts/clock-in') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const b = await readBody(req);
+        const userName = String(b.user_name || auth.user.name).trim().slice(0, 80);
+        const role = String(b.role || 'Staff').trim().slice(0, 40);
+        const info = db
+          .prepare('INSERT INTO staff_shifts (restaurant_id, user_name, role, clock_in, shift_date) VALUES (?, ?, ?, ?, ?)')
+          .run(rest.id, userName, role, Date.now(), new Date().toISOString().slice(0, 10));
+        return json(res, 201, { shift: db.prepare('SELECT * FROM staff_shifts WHERE id = ?').get(Number(info.lastInsertRowid)) });
+      }
+      const clockOutMatch = sub.match(/^\/shifts\/(\d+)\/clock-out$/);
+      if (method === 'POST' && clockOutMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        db.prepare('UPDATE staff_shifts SET clock_out = ? WHERE id = ? AND restaurant_id = ?').run(Date.now(), Number(clockOutMatch[1]), rest.id);
+        return json(res, 200, { ok: true });
+      }
+
+      // ---------- Consent-Only WhatsApp Campaign Builder ----------
+      if (method === 'GET' && sub === '/campaigns') {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const campaigns = db.prepare('SELECT * FROM campaigns WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 30').all(rest.id);
+        const consentedCount = db.prepare("SELECT COUNT(DISTINCT guest_phone) AS c FROM reviews WHERE restaurant_id = ? AND whatsapp_consent = 1 AND guest_phone != ''").get(rest.id).c;
+        return json(res, 200, { campaigns, consentedCount });
+      }
+      if (method === 'POST' && sub === '/campaigns') {
+        const auth = requireAuth(req, res, slug, true);
+        if (!auth) return;
+        const b = await readBody(req);
+        const title = String(b.title || '').trim().slice(0, 80);
+        const message = String(b.message || '').trim().slice(0, 500);
+        if (!title || !message) return json(res, 400, { error: 'Campaign title and message are required.' });
+        const recipients = db
+          .prepare("SELECT DISTINCT guest_phone, guest_name FROM reviews WHERE restaurant_id = ? AND whatsapp_consent = 1 AND guest_phone != ''")
+          .all(rest.id);
+        const now = Date.now();
+        const info = db
+          .prepare('INSERT INTO campaigns (restaurant_id, title, message, audience, recipients_count, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(rest.id, title, message, 'consented_all', recipients.length, rest.wa_enabled ? 'queued_live' : 'sent_demo', now);
+        for (const r of recipients) {
+          await dispatchWhatsApp(db, {
+            restaurant: rest,
+            recipientType: 'guest',
+            toPhone: r.guest_phone,
+            messageType: 'campaign',
+            bodyText: `${rest.name}: ${message}\nReply STOP to opt out.`,
+            consentVerified: true,
+            broadcast,
+          }).catch(() => {});
+        }
+        return json(res, 201, { campaign: db.prepare('SELECT * FROM campaigns WHERE id = ?').get(Number(info.lastInsertRowid)) });
+      }
+
       // Live Pitch: Instant Rush Simulator (spawns realistic multi-table floor activity!)
       if (method === 'POST' && sub === '/demo/rush') {
         const dishes = db.prepare('SELECT * FROM menu_items WHERE restaurant_id = ? AND is_available = 1').all(rest.id);
@@ -1750,6 +2102,7 @@ const server = http.createServer(async (req, res) => {
         recomputeTableStatus(rest.id, existing.table_number);
         const updated = hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0];
         broadcast(rest.id, 'order_updated', updated);
+        broadcast(rest.id, 'display_updated', { order_code: updated.order_code, status: updated.status });
         broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
         return json(res, 200, { order: updated });
       }
@@ -1974,11 +2327,13 @@ const server = http.createServer(async (req, res) => {
         const name = String(body.name || '').trim();
         const price = Number(body.price);
         if (!name || !Number.isFinite(price) || price < 0) return json(res, 400, { error: 'Valid name and price required.' });
+        const validStations = ['kitchen', 'pizza_oven', 'biryani', 'tandoor', 'grill', 'bar'];
+        const modsJson = Array.isArray(body.modifiers) ? JSON.stringify(body.modifiers) : typeof body.modifiers_json === 'string' ? body.modifiers_json : '[]';
         const info = db
           .prepare(
             `INSERT INTO menu_items
-             (restaurant_id, category_id, name, name_hi, description, price, is_veg, is_popular, spice_level, station, image_url, stock_qty, is_available, sort_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+             (restaurant_id, category_id, name, name_hi, description, price, cost_price, is_veg, is_popular, spice_level, station, image_url, stock_qty, is_available, sort_order, prep_mins, modifiers_json, pairs_with)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .run(
             rest.id,
@@ -1987,14 +2342,18 @@ const server = http.createServer(async (req, res) => {
             String(body.name_hi || ''),
             String(body.description || ''),
             price,
+            Number.isFinite(Number(body.cost_price)) ? Math.max(0, Number(body.cost_price)) : Math.round(price * 0.35),
             body.is_veg === false ? 0 : 1,
             body.is_popular ? 1 : 0,
             ['none', 'mild', 'medium', 'spicy'].includes(body.spice_level) ? body.spice_level : 'mild',
-            body.station === 'bar' ? 'bar' : 'kitchen',
+            validStations.includes(body.station) ? body.station : 'kitchen',
             String(body.image_url || '/images/veg-thali.svg'),
             Number.isFinite(Number(body.stock_qty)) ? Math.max(0, Number(body.stock_qty)) : 30,
             body.is_available === false ? 0 : 1,
-            Number(body.sort_order || 99)
+            Number(body.sort_order || 99),
+            Number.isFinite(Number(body.prep_mins)) ? Math.max(1, Number(body.prep_mins)) : 10,
+            modsJson,
+            String(body.pairs_with || '')
           );
         const item = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(Number(info.lastInsertRowid));
         broadcast(rest.id, 'menu_updated', { item });
@@ -2024,11 +2383,13 @@ const server = http.createServer(async (req, res) => {
         const existing = db.prepare('SELECT * FROM menu_items WHERE id = ? AND restaurant_id = ?').get(iid, rest.id);
         if (!existing) return json(res, 404, { error: 'Dish not found.' });
         const b = await readBody(req);
+        const validStations = ['kitchen', 'pizza_oven', 'biryani', 'tandoor', 'grill', 'bar'];
+        const nextMods = Array.isArray(b.modifiers) ? JSON.stringify(b.modifiers) : typeof b.modifiers_json === 'string' ? b.modifiers_json : existing.modifiers_json;
         db.prepare(
           `UPDATE menu_items SET
-            category_id = ?, name = ?, name_hi = ?, description = ?, price = ?,
+            category_id = ?, name = ?, name_hi = ?, description = ?, price = ?, cost_price = ?,
             is_veg = ?, is_popular = ?, spice_level = ?, station = ?, image_url = ?,
-            stock_qty = ?, is_available = ?
+            stock_qty = ?, is_available = ?, prep_mins = ?, modifiers_json = ?, pairs_with = ?
            WHERE id = ?`
         ).run(
           b.category_id !== undefined ? Number(b.category_id) : existing.category_id,
@@ -2036,13 +2397,17 @@ const server = http.createServer(async (req, res) => {
           b.name_hi !== undefined ? String(b.name_hi) : existing.name_hi,
           b.description !== undefined ? String(b.description) : existing.description,
           b.price !== undefined ? Number(b.price) : existing.price,
+          b.cost_price !== undefined ? Math.max(0, Number(b.cost_price)) : existing.cost_price || 0,
           b.is_veg !== undefined ? (b.is_veg ? 1 : 0) : existing.is_veg,
           b.is_popular !== undefined ? (b.is_popular ? 1 : 0) : existing.is_popular,
           b.spice_level !== undefined ? String(b.spice_level) : existing.spice_level,
-          b.station !== undefined ? (b.station === 'bar' ? 'bar' : 'kitchen') : existing.station,
+          b.station !== undefined && validStations.includes(b.station) ? b.station : existing.station,
           b.image_url !== undefined ? String(b.image_url) : existing.image_url,
           b.stock_qty !== undefined ? Math.max(0, Number(b.stock_qty)) : existing.stock_qty,
           b.is_available !== undefined ? (b.is_available ? 1 : 0) : existing.is_available,
+          b.prep_mins !== undefined ? Math.max(1, Number(b.prep_mins)) : existing.prep_mins || 10,
+          nextMods,
+          b.pairs_with !== undefined ? String(b.pairs_with) : existing.pairs_with || '',
           iid
         );
         const updated = db.prepare('SELECT * FROM menu_items WHERE id = ?').get(iid);

@@ -12,6 +12,15 @@ import {
 } from '/js/api.js';
 import { animateNumber } from '/js/motion.js';
 import { renderIsometricFloorSvg, TABLES_PER_FLOOR_PAGE } from '/js/floor-iso.js';
+import {
+  renderAnalyticsPro,
+  renderInventoryPnL,
+  renderBookings,
+  renderStaffShifts,
+  renderCampaigns,
+} from '/js/admin-pro.js?v=10';
+
+let draftModifiers = [];
 
 let floorViewMode = 'iso'; // 'iso' | 'grid'
 let selectedIsoTable = 7;
@@ -69,6 +78,12 @@ async function loadRestaurantSwitcher() {
     applyBrandColor(active.brand_color);
     document.getElementById('sb-name').textContent = active.name;
     document.getElementById('sb-dot').textContent = active.name.charAt(0).toUpperCase();
+    const kLink = document.getElementById('sb-kitchen-link');
+    const dLink = document.getElementById('sb-display-link');
+    const qLink = document.getElementById('sb-qr-link');
+    if (kLink) kLink.href = `/r/${encodeURIComponent(slug)}/kitchen`;
+    if (dLink) dLink.href = `/r/${encodeURIComponent(slug)}/display`;
+    if (qLink) qLink.href = `/r/${encodeURIComponent(slug)}/qr-print`;
   }
 }
 
@@ -99,6 +114,9 @@ function setupSSE() {
     review_created: () => {
       if (currentView === 'reviews' || currentView === 'overview') renderView(currentView);
     },
+    bookings_updated: () => {
+      if (currentView === 'bookings') renderView('bookings');
+    },
   });
 }
 
@@ -112,11 +130,16 @@ function renderView(view) {
   });
   const map = {
     overview: renderOverview,
+    analytics: () => renderAnalyticsPro(root, slug),
     tables: renderTables,
+    bookings: () => renderBookings(root, slug),
     pos: renderWaiterPos,
     orders: renderOrders,
     menu: renderMenuManager,
+    inventory: () => renderInventoryPnL(root, slug, isOwner()),
+    staff: () => renderStaffShifts(root, slug),
     promos: renderPromos,
+    campaigns: () => renderCampaigns(root, slug, isOwner()),
     whatsapp: renderWhatsApp,
     reviews: renderReviews,
     zreport: renderZReport,
@@ -925,6 +948,57 @@ async function renderMenuManager() {
   });
 }
 
+function renderModifierEditor() {
+  const host = document.getElementById('mod-editor-root');
+  if (!host) return;
+  if (!draftModifiers.length) {
+    host.innerHTML = `<small style="color:var(--ink-soft)">No modifier groups yet. Click "+ Add Group" to add Size, Crust, Combo, Spice or Add-ons.</small>`;
+    return;
+  }
+  host.innerHTML = draftModifiers
+    .map(
+      (g, gi) => `<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;gap:6px;align-items:center">
+          <input class="input" data-mg-name="${gi}" value="${esc(g.group)}" placeholder="Group (e.g. Size & Crust)" style="min-height:32px;font-size:12.5px;flex:1" />
+          <select class="select" data-mg-type="${gi}" style="min-height:32px;font-size:12px;width:96px">
+            <option value="single" ${g.type === 'single' ? 'selected' : ''}>Single</option>
+            <option value="multi" ${g.type === 'multi' ? 'selected' : ''}>Multi</option>
+          </select>
+          <button class="btn btn-red btn-sm" style="min-height:30px;padding:0 8px" data-mg-del="${gi}" type="button">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px">
+          ${(g.options || [])
+            .map(
+              (o, oi) => `<div style="display:flex;gap:6px;align-items:center">
+                <input class="input" data-mo-lbl="${gi}:${oi}" value="${esc(o.label)}" placeholder="Option label" style="min-height:30px;font-size:12px;flex:1" />
+                <input class="input tnum" data-mo-price="${gi}:${oi}" type="number" value="${Number(o.price) || 0}" placeholder="₹" style="min-height:30px;font-size:12px;width:72px" />
+                <button class="btn btn-ghost btn-sm" style="min-height:26px;padding:0 6px" data-mo-del="${gi}:${oi}" type="button">✕</button>
+              </div>`
+            )
+            .join('')}
+          <button class="btn btn-outline btn-sm" style="min-height:26px;font-size:11.5px;align-self:flex-start" data-mo-add="${gi}" type="button">+ Option</button>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  host.querySelectorAll('[data-mg-name]').forEach((el) => { el.oninput = () => { draftModifiers[Number(el.dataset.mgName)].group = el.value; }; });
+  host.querySelectorAll('[data-mg-type]').forEach((el) => { el.onchange = () => { draftModifiers[Number(el.dataset.mgType)].type = el.value; }; });
+  host.querySelectorAll('[data-mg-del]').forEach((el) => { el.onclick = () => { draftModifiers.splice(Number(el.dataset.mgDel), 1); renderModifierEditor(); }; });
+  host.querySelectorAll('[data-mo-lbl]').forEach((el) => {
+    el.oninput = () => { const [gi, oi] = el.dataset.moLbl.split(':').map(Number); draftModifiers[gi].options[oi].label = el.value; };
+  });
+  host.querySelectorAll('[data-mo-price]').forEach((el) => {
+    el.oninput = () => { const [gi, oi] = el.dataset.moPrice.split(':').map(Number); draftModifiers[gi].options[oi].price = Number(el.value) || 0; };
+  });
+  host.querySelectorAll('[data-mo-del]').forEach((el) => {
+    el.onclick = () => { const [gi, oi] = el.dataset.moDel.split(':').map(Number); draftModifiers[gi].options.splice(oi, 1); renderModifierEditor(); };
+  });
+  host.querySelectorAll('[data-mo-add]').forEach((el) => {
+    el.onclick = () => { draftModifiers[Number(el.dataset.moAdd)].options.push({ label: 'New Option', price: 0 }); renderModifierEditor(); };
+  });
+}
+
 function openDishModal(item) {
   document.getElementById('dish-modal-title').textContent = item ? 'Edit Dish' : 'Add Dish';
   const catSel = document.getElementById('d-cat');
@@ -934,6 +1008,8 @@ function openDishModal(item) {
   document.getElementById('d-name-hi').value = item ? item.name_hi : '';
   document.getElementById('d-cat').value = item ? item.category_id : cachedMenu.categories[0]?.id || '';
   document.getElementById('d-price').value = item ? item.price : '';
+  document.getElementById('d-cost').value = item ? (item.cost_price || 0) : 0;
+  document.getElementById('d-prep').value = item ? (item.prep_mins || 10) : 10;
   document.getElementById('d-station').value = item ? item.station : 'kitchen';
   document.getElementById('d-stock').value = item ? item.stock_qty : 30;
   document.getElementById('d-spice').value = item ? item.spice_level : 'mild';
@@ -941,6 +1017,10 @@ function openDishModal(item) {
   document.getElementById('d-popular').checked = item ? Boolean(item.is_popular) : false;
   document.getElementById('d-desc').value = item ? item.description : '';
   document.getElementById('d-img').value = item ? item.image_url : '/images/veg-thali.svg';
+  try {
+    draftModifiers = item ? JSON.parse(JSON.stringify(item.modifiers || JSON.parse(item.modifiers_json || '[]'))) : [];
+  } catch { draftModifiers = []; }
+  renderModifierEditor();
   document.getElementById('dish-modal').classList.add('open');
 }
 
@@ -1394,11 +1474,21 @@ document.getElementById('d-file').onchange = async (e) => {
 document.getElementById('dish-form').onsubmit = async (e) => {
   e.preventDefault();
   const id = document.getElementById('d-id').value;
+  const cleanMods = draftModifiers
+    .filter((g) => g.group && g.group.trim() && (g.options || []).length > 0)
+    .map((g) => ({
+      group: g.group.trim(),
+      type: g.type === 'multi' ? 'multi' : 'single',
+      required: false,
+      options: g.options.filter((o) => o.label && o.label.trim()).map((o) => ({ label: o.label.trim(), price: Number(o.price) || 0 })),
+    }));
   const body = {
     name: document.getElementById('d-name').value.trim(),
     name_hi: document.getElementById('d-name-hi').value.trim(),
     category_id: Number(document.getElementById('d-cat').value),
     price: Number(document.getElementById('d-price').value),
+    cost_price: Number(document.getElementById('d-cost').value) || 0,
+    prep_mins: Number(document.getElementById('d-prep').value) || 10,
     station: document.getElementById('d-station').value,
     stock_qty: Number(document.getElementById('d-stock').value),
     spice_level: document.getElementById('d-spice').value,
@@ -1406,10 +1496,11 @@ document.getElementById('dish-form').onsubmit = async (e) => {
     is_popular: document.getElementById('d-popular').checked,
     description: document.getElementById('d-desc').value.trim(),
     image_url: document.getElementById('d-img').value.trim(),
+    modifiers: cleanMods,
   };
   if (id) {
     await apiFetch(`/api/r/${encodeURIComponent(slug)}/items/${id}`, { method: 'PATCH', body });
-    toast('Dish updated!', 'ok');
+    toast('Dish & modifiers updated!', 'ok');
   } else {
     await apiFetch(`/api/r/${encodeURIComponent(slug)}/items`, { method: 'POST', body });
     toast('Dish added!', 'ok');
@@ -1417,5 +1508,30 @@ document.getElementById('dish-form').onsubmit = async (e) => {
   document.getElementById('dish-modal').classList.remove('open');
   renderMenuManager();
 };
+
+const addModBtn = document.getElementById('add-mod-group-btn');
+if (addModBtn) {
+  addModBtn.onclick = () => {
+    draftModifiers.push({ group: 'Size', type: 'single', required: false, options: [{ label: 'Regular', price: 0 }, { label: 'Large', price: 60 }] });
+    renderModifierEditor();
+  };
+}
+
+// Dark mode toggle persisted in localStorage
+const adminThemeBtn = document.getElementById('admin-theme-btn');
+const syncThemeUi = () => {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (adminThemeBtn) adminThemeBtn.textContent = dark ? '☀️ Light Mode' : '🌙 Dark Mode';
+};
+if (localStorage.getItem('ui_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+syncThemeUi();
+if (adminThemeBtn) {
+  adminThemeBtn.onclick = () => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+    localStorage.setItem('ui_theme', dark ? 'light' : 'dark');
+    syncThemeUi();
+  };
+}
 
 checkAuth();
