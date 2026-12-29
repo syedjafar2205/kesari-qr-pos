@@ -1,6 +1,8 @@
 import { apiFetch, applyBrandColor, connectEvents, esc, getSlugFromPath, playChime } from '/js/api.js';
+import { mountRestNav } from '/js/rest-nav.js?v=12';
 
 let slug = getSlugFromPath();
+mountRestNav({ active: 'display' });
 let soundOn = true;
 let knownReady = new Set();
 let firstLoad = true;

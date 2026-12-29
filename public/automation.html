@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Automation &amp; Live Order Flow</title>
+  <link rel="stylesheet" href="/css/tokens.css?v=12" />
+  <link rel="stylesheet" href="/css/editorial.css?v=12" />
+</head>
+<body class="ed-page">
+  <main class="ed-wrap" style="padding-top:24px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="ed-eyebrow">End-to-end automation</div>
+        <h1 class="ed-h1" style="font-size:clamp(32px,5vw,48px);margin-bottom:6px">Five small parts, <em>one</em> live flow</h1>
+        <p style="margin:0;color:var(--ed-muted);font-size:14.5px;max-width:600px">Watch every QR scan flow straight into the database, kitchen screen, TV pickup board, owner payment verification, WhatsApp updates &amp; guest review.</p>
+      </div>
+      <span class="ed-pill dark" id="auto-live"><span class="ed-pulse-dot"></span> Live Sync</span>
+    </div>
+
+    <div class="flow-strip" id="flow-strip">
+      <div class="flow-step" data-step="0"><h4>QR Code</h4><p>Table &amp; counter stands ready to scan.</p><span class="flow-num" id="st-tables">—</span></div>
+      <div class="flow-step" data-step="1"><h4>Digital Menu</h4><p>Animated Telugu/English dishes + modifiers.</p><span class="flow-num" id="st-menu">—</span></div>
+      <div class="flow-step invert" data-step="2"><h4>Database</h4><p>Every order &amp; payment stored in SQLite.</p><span class="flow-num" id="st-orders">—</span></div>
+      <div class="flow-step" data-step="3"><h4>Kitchen &amp; Bill</h4><p>Accept, mark ready &amp; confirm UPI payment.</p><span class="flow-num" id="st-kitchen">—</span></div>
+      <div class="flow-step" data-step="4"><h4>WhatsApp &amp; Review</h4><p>Ready alert, receipt &amp; fair guest rating.</p><span class="flow-num" id="st-wa">—</span></div>
+    </div>
+
+    <div class="pro-grid" style="margin-top:20px">
+      <section style="background:var(--ed-surface);border:1px solid var(--ed-line);padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ed-line);padding-bottom:10px;margin-bottom:10px">
+          <h3 style="font-family:var(--ed-serif);font-size:26px;font-weight:400;margin:0">Today's orders</h3>
+          <span style="font-size:12px;color:#10B981;font-weight:800">● live</span>
+        </div>
+        <div id="auto-orders" style="display:flex;flex-direction:column;gap:0"></div>
+      </section>
+
+      <section style="background:var(--ed-surface);border:1px solid var(--ed-line);padding:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--ed-line);padding-bottom:10px;margin-bottom:10px">
+          <h3 style="font-family:var(--ed-serif);font-size:26px;font-weight:400;margin:0">WhatsApp automation log</h3>
+          <button class="btn btn-dark btn-sm" id="auto-summary-btn" type="button" style="min-height:32px;font-size:11.5px;border-radius:999px">Send Daily Summary</button>
+        </div>
+        <div class="wa-phone">
+          <div class="wa-phone-head">🟢 Automated Updates (Consent-Verified)</div>
+          <div class="wa-phone-body" id="auto-wa-logs" style="max-height:340px"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="ed-cta-bar" id="auto-cta">
+      <div>
+        <h3>Test the full payment &amp; review loop</h3>
+        <p>Open the guest menu, place an order, mark it ready in Kitchen, pay with 1-Tap Demo UPI, confirm in Dashboard, and submit a review.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn" id="auto-menu-link" style="background:#FAF6F1;color:#111;border-radius:999px;font-weight:800" href="/">Open Menu</a>
+        <a class="btn" id="auto-dash-link" style="background:transparent;color:#FAF6F1;border:1px solid rgba(250,246,241,.45);border-radius:999px;font-weight:700" href="/">Owner Dashboard</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiFetch, applyBrandColor, connectEvents, esc, formatTime, getRouteBase, getSlugFromPath, inr, toast } from '/js/api.js';
+    import { mountRestNav } from '/js/rest-nav.js?v=12';
+
+    const slug = getSlugFromPath();
+    const base = getRouteBase();
+    mountRestNav({ active: 'automation' });
+    document.getElementById('auto-menu-link').href = base;
+    document.getElementById('auto-dash-link').href = `${base}/dashboard`;
+
+    // Animate active highlight smoothly across the 5 pipeline steps
+    let stepIdx = 2;
+    setInterval(() => {
+      stepIdx = (stepIdx + 1) % 5;
+      document.querySelectorAll('#flow-strip .flow-step').forEach((el, i) => {
+        el.classList.toggle('invert', i === stepIdx);
+      });
+    }, 2600);
+
+    async function refresh() {
+      const d = await apiFetch(`/api/r/${encodeURIComponent(slug)}/automation-stats`);
+      applyBrandColor(d.restaurant.brand_color);
+      document.title = `${d.restaurant.name} — Automation Flow`;
+      document.getElementById('st-tables').textContent = `${d.counts.tablesCount} tables`;
+      document.getElementById('st-menu').textContent = `${d.counts.menuCount} dishes`;
+      document.getElementById('st-orders').textContent = `${d.counts.totalOrders} orders`;
+      document.getElementById('st-kitchen').textContent = `${d.counts.liveKitchen} active · ${d.counts.pendingVerify} pay?`;
+      document.getElementById('st-wa').textContent = `${d.counts.waSent} logs · ${d.counts.reviewsCount} ★`;
+
+      const ordEl = document.getElementById('auto-orders');
+      ordEl.innerHTML = d.recentOrders.length
+        ? d.recentOrders.map((o) => {
+            const label = o.status === 'new' ? 'New' : o.status === 'cooking' ? 'Preparing' : o.status === 'ready' ? 'Ready' : 'Served';
+            const dark = o.status === 'cooking' || o.payment_status === 'pending_verification';
+            const waText = encodeURIComponent(`Hi! Your order ${o.order_code} at ${d.restaurant.name} (Table ${o.table_number}) is ${label.toUpperCase()}. Total ${inr(o.total)}.`);
+            const phone = String(o.guest_phone || '').replace(/\D/g, '').slice(-10);
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--ed-line);flex-wrap:wrap">
+              <div style="min-width:0;flex:1">
+                <strong>${esc(o.order_code)}</strong> <span style="color:var(--ed-muted)">${o.items.map((i) => `${i.quantity} ${esc(i.name)}`).join(', ')}</span>
+                <div style="font-size:11.5px;color:var(--ed-soft)">Table ${o.table_number} · ${inr(o.total)} · ${o.payment_status === 'paid' ? '✓ Paid' : o.payment_status === 'pending_verification' ? '💳 Verify Pay' : 'Unpaid'}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                ${phone.length === 10 ? `<a class="ed-pill" style="text-decoration:none;border-color:#16A34A;color:#15803D" href="https://wa.me/91${phone}?text=${waText}" target="_blank" title="Send via WhatsApp">WA ↗</a>` : ''}
+                <span class="ed-pill ${dark ? 'dark' : ''}">${label}</span>
+              </div>
+            </div>`;
+          }).join('')
+        : '<p style="color:var(--ed-soft)">No orders yet. Place a test order from the Menu tab!</p>';
+
+      const waEl = document.getElementById('auto-wa-logs');
+      waEl.innerHTML = d.waLogs.length
+        ? d.waLogs.slice().reverse().map((l) => `<div class="wa-bubble ${l.recipient_type === 'guest' ? 'guest' : ''}">${esc(l.body_text)}<div class="wa-meta"><span>${esc(l.message_type)}</span><span>${formatTime(l.created_at)}</span></div></div>`).join('')
+        : '<div class="wa-bubble">Automation alerts appear here automatically as orders move.</div>';
+    }
+
+    document.getElementById('auto-summary-btn').onclick = async () => {
+      await apiFetch(`/api/r/${encodeURIComponent(slug)}/whatsapp/daily-summary`, { method: 'POST' });
+      toast('Daily closing WhatsApp summary triggered!', 'ok');
+      refresh();
+    };
+
+    connectEvents(slug, {
+      order_created: refresh,
+      order_updated: refresh,
+      payment_pending: refresh,
+      payment_confirmed: refresh,
+      whatsapp: refresh,
+      review_created: refresh,
+    }, (ok) => {
+      const el = document.getElementById('auto-live');
+      el.innerHTML = `<span class="ed-pulse-dot" style="background:${ok ? '#10B981' : '#EF4444'}"></span> ${ok ? 'Live Sync' : 'Reconnecting'}`;
+    });
+
+    refresh();
+  </script>
+</body>
+</html>

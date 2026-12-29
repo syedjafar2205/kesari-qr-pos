@@ -10,9 +10,11 @@ import {
   toast,
 } from '/js/api.js';
 import { buzz, flyToCart, launchPaperRocket, spawnBurst } from '/js/motion.js';
+import { mountRestNav } from '/js/rest-nav.js?v=12';
 
 const slug = getSlugFromPath();
 const tableNumber = getTableFromPath();
+mountRestNav({ active: 'menu' });
 const CART_KEY = `kqr_cart_${slug}_t${tableNumber}`;
 
 const state = {
@@ -873,9 +875,11 @@ function renderBill() {
               <input class="input tnum" id="upi-utr-input" placeholder="e.g. last 4 or 12-digit UTR" style="min-height:38px" />
             </div>
             <div style="display:flex;flex-direction:column;gap:8px">
+              <button class="btn btn-dark" id="btn-demo-upi-pay" type="button" style="background:#111;color:#fff;min-height:46px">⚡ 1-Tap Demo UPI Pay (${inr(summary.unpaidTotal)})</button>
               <a class="btn btn-primary" href="${esc(upiUri)}">Open GPay / PhonePe / Paytm</a>
-              <button class="btn btn-green" id="btn-paid-upi" type="button">I've Paid — Verify with Cashier</button>
+              <button class="btn btn-green" id="btn-paid-upi" type="button">I've Paid — Verify with Owner</button>
             </div>
+            <small style="display:block;margin-top:8px;font-size:11px;color:var(--ink-soft)">Demo button simulates a live GPay transfer so the owner can confirm right on their Dashboard!</small>
           </div>`
         : ''
     }
@@ -892,7 +896,24 @@ function renderBill() {
         body: { utr },
       });
       buzz([20, 30, 20]);
-      toast('Payment sent for restaurant verification!', 'ok');
+      toast('Payment sent for owner confirmation!', 'ok');
+      loadSession();
+    };
+  }
+  const demoPayBtn = document.getElementById('btn-demo-upi-pay');
+  if (demoPayBtn) {
+    demoPayBtn.onclick = async () => {
+      const utr = `UPI${Math.floor(100000000000 + Math.random() * 899999999999)}`;
+      demoPayBtn.disabled = true;
+      demoPayBtn.textContent = 'Processing demo UPI…';
+      state.rejectedPaymentMsg = '';
+      await new Promise((r) => setTimeout(r, 650));
+      await apiFetch(`/api/r/${encodeURIComponent(slug)}/table/${tableNumber}/mark-paid-pending`, {
+        method: 'POST',
+        body: { utr },
+      });
+      buzz([25, 40, 25]);
+      toast(`Demo UPI sent (UTR ${utr}) — Owner can now confirm in Dashboard!`, 'ok');
       loadSession();
     };
   }

@@ -1,6 +1,9 @@
-import { apiFetch, applyBrandColor, esc, getSlugFromPath } from '/js/api.js';
+import { apiFetch, applyBrandColor, esc, getRouteBase, getSlugFromPath } from '/js/api.js';
+import { mountRestNav } from '/js/rest-nav.js?v=12';
 
 const slug = getSlugFromPath();
+const routeBase = getRouteBase();
+mountRestNav({ active: 'qr' });
 let rest = { name: 'Kesari Cafe', brand_color: '#F26B1D', slug, wifi_note: 'Paper menu is always available.' };
 
 function renderSheet() {
@@ -12,7 +15,7 @@ function renderSheet() {
 
   let html = '';
   for (let i = 1; i <= count; i++) {
-    const url = `${base}/r/${rest.slug}/table/${i}`;
+    const url = `${base}${routeBase}/table/${i}`;
     const imgSrc = `/api/qr?size=300&data=${encodeURIComponent(url)}`;
     html += `
       <article class="qr-tent">
@@ -38,8 +41,7 @@ async function init() {
   ]);
   rest = menu.restaurant;
   applyBrandColor(rest.brand_color);
-  document.getElementById('qr-brand').textContent = rest.name;
-  document.getElementById('qr-dot').textContent = rest.name.charAt(0).toUpperCase();
+  document.title = `${rest.name} — Print Table QR Codes`;
   document.getElementById('base-url-input').value = info.primaryBaseUrl;
   document.getElementById('tables-count-input').value = menu.tables.length || 8;
   renderSheet();

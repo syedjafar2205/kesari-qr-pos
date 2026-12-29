@@ -445,14 +445,30 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // ---------- HTML Page Routes ----------
+    // ---------- HTML Page Routes (3 Standalone Restaurant URLs + Legacy Aliases) ----------
     if (method === 'GET') {
       if (pathname === '/' || pathname === '/index.html') return sendHtml(res, 'index.html');
+      if (pathname === '/demo') {
+        res.writeHead(302, { Location: '/restaurant1' });
+        res.end();
+        return;
+      }
+      const restAliasMatch = pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(\/.*)?$/);
+      if (restAliasMatch) {
+        const subPage = (restAliasMatch[2] || '').replace(/\/+$/, '');
+        if (subPage === '/kitchen') return sendHtml(res, 'kitchen.html');
+        if (subPage === '/display') return sendHtml(res, 'display.html');
+        if (subPage === '/dashboard' || subPage === '/admin') return sendHtml(res, 'admin.html');
+        if (subPage === '/automation') return sendHtml(res, 'automation.html');
+        if (subPage === '/qr' || subPage === '/qr-print') return sendHtml(res, 'qr-print.html');
+        if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return sendHtml(res, 'print.html');
+        if (subPage === '' || /^\/table\/\d+$/.test(subPage) || subPage === '/menu') return sendHtml(res, 'guest.html');
+      }
       if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return sendHtml(res, 'kitchen.html');
       if (pathname === '/display' || /^\/r\/[^/]+\/display\/?$/.test(pathname)) return sendHtml(res, 'display.html');
-      if (pathname === '/admin' || /^\/r\/[^/]+\/admin\/?$/.test(pathname)) return sendHtml(res, 'admin.html');
-      if (pathname === '/demo') return sendHtml(res, 'demo.html');
-      if (pathname === '/qr-print' || /^\/r\/[^/]+\/qr-print\/?$/.test(pathname)) return sendHtml(res, 'qr-print.html');
+      if (pathname === '/admin' || pathname === '/dashboard' || /^\/r\/[^/]+\/(admin|dashboard)\/?$/.test(pathname)) return sendHtml(res, 'admin.html');
+      if (pathname === '/automation' || /^\/r\/[^/]+\/automation\/?$/.test(pathname)) return sendHtml(res, 'automation.html');
+      if (pathname === '/qr-print' || pathname === '/qr' || /^\/r\/[^/]+\/(qr-print|qr)\/?$/.test(pathname)) return sendHtml(res, 'qr-print.html');
       if (pathname === '/playbook') return sendHtml(res, 'playbook.html');
       if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname) || /^\/r\/[^/]+\/print\/(kot|bill)\/[^/]+/.test(pathname)) {
         return sendHtml(res, 'print.html');
@@ -1295,7 +1311,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      // Kitchen: Update order status (supports recall!)
+      // Kitchen: Update order status (supports recall + auto WhatsApp "Order Ready" notification!)
       const statusMatch = sub.match(/^\/orders\/(\d+)\/status$/);
       if (method === 'PATCH' && statusMatch) {
         const oid = Number(statusMatch[1]);
@@ -1310,8 +1326,51 @@ const server = http.createServer(async (req, res) => {
         broadcast(rest.id, 'order_updated', updated);
         broadcast(rest.id, 'display_updated', { order_code: updated.order_code, status: updated.status });
         broadcast(rest.id, 'tables_updated', { tableNumber: existing.table_number });
+
+        // Automation: auto-dispatch "Order Ready" WhatsApp log (strictly consent-verified for guests!)
+        let waReadyUrl = '';
+        if (body.status === 'ready') {
+          const readyMsg = `Hi${updated.guest_name ? ` ${updated.guest_name}` : ''}! Your order ${updated.order_code} at ${rest.name} (Table ${updated.table_number}) is READY!`;
+          const cleanPhone = String(updated.guest_phone || '').replace(/\D/g, '').slice(-10);
+          if (cleanPhone.length === 10) {
+            waReadyUrl = `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(readyMsg)}`;
+          }
+          if (updated.whatsapp_consent && cleanPhone.length === 10) {
+            dispatchWhatsApp(db, {
+              restaurant: rest,
+              recipientType: 'guest',
+              toPhone: cleanPhone,
+              messageType: 'order_ready',
+              bodyText: readyMsg,
+              consentVerified: true,
+              broadcast,
+            }).catch(() => {});
+          }
+        }
         dispatchWebhook(db, { restaurant: rest, event: 'order.updated', payload: updated }).catch(() => {});
-        return json(res, 200, { order: updated });
+        return json(res, 200, { order: updated, waReadyUrl });
+      }
+
+      // Public Automation Flow Snapshot (live 5-step pipeline for /{rest}/automation)
+      if (method === 'GET' && sub === '/automation-stats') {
+        const sinceToday = startOfDayMs();
+        const tablesCount = db.prepare('SELECT COUNT(*) AS c FROM tables WHERE restaurant_id = ?').get(rest.id).c;
+        const menuCount = db.prepare('SELECT COUNT(*) AS c FROM menu_items WHERE restaurant_id = ?').get(rest.id).c;
+        const totalOrders = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND status != 'cancelled'").get(rest.id).c;
+        const todayOrders = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND created_at >= ? AND status != 'cancelled'").get(rest.id, sinceToday).c;
+        const liveKitchen = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND status IN ('new', 'cooking', 'ready')").get(rest.id).c;
+        const pendingVerify = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE restaurant_id = ? AND session_closed = 0 AND payment_status = 'pending_verification'").get(rest.id).c;
+        const waLogs = db.prepare('SELECT * FROM whatsapp_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 20').all(rest.id);
+        const recentOrders = hydrateOrders(
+          db.prepare("SELECT * FROM orders WHERE restaurant_id = ? AND status != 'cancelled' ORDER BY created_at DESC LIMIT 8").all(rest.id)
+        );
+        const reviewsCount = db.prepare('SELECT COUNT(*) AS c FROM reviews WHERE restaurant_id = ?').get(rest.id).c;
+        return json(res, 200, {
+          restaurant: publicRestaurant(rest),
+          counts: { tablesCount, menuCount, totalOrders, todayOrders, liveKitchen, pendingVerify, waSent: waLogs.length, reviewsCount },
+          recentOrders,
+          waLogs,
+        });
       }
 
       // Kitchen / Counter: Acknowledge alert

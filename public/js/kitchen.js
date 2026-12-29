@@ -8,8 +8,10 @@ import {
   timeAgo,
   toast,
 } from '/js/api.js';
+import { mountRestNav } from '/js/rest-nav.js?v=12';
 
 const slug = getSlugFromPath();
+mountRestNav({ active: 'kitchen' });
 const state = {
   station: 'all',
   sound: true,
@@ -161,10 +163,22 @@ function renderTickets() {
     btn.onclick = async () => {
       const [id, status] = btn.dataset.status.split(':');
       try {
-        await apiFetch(`/api/r/${encodeURIComponent(slug)}/orders/${id}/status`, {
+        const resp = await apiFetch(`/api/r/${encodeURIComponent(slug)}/orders/${id}/status`, {
           method: 'PATCH',
           body: { status },
         });
+        if (status === 'ready') {
+          toast('Order marked READY — TV Board & WhatsApp log updated!', 'ok');
+          if (resp.waReadyUrl) {
+            const strip = document.getElementById('alert-strip');
+            const banner = document.createElement('div');
+            banner.className = 'kds-alert bill';
+            banner.style.animation = 'none';
+            banner.innerHTML = `<div><strong>📱 WhatsApp Ready Notification</strong><div style="font-size:12px">Tap to send "Order Ready" directly to guest via WhatsApp</div></div><a class="btn btn-green btn-sm" href="${esc(resp.waReadyUrl)}" target="_blank">Send on WhatsApp ↗</a>`;
+            strip.prepend(banner);
+            setTimeout(() => banner.remove(), 14000);
+          }
+        }
         loadKitchen();
       } catch (e) {
         toast(e.message, 'err');

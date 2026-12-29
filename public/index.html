@@ -5,210 +5,113 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Restaurant OS — Multi-Cuisine QR Ordering, POS &amp; Analytics</title>
-  <meta name="theme-color" content="#F26B1D" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="/css/tokens.css?v=11" />
-  <link rel="stylesheet" href="/css/hub.css?v=11" />
+  <meta name="theme-color" content="#111111" />
+  <title>Digital Menu &amp; Restaurant OS — 3 Standalone Live Links</title>
+  <link rel="stylesheet" href="/css/tokens.css?v=12" />
+  <link rel="stylesheet" href="/css/editorial.css?v=12" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand-mark" href="/">
-        <span class="brand-dot" id="hub-dot">K</span>
-        <span id="hub-brand">Kesari Cafe</span>
-      </a>
-      <nav class="nav-links">
-        <a class="nav-link active" href="/">Hub</a>
-        <a class="nav-link" data-route="demo" href="/demo">5-Min Demo</a>
-        <a class="nav-link" data-route="guest" href="/table/7">Guest Menu</a>
-        <a class="nav-link" data-route="kitchen" href="/kitchen">Kitchen KDS</a>
-        <a class="nav-link" data-route="display" href="/display">TV Board</a>
-        <a class="nav-link" data-route="admin" href="/admin">Dashboard</a>
-        <a class="nav-link" data-route="qr" href="/qr-print">QR Codes</a>
-        <a class="nav-link" href="/playbook">Playbook</a>
-        <button class="btn btn-outline btn-sm" id="hub-theme-btn" type="button" style="min-height:34px;padding:0 10px" title="Toggle Dark Mode">🌙</button>
-      </nav>
+<body class="ed-page">
+  <main class="ed-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px">
+      <div style="font-family:var(--ed-serif);font-size:26px;letter-spacing:-0.01em">
+        <strong>RESTAURANT</strong><em style="opacity:.65">.os</em>
+      </div>
+      <span class="ed-pill"><span class="ed-pulse-dot"></span> 3 Standalone Live Links</span>
     </div>
-  </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <div>
-        <span class="hero-tag">v2.0 Enterprise Restaurant OS • 3 Live Demo Brands</span>
-        <h1>One Platform. Every Cuisine. Zero Compromise.</h1>
-        <p>Pitch cafes, wood-fired pizza bars, smash burger joints, and royal biryani restaurants with live 3D floor plans, TV pickup boards, Analytics Pro, loyalty wallets, inventory P&amp;L, bookings, and multi-station KDS — all running in real time on SQLite + SSE.</p>
-        <div class="hero-actions">
-          <a class="btn btn-dark hero-shine" data-route="demo" href="/demo">Launch 5-Min Live Pitch</a>
-          <a class="btn btn-outline" data-route="guest" style="background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)" href="/table/7">Open Guest Menu</a>
-          <a class="btn btn-outline" data-route="display" style="background:rgba(15,23,42,.38);color:#fff;border-color:rgba(255,255,255,.35)" href="/display">📺 Open TV Pickup Board</a>
-        </div>
-      </div>
-      <div class="hero-qr-card">
-        <span class="pill pill-new" id="hero-qr-badge">Point any phone on Wi-Fi</span>
-        <div class="qr-box"><img id="hero-qr-img" alt="Scan to open Table 7 Guest Menu" /></div>
-        <div style="font-weight:800;font-size:15px" id="hero-qr-title">Table 7 — Live Menu</div>
-        <div class="hero-qr-url tnum" id="hero-qr-url">Loading LAN URL…</div>
-      </div>
+    <div class="ed-eyebrow">Digital menu &amp; live backend dashboard</div>
+    <h1 class="ed-h1">Three restaurants.<br/>Three <em>complete</em> links.</h1>
+    <p style="font-size:15.5px;color:var(--ed-muted);max-width:600px;margin:0;line-height:1.55">
+      Each link opens its own dedicated restaurant app with a top navigation bar connecting the animated guest menu, live kitchen acceptance, TV pickup board, owner dashboard, demo UPI payment verification, WhatsApp automation, and print QR tents.
+    </p>
+    <hr class="ed-rule" />
+
+    <section class="dir-grid" id="dir-grid">
+      <div class="dir-card ed-reveal">Loading restaurants…</div>
     </section>
 
-    <div class="section-title" style="margin-bottom:4px">
-      <div>
-        <h2>Switch Demo Brand (Live Multi-Tenant)</h2>
-        <p>Click any restaurant below to instantly switch menus, modifiers, 5-station KDS, TV board, inventory &amp; P&amp;L.</p>
-      </div>
-      <span class="live-indicator"><span class="live-dot"></span> Live SSE Sync</span>
-    </div>
-    <section class="brand-switcher" id="brand-switcher"></section>
-
-    <div class="section-title">
-      <div>
-        <h2>Launch any screen</h2>
-        <p>Every tool a modern cafe, QSR, or fine-dine restaurant needs — mobile-native ready.</p>
+    <div style="margin-top:40px">
+      <div class="ed-eyebrow">The idea</div>
+      <h2 class="ed-h2">Five connected parts, one live flow</h2>
+      <div class="flow-strip">
+        <div class="flow-step"><h4>QR code</h4><p>On every table or takeaway counter — zero app download.</p><span class="flow-num">01</span></div>
+        <div class="flow-step"><h4>Digital menu</h4><p>Animated editorial menu with Telugu/English, modifiers &amp; upsells.</p><span class="flow-num">02</span></div>
+        <div class="flow-step invert"><h4>Database</h4><p>Saves each order, payment status &amp; review instantly in SQLite.</p><span class="flow-num">03</span></div>
+        <div class="flow-step"><h4>Dashboard</h4><p>Kitchen accepts, owner confirms demo UPI payment &amp; tracks P&amp;L.</p><span class="flow-num">04</span></div>
+        <div class="flow-step"><h4>Automation</h4><p>Live TV update, WhatsApp ready link &amp; post-payment review prompt.</p><span class="flow-num">05</span></div>
       </div>
     </div>
 
-    <section class="launch-grid">
-      <a class="launch-card dark" data-route="demo" href="/demo">
-        <div class="launch-icon">🎬</div>
-        <h3>5-Minute Live Pitch Console</h3>
-        <p>4 live screens side by side with brand switcher, 5-second prospect rebrand, Rush Hour rocket simulation &amp; closing WhatsApp summary.</p>
-        <div class="meta-row"><span>Open pitch view</span><span>→</span></div>
-      </a>
-
-      <a class="launch-card" data-route="guest" href="/table/7">
-        <div class="launch-icon">📱</div>
-        <h3>Guest Phone App (Table 7)</h3>
-        <p>Dine-in / Takeaway / Delivery modes, modifiers &amp; combos, 120s edit countdown, paper rocket launch, Loyalty Stamp Card, Bookings &amp; two-way UPI verify.</p>
-        <div class="meta-row"><span>Try as a guest</span><span>→</span></div>
-      </a>
-
-      <a class="launch-card" data-route="kitchen" href="/kitchen">
-        <div class="launch-icon">🍳</div>
-        <h3>5-Station Kitchen Display (KDS)</h3>
-        <p>Dynamic station tabs (Pizza Oven, Grill &amp; Burger, Biryani, Tandoor, Kitchen, Drinks), order mode badges, timers, per-item ticks &amp; chime alerts.</p>
-        <div class="meta-row"><span>Open KDS tablet</span><span>→</span></div>
-      </a>
-
-      <a class="launch-card" data-route="display" href="/display">
-        <div class="launch-icon">📺</div>
-        <h3>TV Order Pickup Board</h3>
-        <p>Dark high-contrast KFC/QSR-style waiting screen: Now Preparing vs Ready for Pickup with live chime, animated cards &amp; fullscreen mode.</p>
-        <div class="meta-row"><span>Open TV screen</span><span>→</span></div>
-      </a>
-
-      <a class="launch-card" data-route="admin" href="/admin">
-        <div class="launch-icon">📊</div>
-        <h3>Owner OS &amp; Analytics Pro</h3>
-        <p>3D animated floor, Analytics Pro (Donut, 7-day P&amp;L trend, Heatmap, Menu Engineering Matrix), Raw Material Inventory, Bookings, Shifts &amp; Tips, Campaigns &amp; Modifier Editor.</p>
-        <div class="meta-row"><span>Sign in (demo ready)</span><span>→</span></div>
-      </a>
-
-      <a class="launch-card" data-route="qr" href="/qr-print">
-        <div class="launch-icon">🖨️</div>
-        <h3>Print-Ready Table QR Tents</h3>
-        <p>Vector QR tents for every table in the selected brand plus arm's-length QA test sheet — zero watermarks, works offline.</p>
-        <div class="meta-row"><span>Generate &amp; print</span><span>→</span></div>
-      </a>
-
-      <a class="launch-card" href="/playbook">
-        <div class="launch-icon">📘</div>
-        <h3>Agency Playbook, Pricing &amp; ROI</h3>
-        <p>Interactive profit calculator, 4-tool comparison matrix, Hinglish objection scripts, persistent Go-Live checklists &amp; legal ground rules.</p>
-        <div class="meta-row"><span>Open playbook hub</span><span>→</span></div>
-      </a>
+    <section class="ed-cta-bar">
+      <div>
+        <h3>Complete end-to-end demo flow</h3>
+        <p>Place order → Kitchen accepts &amp; marks ready → Customer taps Demo UPI Pay → Owner confirms → Guest leaves review.</p>
+      </div>
+      <a class="btn" style="background:#FAF6F1;color:#111;border-radius:999px;font-weight:800" href="/restaurant1">Open Restaurant 1 →</a>
     </section>
 
-    <footer class="footer">
-      <div>Demo Owner Login: <code>owner@kesaricafe.demo</code> / <code>kesari123</code> &nbsp;•&nbsp; Staff: <code>kitchen@kesaricafe.demo</code> / <code>staff123</code></div>
-      <div>White-label multi-tenant OS • Zero external dependencies • Installable PWA</div>
+    <footer style="margin-top:26px;padding-top:16px;border-top:1px solid var(--ed-line);font-size:12px;color:var(--ed-soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <span>Aliases supported: <code>/restaurant1</code> · <code>/restaurant2</code> · <code>/restaurant3</code></span>
+      <span>Staff demo login: <code>kitchen@kesaricafe.demo</code> / <code>staff123</code></span>
     </footer>
   </main>
 
   <script type="module">
-    import { apiFetch, applyBrandColor, esc } from '/js/api.js';
+    import { apiFetch, esc, toast } from '/js/api.js';
 
-    const ICONS = { 'kesari-cafe': '☕', 'ember-and-bun': '🍕', 'nizams-biryani': '🍛' };
-    let activeSlug = localStorage.getItem('selected_brand_slug') || 'kesari-cafe';
-    let baseOrigin = window.location.origin;
+    const CARDS = [
+      { key: 'restaurant1', slug: 'kesari-cafe', icon: '☕', label: 'Restaurant 1', cuisine: 'Indian Cafe, Chai & Thalis' },
+      { key: 'restaurant2', slug: 'ember-and-bun', icon: '🍕', label: 'Restaurant 2', cuisine: 'Wood-Fired Pizza, Smash Burgers & Shakes' },
+      { key: 'restaurant3', slug: 'nizams-biryani', icon: '🍛', label: 'Restaurant 3', cuisine: 'Hyderabadi Dum Biryani, Tandoor & Kebabs' },
+    ];
 
-    const themeBtn = document.getElementById('hub-theme-btn');
-    if (localStorage.getItem('ui_theme') === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      themeBtn.textContent = '☀️';
-    }
-    themeBtn.onclick = () => {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-      localStorage.setItem('ui_theme', dark ? 'light' : 'dark');
-      themeBtn.textContent = dark ? '🌙' : '☀️';
-    };
+    async function init() {
+      const origin = window.location.origin;
+      let rests = [];
+      try {
+        const res = await apiFetch('/api/restaurants');
+        rests = res.restaurants || [];
+      } catch {}
 
-    function applySelected(rests) {
-      const r = rests.find((x) => x.slug === activeSlug) || rests[0];
-      if (!r) return;
-      activeSlug = r.slug;
-      localStorage.setItem('selected_brand_slug', activeSlug);
-      applyBrandColor(r.brand_color);
-      document.getElementById('hub-brand').textContent = r.name;
-      document.getElementById('hub-dot').textContent = r.name.charAt(0).toUpperCase();
-      document.getElementById('hero-qr-title').textContent = `${r.name} • Table 7`;
+      document.getElementById('dir-grid').innerHTML = CARDS.map((c, idx) => {
+        const r = rests.find((x) => x.slug === c.slug) || { name: c.label, brand_color: '#111111', tagline: c.cuisine };
+        const fullUrl = `${origin}/${c.key}`;
+        return `
+          <article class="dir-card ed-reveal" style="animation-delay:${idx * 70}ms;border-top:4px solid ${esc(r.brand_color)}">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="ed-pill">${c.icon} ${esc(c.label)}</span>
+              <span style="width:12px;height:12px;border-radius:50%;background:${esc(r.brand_color)}"></span>
+            </div>
+            <h2 class="dir-title">${esc(r.name)}</h2>
+            <p style="margin:0;font-size:13.5px;color:var(--ed-muted);line-height:1.45">${esc(r.tagline || c.cuisine)}</p>
+            <div class="dir-url">${esc(fullUrl)}</div>
+            <div class="dir-actions">
+              <a class="btn btn-dark" style="border-radius:999px;background:#111;color:#fff" href="/${c.key}">Open ${esc(c.label)} →</a>
+              <button class="btn btn-outline btn-sm" style="border-radius:999px;min-height:42px" data-copy="${esc(fullUrl)}" type="button">Copy</button>
+            </div>
+            <div class="dir-sublinks">
+              <a href="/${c.key}">Menu</a>
+              <a href="/${c.key}/kitchen">Kitchen</a>
+              <a href="/${c.key}/display">TV</a>
+              <a href="/${c.key}/dashboard">Dashboard</a>
+              <a href="/${c.key}/automation">Automation</a>
+              <a href="/${c.key}/qr">QR</a>
+            </div>
+          </article>`;
+      }).join('');
 
-      const routeMap = {
-        demo: `/demo?slug=${encodeURIComponent(r.slug)}`,
-        guest: `/r/${encodeURIComponent(r.slug)}/table/7`,
-        kitchen: `/r/${encodeURIComponent(r.slug)}/kitchen`,
-        display: `/r/${encodeURIComponent(r.slug)}/display`,
-        admin: `/r/${encodeURIComponent(r.slug)}/admin`,
-        qr: `/r/${encodeURIComponent(r.slug)}/qr-print`,
-      };
-      document.querySelectorAll('[data-route]').forEach((a) => {
-        const key = a.dataset.route;
-        if (routeMap[key]) a.href = routeMap[key];
-      });
-
-      const t7Url = `${baseOrigin}/r/${encodeURIComponent(r.slug)}/table/7`;
-      document.getElementById('hero-qr-url').textContent = t7Url;
-      document.getElementById('hero-qr-img').src = `/api/qr?size=280&data=${encodeURIComponent(t7Url)}`;
-
-      const sw = document.getElementById('brand-switcher');
-      sw.innerHTML = rests
-        .map(
-          (item) => `
-        <button class="brand-chip ${item.slug === activeSlug ? 'active' : ''}" data-slug="${esc(item.slug)}" style="--chip-color:${esc(item.brand_color)}" type="button">
-          <span class="brand-chip-icon">${ICONS[item.slug] || '🍽️'}</span>
-          <span>
-            <strong>${esc(item.name)}</strong>
-            <small>${esc(item.cuisine_type || 'Restaurant')}</small>
-          </span>
-        </button>`
-        )
-        .join('');
-      sw.querySelectorAll('[data-slug]').forEach((btn) => {
-        btn.onclick = () => {
-          activeSlug = btn.dataset.slug;
-          applySelected(rests);
+      document.querySelectorAll('[data-copy]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(b.dataset.copy);
+            toast('Link copied! Paste straight into WhatsApp.', 'ok');
+          } catch {
+            prompt('Copy this link:', b.dataset.copy);
+          }
         };
       });
     }
-
-    async function init() {
-      try {
-        const [info, rests] = await Promise.all([apiFetch('/api/info'), apiFetch('/api/restaurants')]);
-        baseOrigin = info.primaryBaseUrl || window.location.origin;
-        applySelected(rests.restaurants || []);
-      } catch (e) {
-        document.getElementById('hero-qr-url').textContent = window.location.origin + '/table/7';
-      }
-    }
     init();
   </script>
-  <nav class="mobile-hub-dock" aria-label="Quick navigation">
-    <a class="mh-btn active" href="/"><span>🏠</span><small>Hub</small></a>
-    <a class="mh-btn" data-route="demo" href="/demo"><span>🎬</span><small>Demo</small></a>
-    <a class="mh-btn" data-route="guest" href="/table/7"><span>📱</span><small>Menu</small></a>
-    <a class="mh-btn" data-route="display" href="/display"><span>📺</span><small>TV</small></a>
-    <a class="mh-btn" data-route="admin" href="/admin"><span>📊</span><small>Admin</small></a>
-  </nav>
 </body>
 </html>

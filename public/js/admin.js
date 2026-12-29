@@ -11,6 +11,7 @@ import {
   toast,
 } from '/js/api.js';
 import { animateNumber } from '/js/motion.js';
+import { mountRestNav } from '/js/rest-nav.js?v=12';
 import { renderIsometricFloorSvg, TABLES_PER_FLOOR_PAGE } from '/js/floor-iso.js';
 import {
   renderAnalyticsPro,
@@ -27,6 +28,7 @@ let selectedIsoTable = 7;
 let floorPage = 1;
 
 let slug = getSlugFromPath();
+mountRestNav({ active: 'dashboard' });
 let currentUser = null;
 let currentView = 'overview';
 let es = null;
@@ -78,12 +80,16 @@ async function loadRestaurantSwitcher() {
     applyBrandColor(active.brand_color);
     document.getElementById('sb-name').textContent = active.name;
     document.getElementById('sb-dot').textContent = active.name.charAt(0).toUpperCase();
+    const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3' };
+    const restBase = keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`;
     const kLink = document.getElementById('sb-kitchen-link');
     const dLink = document.getElementById('sb-display-link');
+    const aLink = document.getElementById('sb-automation-link');
     const qLink = document.getElementById('sb-qr-link');
-    if (kLink) kLink.href = `/r/${encodeURIComponent(slug)}/kitchen`;
-    if (dLink) dLink.href = `/r/${encodeURIComponent(slug)}/display`;
-    if (qLink) qLink.href = `/r/${encodeURIComponent(slug)}/qr-print`;
+    if (kLink) kLink.href = `${restBase}/kitchen`;
+    if (dLink) dLink.href = `${restBase}/display`;
+    if (aLink) aLink.href = `${restBase}/automation`;
+    if (qLink) qLink.href = `${restBase}/qr`;
   }
 }
 

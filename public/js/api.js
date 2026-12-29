@@ -1,10 +1,41 @@
 // Shared API, SSE live events, formatting, brand theming & toast helper
 
+const ALIAS_TO_SLUG = {
+  restaurant1: 'kesari-cafe',
+  reteun1: 'kesari-cafe',
+  'kesari-cafe': 'kesari-cafe',
+  restaurant2: 'ember-and-bun',
+  reteun2: 'ember-and-bun',
+  'ember-and-bun': 'ember-and-bun',
+  restaurant3: 'nizams-biryani',
+  reteun3: 'nizams-biryani',
+  'nizams-biryani': 'nizams-biryani',
+};
+
+const SLUG_TO_KEY = {
+  'kesari-cafe': 'restaurant1',
+  'ember-and-bun': 'restaurant2',
+  'nizams-biryani': 'restaurant3',
+};
+
+export function getRouteBase() {
+  const m = window.location.pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(?:\/|$)/);
+  if (m) return `/${m[1]}`;
+  const rm = window.location.pathname.match(/^\/r\/([^/]+)/);
+  if (rm) return `/r/${rm[1]}`;
+  const slug = getSlugFromPath();
+  return `/${SLUG_TO_KEY[slug] || `r/${slug}`}`;
+}
+
 export function getSlugFromPath() {
+  const am = window.location.pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(?:\/|$)/);
+  if (am) return ALIAS_TO_SLUG[am[1]];
   const m = window.location.pathname.match(/^\/r\/([^/]+)/);
   if (m) return decodeURIComponent(m[1]);
   const params = new URLSearchParams(window.location.search);
-  return params.get('r') || 'kesari-cafe';
+  const p = params.get('r') || params.get('slug');
+  if (p) return ALIAS_TO_SLUG[p] || p;
+  return 'kesari-cafe';
 }
 
 export function getTableFromPath() {
