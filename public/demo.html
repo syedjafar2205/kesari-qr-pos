@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#0F172A" />
   <link rel="manifest" href="/manifest.json" />
   <title>5-Minute Live Pitch Console — Kesari Cafe</title>
-  <link rel="stylesheet" href="/css/tokens.css" />
-  <link rel="stylesheet" href="/css/hub.css" />
+  <link rel="stylesheet" href="/css/tokens.css?v=8" />
+  <link rel="stylesheet" href="/css/hub.css?v=8" />
 </head>
 <body class="demo-shell">
   <header class="demo-top">
@@ -37,7 +37,15 @@
     <button class="btn btn-ghost btn-sm" id="pitch-reset-name" type="button" style="color:#94a3b8;min-height:34px">Reset Kesari Cafe</button>
   </section>
 
-  <main class="demo-grid">
+  <!-- Mobile-only 4-Screen Tab Switcher (native one-handed pitch on phones!) -->
+  <nav class="demo-mobile-tabs" id="demo-mobile-tabs" aria-label="Pitch screen tabs">
+    <button class="dmt-btn active" data-dpane="0" type="button">1. Guest</button>
+    <button class="dmt-btn" data-dpane="1" type="button">2. Kitchen</button>
+    <button class="dmt-btn" data-dpane="2" type="button">3. Dash</button>
+    <button class="dmt-btn" data-dpane="3" type="button">4. WhatsApp</button>
+  </nav>
+
+  <main class="demo-grid" id="demo-grid">
     <!-- Pane 1: Guest's Phone -->
     <section class="demo-pane">
       <div class="demo-pane-head">

@@ -223,4 +223,15 @@ connectEvents(
   }
 );
 
+// Mobile 4-Screen Tab Switcher
+document.querySelectorAll('#demo-mobile-tabs .dmt-btn').forEach((btn) => {
+  btn.onclick = () => {
+    const idx = Number(btn.dataset.dpane);
+    document.querySelectorAll('#demo-mobile-tabs .dmt-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#demo-grid .demo-pane').forEach((p, i) => p.classList.toggle('m-active', i === idx));
+  };
+});
+const firstPane = document.querySelector('#demo-grid .demo-pane');
+if (firstPane) firstPane.classList.add('m-active');
+
 loadAll().catch((e) => toast(e.message, 'err'));

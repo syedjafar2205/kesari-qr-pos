@@ -150,6 +150,19 @@
   gap: 18px;
   align-items: start;
 }
+.swipe-hint {
+  display: none;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fde68a;
+  background: #120E0B;
+  padding: 6px 10px;
+}
+@media (max-width: 760px) {
+  .swipe-hint { display: block; }
+}
+
 .iso-stage-wrap {
   background: #18120F;
   border-radius: 24px;
@@ -512,6 +525,19 @@
 }
 .dock-btn span { font-size: 19px; line-height: 1; }
 .dock-btn.active { color: #fff; background: rgba(242, 107, 29, 0.24); }
+
+.swipe-hint {
+  display: none;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fde68a;
+  background: #120E0B;
+  padding: 6px 10px;
+}
+@media (max-width: 760px) {
+  .swipe-hint { display: block; }
+}
 
 .iso-stage-wrap {
   overflow-x: auto;

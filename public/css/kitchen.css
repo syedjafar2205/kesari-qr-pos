@@ -265,3 +265,15 @@ body.kds-body {
   align-items: center;
   gap: 10px;
 }
+
+@media (max-width: 680px) {
+  .kds-bar { padding: 12px 14px; gap: 10px; }
+  .kds-title h1 { font-size: 17px; }
+  .kds-clock { font-size: 16px; }
+  .kds-controls { width: 100%; justify-content: space-between; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .kds-controls::-webkit-scrollbar { display: none; }
+  .alert-strip { padding: 10px 12px 0; }
+  .kds-grid { padding: 12px 12px calc(32px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 1fr; gap: 12px; }
+  .ticket-foot .btn { min-height: 46px; font-size: 14.5px; }
+  .recall-bar { margin: 8px 12px calc(24px + env(safe-area-inset-bottom, 0px)); }
+}

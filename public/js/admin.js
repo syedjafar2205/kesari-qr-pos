@@ -376,6 +376,7 @@ async function renderTables() {
 
             return `<div class="iso-layout">
               <div class="iso-stage-wrap">
+                <div class="swipe-hint">← Swipe sideways to explore the full 3D cafe floor →</div>
                 ${renderIsometricFloorSvg({
                   restaurantName: data.restaurant.name,
                   tables: data.tables,
