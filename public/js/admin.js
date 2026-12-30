@@ -1415,6 +1415,7 @@ async function renderSettings() {
 
 // ---------- Wire Static Event Listeners ----------
 const LOGIN_HINTS = {
+  'stack-burg': { title: 'Stack Burg Admin', dot: 'S', owner: 'owner@stackburg.demo', ownerPw: 'stackburg123', staff: 'kitchen@stackburg.demo' },
   'kesari-cafe': { title: 'Kesari Cafe Admin', dot: 'K', owner: 'owner@kesaricafe.demo', ownerPw: 'kesari123', staff: 'kitchen@kesaricafe.demo' },
   'ember-and-bun': { title: 'Ember & Bun Admin', dot: 'E', owner: 'owner@emberandbun.demo', ownerPw: 'ember123', staff: 'kitchen@emberandbun.demo' },
   'nizams-biryani': { title: "Nizam's Biryani Admin", dot: 'N', owner: 'owner@nizamsbiryani.demo', ownerPw: 'nizam123', staff: 'kitchen@nizamsbiryani.demo' },

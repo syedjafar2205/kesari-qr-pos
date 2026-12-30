@@ -10,17 +10,21 @@ const ALIAS_TO_SLUG = {
   restaurant3: 'nizams-biryani',
   reteun3: 'nizams-biryani',
   'nizams-biryani': 'nizams-biryani',
+  restaurant4: 'stack-burg',
+  reteun4: 'stack-burg',
+  'stack-burg': 'stack-burg',
 };
 
 const SLUG_TO_KEY = {
   'kesari-cafe': 'restaurant1',
   'ember-and-bun': 'restaurant2',
   'nizams-biryani': 'restaurant3',
+  'stack-burg': 'restaurant4',
 };
 
 export function getRouteBase() {
   if (window.__ZAVLO_TENANT__) return '';
-  const m = window.location.pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(?:\/|$)/);
+  const m = window.location.pathname.match(/^\/(restaurant[1-4]|reteun[1-4]|kesari-cafe|ember-and-bun|nizams-biryani|stack-burg)(?:\/|$)/);
   if (m) return `/${m[1]}`;
   const rm = window.location.pathname.match(/^\/r\/([^/]+)/);
   if (rm) return `/r/${rm[1]}`;
@@ -30,7 +34,7 @@ export function getRouteBase() {
 
 export function getSlugFromPath() {
   if (window.__ZAVLO_TENANT__) return window.__ZAVLO_TENANT__;
-  const am = window.location.pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(?:\/|$)/);
+  const am = window.location.pathname.match(/^\/(restaurant[1-4]|reteun[1-4]|kesari-cafe|ember-and-bun|nizams-biryani|stack-burg)(?:\/|$)/);
   if (am) return ALIAS_TO_SLUG[am[1]];
   const m = window.location.pathname.match(/^\/r\/([^/]+)/);
   if (m) return decodeURIComponent(m[1]);

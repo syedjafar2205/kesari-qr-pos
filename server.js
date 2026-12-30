@@ -556,7 +556,7 @@ const server = http.createServer(async (req, res) => {
         res.end();
         return;
       }
-      const restAliasMatch = pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(\/.*)?$/);
+      const restAliasMatch = pathname.match(/^\/(restaurant[1-4]|reteun[1-4]|kesari-cafe|ember-and-bun|nizams-biryani|stack-burg)(\/.*)?$/);
       if (restAliasMatch) {
         const subPage = (restAliasMatch[2] || '').replace(/\/+$/, '');
         if (subPage === '/kitchen') return sendHtml(res, 'kitchen.html');
