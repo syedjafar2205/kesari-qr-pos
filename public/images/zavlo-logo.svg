@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Zavlo Technologies Logo">
+  <defs>
+    <linearGradient id="zv-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A3D"/>
+      <stop offset="52%" stop-color="#F26B1D"/>
+      <stop offset="100%" stop-color="#C9450A"/>
+    </linearGradient>
+    <linearGradient id="zv-glass" x1="20" y1="14" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="zv-ink" x1="0" y1="24" x2="0" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFF3EA"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded emblem background -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#zv-bg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#zv-glass)"/>
+  <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+
+  <!-- Subtle management grid dots (top-right / bottom-left rhythm) -->
+  <g fill="#FFFFFF" fill-opacity="0.22">
+    <circle cx="28" cy="30" r="2.2"/>
+    <circle cx="36" cy="30" r="2.2"/>
+    <circle cx="92" cy="98" r="2.2"/>
+    <circle cx="100" cy="98" r="2.2"/>
+  </g>
+
+  <!-- Restaurant Cloche Knob (top) + Live Automation Dot -->
+  <circle cx="64" cy="25" r="4.8" fill="url(#zv-ink)"/>
+  <!-- Rising Cloche Dome -->
+  <path d="M31 53 C31 35.5, 45.8 28.5, 64 28.5 C82.2 28.5, 97 35.5, 97 53 Z" fill="url(#zv-ink)"/>
+  <!-- Subtle highlight arc on cloche -->
+  <path d="M40 46.5 C42.5 39, 50.5 35, 59 34.5" fill="none" stroke="#F26B1D" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Tray / Dashboard Divider Bar -->
+  <rect x="24" y="56.5" width="80" height="6.5" rx="3.25" fill="url(#zv-ink)"/>
+
+  <!-- Integrated Geometric "Z" Monogram + Management Bars -->
+  <!-- Z stroke -->
+  <path d="M31 74 H65 L35 98 H67" fill="none" stroke="url(#zv-ink)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Rising Analytics / Management Bars (right side of emblem) -->
+  <rect x="75" y="88" width="6.5" height="14" rx="2.5" fill="url(#zv-ink)" fill-opacity="0.88"/>
+  <rect x="84.5" y="80" width="6.5" height="22" rx="2.5" fill="url(#zv-ink)" fill-opacity="0.94"/>
+  <rect x="94" y="71" width="6.5" height="31" rx="2.5" fill="url(#zv-ink)"/>
+
+  <!-- Live Sync Accent Dot -->
+  <circle cx="97.25" cy="29" r="5" fill="#10B981" stroke="#FFF7F2" stroke-width="2"/>
+</svg>
