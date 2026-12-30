@@ -166,11 +166,11 @@ body.kds-body {
   font-size: 13px;
   flex-shrink: 0;
   margin-top: 2px;
-  background: #fff;
-  color: #fff;
-  transition: background 150ms ease, border-color 150ms ease;
+  background: var(--surface);
+  color: transparent;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-.t-item.done .t-check { background: var(--green); border-color: var(--green); }
+.t-item.done .t-check { background: var(--green); border-color: var(--green); color: #052016; }
 .ticket-meta-flags {
   display: flex;
   flex-wrap: wrap;

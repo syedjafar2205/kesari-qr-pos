@@ -361,6 +361,7 @@ button {
 }
 .wa-bubble {
   background: #fff;
+  color: #111827;
   border-radius: 12px 12px 12px 3px;
   padding: 10px 12px;
   font-size: 13px;
@@ -429,8 +430,9 @@ button {
 }
 .rocket-stage.active { opacity: 1; }
 .rocket-banner {
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
+  border: 1px solid var(--border);
   padding: 16px 24px;
   border-radius: 22px;
   box-shadow: var(--shadow-lg);

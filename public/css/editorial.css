@@ -2,25 +2,25 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap');
 
 :root {
-  --ed-bg: #FAF6F1;
-  --ed-surface: #FFFFFF;
-  --ed-ink: #111111;
-  --ed-muted: #57524C;
-  --ed-soft: #8A8279;
-  --ed-line: #E4DDD4;
-  --ed-line-strong: #C9BFB3;
+  --ed-bg: #091310;
+  --ed-surface: #0D1E19;
+  --ed-ink: #F4F2EC;
+  --ed-muted: #A8B8B0;
+  --ed-soft: #7E948A;
+  --ed-line: rgba(244, 242, 236, 0.14);
+  --ed-line-strong: rgba(244, 242, 236, 0.28);
   --ed-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-  --ed-sans: 'Plus Jakarta Sans', 'Noto Sans Telugu', system-ui, sans-serif;
+  --ed-sans: 'Poppins', 'Noto Sans Telugu', system-ui, sans-serif;
 }
 
 [data-theme="dark"] {
-  --ed-bg: #0C0E12;
-  --ed-surface: #141821;
-  --ed-ink: #F5F2ED;
-  --ed-muted: #B9B2A8;
-  --ed-soft: #8B857C;
-  --ed-line: #262B36;
-  --ed-line-strong: #3A4150;
+  --ed-bg: #07100D;
+  --ed-surface: #0D1E19;
+  --ed-ink: #F4F2EC;
+  --ed-muted: #A8B8B0;
+  --ed-soft: #7E948A;
+  --ed-line: rgba(244, 242, 236, 0.14);
+  --ed-line-strong: rgba(244, 242, 236, 0.28);
 }
 
 /* ---------- Persistent Dedicated Restaurant Top Navigation Bar ---------- */
