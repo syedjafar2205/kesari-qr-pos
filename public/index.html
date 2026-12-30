@@ -59,7 +59,7 @@
   <div id="labels" aria-hidden="true"></div>
 
   <!-- Fixed glass top bar -->
-  <header class="zv-header">
+  <header class="zv-header" id="zv-hdr">
     <a class="zv-brand" href="#hero">
       <img src="/images/zavlo-logo.svg" alt="Zavlo Technologies" />
       <span>Zavlo <small>Technologies</small></span>
@@ -72,6 +72,15 @@
     </nav>
     <a class="pill pill-primary" href="/superadmin">Super Admin</a>
   </header>
+
+  <!-- Right-side progress dot rail -->
+  <nav class="zv-rail" aria-label="Section progress">
+    <a href="#hero" data-rail="0"><span>Launch</span><i></i></a>
+    <a href="#stack" data-rail="1"><span>The Stack</span><i></i></a>
+    <a href="#modules" data-rail="2"><span>Platform</span><i></i></a>
+    <a href="#live" data-rail="3"><span>Live Demos</span><i></i></a>
+    <a href="#launch" data-rail="4"><span>Go Live</span><i></i></a>
+  </nav>
 
   <main>
     <!-- SECTION 1: HERO -->
@@ -91,6 +100,7 @@
           </div>
         </div>
       </div>
+      <div class="scrollhint" aria-hidden="true"><span>Scroll</span><i></i></div>
     </section>
 
     <!-- SECTION 2: THE EXPLODED 3D STACK -->
@@ -425,9 +435,14 @@
       pointer.sy += (pointer.y - pointer.sy) * k;
       intro = Math.min(1, intro + dt / 1.8);
 
-      // Progress bar
+      // Progress bar & header glass toggle
       const docH = Math.max(1, document.documentElement.scrollHeight - innerHeight);
       progressBar.style.transform = `scaleX(${Math.min(1, scrollY / docH)})`;
+      document.getElementById('zv-hdr')?.classList.toggle('scrolled', scrollY > 40);
+      const { i: activeIdx } = getSectionProgress();
+      document.querySelectorAll('.zv-rail a').forEach((a, idx) => {
+        a.classList.toggle('on', idx === activeIdx);
+      });
 
       // Giant background word parallax
       giant.style.transform = `translate3d(${(-pointer.sx * 22).toFixed(1)}px, ${(-scrollY * 0.08).toFixed(1)}px, 0)`;
