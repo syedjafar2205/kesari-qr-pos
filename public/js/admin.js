@@ -52,36 +52,69 @@ async function checkAuth() {
   }
 }
 
+const STAFF_ALLOWED_VIEWS = new Set(['tables', 'orders', 'pos', 'bookings']);
+const DEMO_SLUGS = new Set(['kesari-cafe', 'ember-and-bun', 'nizams-biryani']);
+
+function applyRoleVisibility() {
+  const owner = isOwner();
+  document.querySelectorAll('.sb-nav[data-view]').forEach((btn) => {
+    const view = btn.dataset.view;
+    btn.style.display = owner || STAFF_ALLOWED_VIEWS.has(view) ? '' : 'none';
+  });
+  const autoLink = document.getElementById('sb-automation-link');
+  const qrLink = document.getElementById('sb-qr-link');
+  if (autoLink) autoLink.style.display = owner ? '' : 'none';
+  if (qrLink) qrLink.style.display = owner ? '' : 'none';
+  if (!owner && !STAFF_ALLOWED_VIEWS.has(currentView)) {
+    currentView = 'tables';
+  }
+  document.querySelectorAll('.sb-nav[data-view]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.view === currentView);
+  });
+}
+
 async function showApp() {
   document.getElementById('login-view').style.display = 'none';
   document.getElementById('app-view').style.display = 'grid';
   const dock = document.getElementById('mobile-dock');
   if (dock) dock.style.display = '';
-  document.getElementById('sb-role').textContent = `${currentUser.name} (${currentUser.role})`;
+  document.getElementById('sb-role').textContent = `${currentUser.name} (${isOwner() ? 'Owner' : 'Staff'})`;
+  applyRoleVisibility();
   await loadRestaurantSwitcher();
   setupSSE();
   renderView(currentView);
 }
 
 async function loadRestaurantSwitcher() {
-  const { restaurants } = await apiFetch('/api/restaurants');
   const sel = document.getElementById('rest-switcher');
-  sel.innerHTML = restaurants
-    .map((r) => `<option value="${esc(r.slug)}" ${r.slug === slug ? 'selected' : ''}>${esc(r.name)}</option>`)
-    .join('');
-  sel.onchange = () => {
-    slug = sel.value;
-    setupSSE();
-    renderView(currentView);
-  };
-  const active = restaurants.find((r) => r.slug === slug) || restaurants[0];
+  let active = null;
+  if (DEMO_SLUGS.has(slug)) {
+    const { restaurants } = await apiFetch('/api/restaurants');
+    sel.style.display = '';
+    sel.innerHTML = restaurants
+      .map((r) => `<option value="${esc(r.slug)}" ${r.slug === slug ? 'selected' : ''}>${esc(r.name)}</option>`)
+      .join('');
+    sel.onchange = () => {
+      slug = sel.value;
+      setupSSE();
+      renderView(currentView);
+    };
+    active = restaurants.find((r) => r.slug === slug) || restaurants[0];
+    if (active) slug = active.slug;
+  } else {
+    // Real restaurant (e.g., Stack Burg or any tenant): lock switcher to THIS restaurant only
+    sel.style.display = 'none';
+    try {
+      const info = await apiFetch(`/api/r/${encodeURIComponent(slug)}/menu`);
+      active = info.restaurant;
+    } catch {}
+  }
   if (active) {
-    slug = active.slug;
     applyBrandColor(active.brand_color);
     document.getElementById('sb-name').textContent = active.name;
     document.getElementById('sb-dot').textContent = active.name.charAt(0).toUpperCase();
-    const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3' };
-    const restBase = keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`;
+    const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3', 'stack-burg': 'restaurant4' };
+    const restBase = window.__ZAVLO_TENANT__ ? '' : (keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`);
     const kLink = document.getElementById('sb-kitchen-link');
     const dLink = document.getElementById('sb-display-link');
     const aLink = document.getElementById('sb-automation-link');

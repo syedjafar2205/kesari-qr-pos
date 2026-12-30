@@ -10,11 +10,12 @@ import {
   toast,
 } from '/js/api.js';
 import { buzz, flyToCart, launchPaperRocket, spawnBurst } from '/js/motion.js';
-import { mountRestNav } from '/js/rest-nav.js?v=12';
+// Customer QR menu: NEVER show internal Kitchen / TV / Dashboard / Automation nav bar
+// Customers should only see: Menu, Orders, Bill & Pay, and Review.
 
 const slug = getSlugFromPath();
 const tableNumber = getTableFromPath();
-mountRestNav({ active: 'menu' });
+// (mountRestNav removed so customers only see their menu, orders, bill & review)
 
 // Notify QR Scanner Wall & Owner Dashboard in real time when a guest scans this table QR
 fetch(`/api/r/${encodeURIComponent(slug)}/table/${tableNumber}/scan`, { method: 'POST' }).catch(() => {});
