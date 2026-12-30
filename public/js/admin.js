@@ -53,7 +53,7 @@ async function checkAuth() {
   }
 }
 
-const STAFF_ALLOWED_VIEWS = new Set(['tables', 'orders', 'pos', 'bookings']);
+const STAFF_ALLOWED_VIEWS = new Set(['tables', 'orders', 'pos', 'bookings', 'kitchen', 'display']);
 const DEMO_SLUGS = new Set(['kesari-cafe', 'ember-and-bun', 'nizams-biryani']);
 
 function applyRoleVisibility() {
@@ -120,10 +120,10 @@ async function loadRestaurantSwitcher() {
     const dLink = document.getElementById('sb-display-link');
     const aLink = document.getElementById('sb-automation-link');
     const qLink = document.getElementById('sb-qr-link');
-    if (kLink) kLink.href = `${restBase}/kitchen`;
-    if (dLink) dLink.href = `${restBase}/display`;
-    if (aLink) aLink.href = `${restBase}/automation`;
-    if (qLink) qLink.href = `${restBase}/qr`;
+    if (kLink) { kLink.href = `${restBase}/dashboard?view=kitchen`; kLink.removeAttribute('target'); kLink.onclick = (e) => { e.preventDefault(); renderView('kitchen'); }; }
+    if (dLink) { dLink.href = `${restBase}/dashboard?view=display`; dLink.removeAttribute('target'); dLink.onclick = (e) => { e.preventDefault(); renderView('display'); }; }
+    if (aLink) { aLink.href = `${restBase}/dashboard?view=automation`; aLink.removeAttribute('target'); aLink.onclick = (e) => { e.preventDefault(); renderView('automation'); }; }
+    if (qLink) { qLink.href = `${restBase}/dashboard?view=qr`; qLink.removeAttribute('target'); qLink.onclick = (e) => { e.preventDefault(); renderView('qr'); }; }
   }
 }
 
@@ -175,6 +175,20 @@ function renderView(view) {
   document.querySelectorAll('.dock-btn[data-dock]').forEach((b) => {
     b.classList.toggle('active', b.dataset.dock === view);
   });
+  const embedBase = () => {
+    const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3', 'stack-burg': 'restaurant4' };
+    return window.__ZAVLO_TENANT__ ? '' : (keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`);
+  };
+  const renderEmbed = (suffix, title) => {
+    const src = `${embedBase()}${suffix}`;
+    root.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+        <h2 style="margin:0;font-size:20px">${esc(title)}</h2>
+        <a class="btn btn-outline btn-sm" href="${esc(src)}" target="_blank" rel="noopener">Open Full Screen ↗</a>
+      </div>
+      <iframe src="${esc(src)}" title="${esc(title)}" style="width:100%;height:calc(100dvh - 150px);min-height:540px;border:1px solid var(--border);border-radius:18px;background:var(--bg)"></iframe>
+    `;
+  };
   const map = {
     overview: renderOverview,
     analytics: () => renderAnalyticsPro(root, slug),
@@ -192,6 +206,10 @@ function renderView(view) {
     zreport: renderZReport,
     reports: renderMonthlyReport,
     settings: renderSettings,
+    kitchen: () => renderEmbed('/kitchen', 'Kitchen Display (KDS)'),
+    display: () => renderEmbed('/display', 'TV Pickup Board'),
+    automation: () => renderEmbed('/automation', 'Automation Flow'),
+    qr: () => renderEmbed('/qr', 'Live Table QR Codes'),
   };
   (map[view] || renderOverview)();
   root.classList.remove('view-enter');

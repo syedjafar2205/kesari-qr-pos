@@ -1,7 +1,9 @@
 // Reusable Editorial Top Navigation Bar for all 3 standalone restaurant URLs
 import { apiFetch, applyBrandColor, esc, getRouteBase, getSlugFromPath } from '/js/api.js';
 
-export function mountRestNav({ active = 'menu', restaurant = null } = {}) {
+export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
+  // Never show duplicate top bar when embedded inside the dashboard sidebar workspace
+  if (window.self !== window.top) return;
   if (document.getElementById('rest-topnav')) return;
   const base = getRouteBase();
   const slug = getSlugFromPath();
@@ -11,12 +13,11 @@ export function mountRestNav({ active = 'menu', restaurant = null } = {}) {
   const DEMO_SLUGS = new Set(['kesari-cafe', 'ember-and-bun', 'nizams-biryani']);
   const isRealTenant = Boolean(window.__ZAVLO_TENANT__) || !DEMO_SLUGS.has(slug);
   const tabs = [
-    { key: 'menu', label: 'Edit Menu', icon: '🍛', href: `${base}/dashboard?view=menu` },
-    { key: 'kitchen', label: 'Kitchen', icon: '🍳', href: `${base}/kitchen` },
-    { key: 'display', label: 'TV Board', icon: '📺', href: `${base}/display` },
     { key: 'dashboard', label: 'Dashboard', icon: '📊', href: `${base}/dashboard`, badgeId: 'rnav-pay-badge' },
-    { key: 'automation', label: 'Automation', icon: '⚡', href: `${base}/automation` },
-    { key: 'qr', label: 'QR Codes', icon: '🖨', href: `${base}/qr` },
+    { key: 'kitchen', label: 'Kitchen', icon: '🍳', href: `${base}/dashboard?view=kitchen` },
+    { key: 'display', label: 'TV Board', icon: '📺', href: `${base}/dashboard?view=display` },
+    { key: 'automation', label: 'Automation', icon: '⚡', href: `${base}/dashboard?view=automation` },
+    { key: 'qr', label: 'QR Codes', icon: '🖨', href: `${base}/dashboard?view=qr` },
   ];
 
   const header = document.createElement('header');
