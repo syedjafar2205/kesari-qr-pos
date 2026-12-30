@@ -725,6 +725,16 @@ button {
 .pnl-box small { color: var(--ink-soft); font-weight: 700; font-size: 11.5px; display: block; }
 .pnl-box strong { font-size: 22px; font-weight: 900; display: block; margin-top: 2px; }
 
+/* Native-app touch polish for phones & iPads */
+@media (pointer: coarse) {
+  .btn, .cat-pill, .chip-sel, .quick-btn, .add-btn, .sb-nav {
+    min-height: 44px;
+  }
+  .cat-strip, .mode-pills, .rnav-tabs, .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 /* Keep thermal bills & QR tent cards crisp black-on-white when printing */
 @media print {
   :root {

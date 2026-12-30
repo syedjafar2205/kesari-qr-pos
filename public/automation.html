@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Automation Control Room — Live Order Pipeline</title>
-  <link rel="stylesheet" href="/css/tokens.css?v=17" />
-  <link rel="stylesheet" href="/css/editorial.css?v=17" />
-  <link rel="stylesheet" href="/css/flagship.css?v=17" />
+  <link rel="stylesheet" href="/css/tokens.css?v=19" />
+  <link rel="stylesheet" href="/css/editorial.css?v=19" />
+  <link rel="stylesheet" href="/css/flagship.css?v=19" />
   <style>
     body.auto-dark {
       background: #0B0D12;
@@ -115,7 +118,7 @@
 
   <script type="module">
     import { apiFetch, applyBrandColor, connectEvents, esc, formatTime, getRouteBase, getSlugFromPath, inr, toast } from '/js/api.js';
-    import { mountRestNav } from '/js/rest-nav.js?v=17';
+    import { mountRestNav } from '/js/rest-nav.js?v=19';
 
     const slug = getSlugFromPath();
     const base = getRouteBase();
