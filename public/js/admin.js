@@ -28,9 +28,10 @@ let selectedIsoTable = 7;
 let floorPage = 1;
 
 let slug = getSlugFromPath();
-mountRestNav({ active: 'dashboard' });
+const initialViewParam = new URLSearchParams(window.location.search).get('view');
+mountRestNav({ active: initialViewParam === 'menu' ? 'menu' : 'dashboard' });
 let currentUser = null;
-let currentView = 'overview';
+let currentView = initialViewParam || 'overview';
 let es = null;
 let cachedMenu = null;
 let cachedDash = null;

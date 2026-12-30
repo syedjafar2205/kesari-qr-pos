@@ -1159,12 +1159,40 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
-        // Anti-prank Table PIN guard (optional setting for real dine-in security!)
+        // Anti-fake-order protection: (1) Daily auto-rotating Table PIN + (2) GPS Geofence check
         const sourceCheck = body.source === 'waiter_pos' ? 'waiter_pos' : 'qr';
-        if (sourceCheck === 'qr' && rest.table_pin_enabled) {
-          const pin = String(body.table_pin || '').trim();
-          if (pin !== String(rest.table_pin || '')) {
-            return json(res, 403, { error: 'Incorrect Table PIN. Ask your server for today’s 4-digit PIN.' });
+        if (sourceCheck === 'qr') {
+          if (rest.geo_enabled && rest.geo_lat != null && rest.geo_lng != null) {
+            const gLat = Number(body.guest_lat);
+            const gLng = Number(body.guest_lng);
+            if (!Number.isFinite(gLat) || !Number.isFinite(gLng)) {
+              return json(res, 403, { error: 'Please allow location access to confirm you are inside the restaurant before ordering.' });
+            }
+            const toRad = (d) => (d * Math.PI) / 180;
+            const dLat = toRad(gLat - Number(rest.geo_lat));
+            const dLng = toRad(gLng - Number(rest.geo_lng));
+            const a =
+              Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(Number(rest.geo_lat))) * Math.cos(toRad(gLat)) * Math.sin(dLng / 2) ** 2;
+            const distMeters = 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const maxMeters = Math.max(25, Number(rest.geo_radius_m) || 120);
+            if (distMeters > maxMeters) {
+              return json(res, 403, { error: `Order blocked: you appear to be ${Math.round(distMeters)}m away from the restaurant. Please order from your table.` });
+            }
+          }
+          if (rest.table_pin_enabled) {
+            const todayIso = new Date().toISOString().slice(0, 10);
+            let activePin = String(rest.table_pin || '');
+            if (rest.daily_pin_auto && rest.daily_pin_date !== todayIso) {
+              activePin = String(1000 + crypto.randomInt(0, 9000));
+              db.prepare('UPDATE restaurants SET table_pin = ?, daily_pin_date = ? WHERE id = ?').run(activePin, todayIso, rest.id);
+              rest.table_pin = activePin;
+              rest.daily_pin_date = todayIso;
+            }
+            const pin = String(body.table_pin || '').trim();
+            if (pin !== activePin) {
+              return json(res, 403, { error: 'Incorrect Table PIN. Ask your server for today’s 4-digit PIN.' });
+            }
           }
         }
 
@@ -2904,6 +2932,11 @@ const server = http.createServer(async (req, res) => {
             payment_counter_enabled = ?, payment_upi_enabled = ?, payment_online_enabled = ?,
             payment_online_provider = ?, payment_online_key_id = ?, payment_online_key_secret = ?, payment_webhook_secret = ?,
             table_pin_enabled = ?,
+            daily_pin_auto = ?,
+            geo_enabled = ?,
+            geo_lat = ?,
+            geo_lng = ?,
+            geo_radius_m = ?,
             closing_time = ?, wifi_note = ?, offline_note = ?,
             wa_enabled = ?, wa_phone_number_id = ?, wa_access_token = ?, wa_owner_phone = ?,
             wa_auto_order_alert = ?, wa_auto_daily_summary = ?, wa_auto_review_request = ?,
@@ -2929,6 +2962,11 @@ const server = http.createServer(async (req, res) => {
           b.payment_online_key_secret !== undefined && b.payment_online_key_secret !== '' ? String(b.payment_online_key_secret) : rest.payment_online_key_secret,
           b.payment_webhook_secret !== undefined && b.payment_webhook_secret !== '' ? String(b.payment_webhook_secret) : rest.payment_webhook_secret,
           b.table_pin_enabled !== undefined ? (b.table_pin_enabled ? 1 : 0) : rest.table_pin_enabled,
+          b.daily_pin_auto !== undefined ? (b.daily_pin_auto ? 1 : 0) : (rest.daily_pin_auto ?? 1),
+          b.geo_enabled !== undefined ? (b.geo_enabled ? 1 : 0) : (rest.geo_enabled ?? 0),
+          b.geo_lat !== undefined && b.geo_lat !== '' ? Number(b.geo_lat) : rest.geo_lat,
+          b.geo_lng !== undefined && b.geo_lng !== '' ? Number(b.geo_lng) : rest.geo_lng,
+          b.geo_radius_m !== undefined ? Math.max(25, Math.min(2000, Math.floor(Number(b.geo_radius_m) || 120))) : (rest.geo_radius_m ?? 120),
           b.closing_time !== undefined ? String(b.closing_time) : rest.closing_time,
           b.wifi_note !== undefined ? String(b.wifi_note) : rest.wifi_note,
           b.offline_note !== undefined ? String(b.offline_note) : rest.offline_note,

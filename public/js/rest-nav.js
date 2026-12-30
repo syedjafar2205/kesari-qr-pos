@@ -8,8 +8,10 @@ export function mountRestNav({ active = 'menu', restaurant = null } = {}) {
   const name = restaurant?.name || (slug === 'ember-and-bun' ? 'Ember & Bun' : slug === 'nizams-biryani' ? "Nizam's Royal Biryani" : 'Kesari Cafe');
   const initial = name.charAt(0).toUpperCase();
 
+  const DEMO_SLUGS = new Set(['kesari-cafe', 'ember-and-bun', 'nizams-biryani']);
+  const isRealTenant = Boolean(window.__ZAVLO_TENANT__) || !DEMO_SLUGS.has(slug);
   const tabs = [
-    { key: 'menu', label: 'Menu', icon: '🍽', href: base },
+    { key: 'menu', label: 'Edit Menu', icon: '🍛', href: `${base}/dashboard?view=menu` },
     { key: 'kitchen', label: 'Kitchen', icon: '🍳', href: `${base}/kitchen` },
     { key: 'display', label: 'TV Board', icon: '📺', href: `${base}/display` },
     { key: 'dashboard', label: 'Dashboard', icon: '📊', href: `${base}/dashboard`, badgeId: 'rnav-pay-badge' },
@@ -23,8 +25,8 @@ export function mountRestNav({ active = 'menu', restaurant = null } = {}) {
   header.innerHTML = `
     <div class="rnav-inner">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
-        <a class="rnav-home" href="/" title="All 3 restaurants">← All</a>
-        <a class="rnav-brand" href="${esc(base)}">
+        ${isRealTenant ? '' : '<a class="rnav-home" href="/" title="All demo restaurants">← All</a>'}
+        <a class="rnav-brand" href="${esc(base)}/dashboard">
           <span class="rnav-mark" id="rnav-mark">${esc(initial)}</span>
           <span class="rnav-name" id="rnav-name">${esc(name)}</span>
         </a>

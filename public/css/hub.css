@@ -350,8 +350,9 @@
 }
 .qr-tent-tbl {
   display: inline-block;
-  background: var(--ink);
-  color: #fff;
+  background: var(--surface-warm);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
   padding: 5px 14px;
   border-radius: var(--radius-pill);
   font-weight: 800;
@@ -460,8 +461,9 @@
   background: var(--surface);
 }
 .obj-q {
-  background: var(--ink);
-  color: #fff;
+  background: var(--surface-warm);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
   padding: 11px 14px;
   font-weight: 700;
   font-size: 13.5px;

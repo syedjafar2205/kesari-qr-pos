@@ -131,9 +131,9 @@ button {
 
 .btn-dark {
   background: var(--ink);
-  color: #fff;
+  color: #091310;
 }
-.btn-dark:hover:not(:disabled) { background: #2c2c2c; }
+.btn-dark:hover:not(:disabled) { background: #D1FAE5; color: #052016; }
 
 .btn-outline {
   background: var(--surface);
