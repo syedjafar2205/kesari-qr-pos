@@ -145,7 +145,7 @@ function getTenantBaseUrl(req, slug) {
   if (hostNoPort === 'localhost' || hostNoPort.endsWith('.localhost')) {
     return `http://${slug}.localhost${portSuffix}`;
   }
-  return `${proto}://${rawHost}/r/${slug}`;
+  return `${proto}://${rawHost}/${slug}`;
 }
 
 function getSuperAdminSession(req) {
@@ -566,6 +566,21 @@ const server = http.createServer(async (req, res) => {
         if (subPage === '/qr' || subPage === '/qr-print') return sendHtml(res, 'qr-print.html');
         if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return sendHtml(res, 'print.html');
         if (subPage === '' || /^\/table\/\d+$/.test(subPage) || subPage === '/menu') return sendHtml(res, 'guest.html');
+      }
+      // Clean root-level slug routes for ALL registered restaurants: /:slug, /:slug/dashboard, /:slug/kitchen, etc.
+      const slugRouteMatch = pathname.match(/^\/([a-z0-9][a-z0-9-]{1,48})(\/.*)?$/);
+      if (slugRouteMatch && !RESERVED_SUBDOMAINS.has(slugRouteMatch[1]) && !['kitchen', 'display', 'dashboard', 'automation', 'qr', 'qr-print', 'playbook', 'table', 'print', 'guest', 'r', 'css', 'js', 'images'].includes(slugRouteMatch[1])) {
+        const exists = db.prepare('SELECT slug FROM restaurants WHERE slug = ?').get(slugRouteMatch[1]);
+        if (exists) {
+          const subPage = (slugRouteMatch[2] || '').replace(/\/+$/, '');
+          if (subPage === '/kitchen') return sendHtml(res, 'kitchen.html', exists.slug);
+          if (subPage === '/display') return sendHtml(res, 'display.html', exists.slug);
+          if (subPage === '/dashboard' || subPage === '/admin') return sendHtml(res, 'admin.html', exists.slug);
+          if (subPage === '/automation') return sendHtml(res, 'automation.html', exists.slug);
+          if (subPage === '/qr' || subPage === '/qr-print') return sendHtml(res, 'qr-print.html', exists.slug);
+          if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return sendHtml(res, 'print.html', exists.slug);
+          if (subPage === '' || /^\/table\/\d+$/.test(subPage) || subPage === '/menu') return sendHtml(res, 'guest.html', exists.slug);
+        }
       }
       if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return sendHtml(res, 'kitchen.html');
       if (pathname === '/display' || /^\/r\/[^/]+\/display\/?$/.test(pathname)) return sendHtml(res, 'display.html');

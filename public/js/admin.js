@@ -122,8 +122,7 @@ async function loadRestaurantSwitcher() {
       sbDot.textContent = active.name.charAt(0).toUpperCase();
       sbName.textContent = active.name;
     }
-    const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3', 'stack-burg': 'restaurant4' };
-    const restBase = window.__ZAVLO_TENANT__ ? '' : (keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`);
+    const restBase = window.__ZAVLO_TENANT__ && !window.location.pathname.startsWith(`/${window.__ZAVLO_TENANT__}`) ? '' : `/${encodeURIComponent(slug)}`;
     const kLink = document.getElementById('sb-kitchen-link');
     const dLink = document.getElementById('sb-display-link');
     const aLink = document.getElementById('sb-automation-link');
@@ -184,8 +183,7 @@ function renderView(view) {
     b.classList.toggle('active', b.dataset.dock === view);
   });
   const embedBase = () => {
-    const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3', 'stack-burg': 'restaurant4' };
-    return window.__ZAVLO_TENANT__ ? '' : (keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`);
+    return window.__ZAVLO_TENANT__ && !window.location.pathname.startsWith(`/${window.__ZAVLO_TENANT__}`) ? '' : `/${encodeURIComponent(slug)}`;
   };
   const renderEmbed = (suffix, title) => {
     const src = `${embedBase()}${suffix}`;

@@ -241,8 +241,8 @@
         $('slug-preview').textContent = `Live URL: http://${slug}.localhost:${location.port || 3000}`;
         $('domain-preview').textContent = `<name>.localhost:${location.port || 3000}`;
       } else {
-        $('slug-preview').textContent = `Live URL: ${location.origin}/r/${slug}`;
-        $('domain-preview').textContent = `${location.host}/r/<name>`;
+        $('slug-preview').textContent = `Live URL: ${location.origin}/${slug}`;
+        $('domain-preview').textContent = `${location.host}/<name>`;
       }
     }
 

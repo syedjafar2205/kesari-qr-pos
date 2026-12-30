@@ -16,20 +16,24 @@ const ALIAS_TO_SLUG = {
 };
 
 const SLUG_TO_KEY = {
-  'kesari-cafe': 'restaurant1',
-  'ember-and-bun': 'restaurant2',
-  'nizams-biryani': 'restaurant3',
-  'stack-burg': 'restaurant4',
+  'kesari-cafe': 'kesari-cafe',
+  'ember-and-bun': 'ember-and-bun',
+  'nizams-biryani': 'nizams-biryani',
+  'stack-burg': 'stack-burg',
 };
 
+const RESERVED_ROOT_PATHS = new Set(['', 'kitchen', 'display', 'admin', 'dashboard', 'automation', 'qr', 'qr-print', 'playbook', 'table', 'print', 'guest', 'r', 'demo', 'superadmin', 'api', 'css', 'js', 'images']);
+
 export function getRouteBase() {
-  if (window.__ZAVLO_TENANT__) return '';
+  if (window.__ZAVLO_TENANT__ && !window.location.pathname.startsWith(`/${window.__ZAVLO_TENANT__}`)) return '';
   const m = window.location.pathname.match(/^\/(restaurant[1-4]|reteun[1-4]|kesari-cafe|ember-and-bun|nizams-biryani|stack-burg)(?:\/|$)/);
   if (m) return `/${m[1]}`;
   const rm = window.location.pathname.match(/^\/r\/([^/]+)/);
   if (rm) return `/r/${rm[1]}`;
+  const first = window.location.pathname.split('/')[1] || '';
+  if (first && !RESERVED_ROOT_PATHS.has(first)) return `/${first}`;
   const slug = getSlugFromPath();
-  return `/${SLUG_TO_KEY[slug] || `r/${slug}`}`;
+  return `/${SLUG_TO_KEY[slug] || slug}`;
 }
 
 export function getSlugFromPath() {
@@ -38,6 +42,8 @@ export function getSlugFromPath() {
   if (am) return ALIAS_TO_SLUG[am[1]];
   const m = window.location.pathname.match(/^\/r\/([^/]+)/);
   if (m) return decodeURIComponent(m[1]);
+  const first = window.location.pathname.split('/')[1] || '';
+  if (first && !RESERVED_ROOT_PATHS.has(first)) return decodeURIComponent(first);
   const params = new URLSearchParams(window.location.search);
   const p = params.get('r') || params.get('slug') || params.get('restaurant');
   if (p) return ALIAS_TO_SLUG[p] || p;
