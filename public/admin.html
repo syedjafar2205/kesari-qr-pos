@@ -38,7 +38,7 @@
         </div>
         <button class="btn btn-primary" type="submit" style="width:100%">Sign In</button>
       </form>
-      <div style="margin-top:16px;padding:12px;background:var(--surface-warm);border-radius:12px;font-size:12px;color:var(--ink-muted)">
+      <div id="demo-creds-box" style="margin-top:16px;padding:12px;background:var(--surface-warm);border-radius:12px;font-size:12px;color:var(--ink-muted)">
         <strong>Demo Accounts (This Restaurant):</strong><br/>
         Owner: <code id="hint-owner-email">owner@kesaricafe.demo</code> / <code id="hint-owner-pass">kesari123</code><br/>
         Staff: <code id="hint-staff-email">kitchen@kesaricafe.demo</code> / <code>staff123</code>
@@ -47,7 +47,13 @@
           <button class="btn btn-outline btn-sm" id="fill-staff" type="button">Fill Staff</button>
         </div>
       </div>
-      <div style="text-align:center;margin-top:14px"><a href="/" style="font-size:13px;color:var(--brand);font-weight:700">← All 3 Restaurants</a></div>
+      <div id="back-to-demo-hub" style="text-align:center;margin-top:14px"><a href="/" style="font-size:13px;color:var(--brand);font-weight:700">← All 3 Restaurants</a></div>
+      <script>
+        if (window.__ZAVLO_TENANT__) {
+          document.getElementById('demo-creds-box')?.remove();
+          document.getElementById('back-to-demo-hub')?.remove();
+        }
+      </script>
     </div>
   </div>
 

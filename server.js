@@ -39,7 +39,7 @@ const SUPER_ADMIN_EMAIL = getEnv('SUPER_ADMIN_EMAIL', '').toLowerCase().trim();
 const SUPER_ADMIN_PASSWORD = getEnv('SUPER_ADMIN_PASSWORD', '');
 const SUPER_ADMIN_COOKIE = 'zavlo_super';
 const superSessions = new Map();
-const RESERVED_SUBDOMAINS = new Set(['www', 'app', 'api', 'admin', 'superadmin', 'demo', 'kesari-qr-pos', 'mail', 'static']);
+const RESERVED_SUBDOMAINS = new Set(['www', 'app', 'api', 'admin', 'superadmin', 'demo', 'kesari-qr-pos', 'zavlo', 'mail', 'static']);
 
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -206,6 +206,11 @@ function readBody(req, maxBytes = 6 * 1024 * 1024) {
   });
 }
 
+function getClientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || req.socket.remoteAddress || 'unknown';
+}
+
 const loginAttempts = new Map();
 function checkLoginRateLimit(ip) {
   const now = Date.now();
@@ -218,6 +223,9 @@ function checkLoginRateLimit(ip) {
   if (entry.count >= 8) return false;
   entry.count += 1;
   return true;
+}
+function clearLoginRateLimit(ip) {
+  loginAttempts.delete(ip);
 }
 
 function publicRestaurant(r) {
@@ -601,7 +609,7 @@ const server = http.createServer(async (req, res) => {
 
     // ---------- Zavlo Super-Admin API (Manage & Register All Restaurants) ----------
     if (pathname.startsWith('/api/superadmin/')) {
-      const ip = req.socket.remoteAddress || 'unknown';
+      const ip = getClientIp(req);
 
       if (method === 'POST' && pathname === '/api/superadmin/login') {
         if (!checkLoginRateLimit(ip)) return json(res, 429, { error: 'Too many login attempts. Try again in 15 minutes.' });
@@ -616,6 +624,7 @@ const server = http.createServer(async (req, res) => {
         if (!emailOk || !passOk) {
           return json(res, 401, { error: 'Invalid Super Admin credentials.' });
         }
+        clearLoginRateLimit(ip);
         const token = crypto.randomBytes(32).toString('hex');
         const maxAgeSec = 7 * 24 * 60 * 60;
         superSessions.set(token, Date.now() + maxAgeSec * 1000);
@@ -738,7 +747,7 @@ const server = http.createServer(async (req, res) => {
         insUser.run(rid, staffEmail, `${name} Kitchen`, 'staff', hashPassword(staffPassword), now);
 
         if (b.seed_starter_menu !== false) {
-          seedRestaurantContent(db, rid, name);
+          seedRestaurantContent(db, rid, now, false);
         }
 
         const tenantUrl = getTenantBaseUrl(req, slug);
@@ -882,7 +891,7 @@ const server = http.createServer(async (req, res) => {
 
     // ---------- Auth Routes ----------
     if (method === 'POST' && pathname === '/api/auth/login') {
-      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'local').split(',')[0].trim();
+      const ip = getClientIp(req);
       if (!checkLoginRateLimit(ip)) {
         return json(res, 429, { error: 'Too many login attempts. Please wait 15 minutes and try again.' });
       }
@@ -893,6 +902,7 @@ const server = http.createServer(async (req, res) => {
       if (!user || !verifyPassword(password, user.password_hash)) {
         return json(res, 401, { error: 'Invalid email or password.' });
       }
+      clearLoginRateLimit(ip);
       const { token } = createSession(db, user.id);
       const isHttps = req.headers['x-forwarded-proto'] === 'https';
       return json(
@@ -3012,18 +3022,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const base = getPrimaryBaseUrl(PORT);
     console.log('');
     console.log('  ======================================================');
-    console.log('    KESARI CAFE — Full-Stack Restaurant QR POC Running');
+    console.log('    ZAVLO TECHNOLOGIES — Restaurant Automation Platform');
     console.log('  ======================================================');
-    console.log(`    Hub / Launcher : http://localhost:${PORT}`);
+    console.log(`    Hub / Demo     : http://localhost:${PORT}`);
+    console.log(`    Super Admin    : http://localhost:${PORT}/superadmin`);
     console.log(`    Guest Menu T7  : ${base}/table/7`);
     console.log(`    Kitchen Screen : http://localhost:${PORT}/kitchen`);
     console.log(`    Owner Dashboard: http://localhost:${PORT}/admin`);
-    console.log(`    5-Min Live Demo: http://localhost:${PORT}/demo`);
     console.log(`    Print QR Codes : http://localhost:${PORT}/qr-print`);
     console.log(`    Playbook & ROI : http://localhost:${PORT}/playbook`);
     console.log('  ------------------------------------------------------');
-    console.log('    Demo Owner : owner@kesaricafe.demo / kesari123');
-    console.log('    Demo Staff : kitchen@kesaricafe.demo / staff123');
+    console.log('    Super Admin    : set SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD');
+    console.log('    Demo Owner     : owner@kesaricafe.demo / kesari123');
+    console.log('    Demo Staff     : kitchen@kesaricafe.demo / staff123');
     console.log('  ======================================================');
     console.log('');
   });

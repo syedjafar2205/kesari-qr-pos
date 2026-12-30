@@ -1,17 +1,17 @@
-# Kesari Cafe — Full-Stack Restaurant QR Ordering POC & Sales Kit
+# Zavlo Technologies — Multi-Tenant Restaurant Automation Platform
 
-Zero external npm dependencies. Built on **Node.js 22+/26+**, native **SQLite (`node:sqlite`)**, **Server-Sent Events (SSE)** for real-time sync, and a pure-JS **QR Code SVG encoder**. Works 100% offline on local Wi-Fi when pitching to restaurant owners — and deploys cleanly to a VPS with Docker + automatic HTTPS.
+Zero external npm dependencies. Built on **Node.js 22+/26+**, native **SQLite (`node:sqlite`)**, **Server-Sent Events (SSE)** for real-time sync, and a pure-JS **QR Code SVG encoder**. Run dozens of white-labeled restaurants from one server, with instant subdomain routing (`<restaurant>.yourdomain.com`), a **Super Admin portal** (`/superadmin`), and full docs in [`docs/zavlo/`](./docs/zavlo/LAUNCH-PLAN.md).
 
 ## Quick Start (1 Command)
 
 ```bash
-node server.js
+SUPER_ADMIN_EMAIL=admin@zavlo.local SUPER_ADMIN_PASSWORD=your-strong-password node server.js
 ```
 (Or double-click **`start.bat`** on Windows.)
 
 Then open:
-- **Hub / Launcher:** `http://localhost:3000`
-- **5-Minute Live Pitch Console (4 screens):** `http://localhost:3000/demo`
+- **Zavlo Super Admin (Register Restaurants):** `http://localhost:3000/superadmin`
+- **Hub / Demo Launcher:** `http://localhost:3000`
 - **Guest Phone Menu (Table 7):** `http://localhost:3000/table/7` *(also prints LAN IP for real phones on Wi-Fi)*
 - **Kitchen Display Screen (KDS):** `http://localhost:3000/kitchen`
 - **Owner & Counter Dashboard:** `http://localhost:3000/admin`
@@ -22,7 +22,7 @@ Then open:
 - **Owner:** `owner@kesaricafe.demo` / `kesari123`
 - **Staff / Cashier:** `kitchen@kesaricafe.demo` / `staff123`
 
-> **Before going live (Step 2):** Change the default passwords in **Dashboard → Settings & Brand**.
+> **Before going live:** Real restaurants created via `/superadmin` or `npm run onboard` get unique strong passwords automatically. For the showcase demo accounts, change default passwords in **Dashboard → Settings & Brand**.
 
 ## All 8 Playbook Jobs Included
 1. **Table QR opens the menu** — Mobile-first, no app download, Hindi/English toggle, veg filter, search, 15 pre-seeded dishes with cohesive illustrations + custom photo upload.

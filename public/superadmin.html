@@ -223,9 +223,16 @@
 
     function updateSlugPreview() {
       const slug = slugify($('r-slug').value || $('r-name').value) || 'restaurant';
-      const dom = platformDomain || 'localhost:3000';
-      $('slug-preview').textContent = `Live URL: ${platformDomain ? 'https://' : 'http://'}${slug}.${dom}`;
-      $('domain-preview').textContent = `<name>.${platformDomain || 'zavlo.com'}`;
+      if (platformDomain) {
+        $('slug-preview').textContent = `Live URL: https://${slug}.${platformDomain}`;
+        $('domain-preview').textContent = `<name>.${platformDomain}`;
+      } else if (location.hostname === 'localhost' || location.hostname.endsWith('.localhost')) {
+        $('slug-preview').textContent = `Live URL: http://${slug}.localhost:${location.port || 3000}`;
+        $('domain-preview').textContent = `<name>.localhost:${location.port || 3000}`;
+      } else {
+        $('slug-preview').textContent = `Live URL: ${location.origin}/r/${slug}`;
+        $('domain-preview').textContent = `${location.host}/r/<name>`;
+      }
     }
 
     $('r-name').addEventListener('input', () => {

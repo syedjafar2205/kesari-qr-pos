@@ -1,7 +1,10 @@
-# One-click Render Free Blueprint — Permanent HTTPS demo link you can WhatsApp to restaurants
+# Zavlo Technologies — Render Blueprint
+# NOTE: On Render Free, /tmp is ephemeral and the app sleeps when idle.
+# Use Render Free only for demos/pilots. For paying restaurants, deploy to a VPS
+# with Docker + Caddy (see docs/zavlo/vps-deploy-guide.md) and a custom domain.
 services:
   - type: web
-    name: kesari-qr-pos
+    name: zavlo
     runtime: docker
     plan: free
     region: singapore
@@ -12,6 +15,12 @@ services:
       - key: PORT
         value: "3000"
       - key: DATA_DIR
-        value: /tmp/kesari-data
+        value: /tmp/zavlo-data
+      - key: PLATFORM_DOMAIN
+        value: ""
+      - key: SUPER_ADMIN_EMAIL
+        sync: false
+      - key: SUPER_ADMIN_PASSWORD
+        generateValue: true
       - key: OWNER_INITIAL_PASSWORD
         generateValue: true
