@@ -19,6 +19,7 @@ const SLUG_TO_KEY = {
 };
 
 export function getRouteBase() {
+  if (window.__ZAVLO_TENANT__) return '';
   const m = window.location.pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(?:\/|$)/);
   if (m) return `/${m[1]}`;
   const rm = window.location.pathname.match(/^\/r\/([^/]+)/);
@@ -28,12 +29,13 @@ export function getRouteBase() {
 }
 
 export function getSlugFromPath() {
+  if (window.__ZAVLO_TENANT__) return window.__ZAVLO_TENANT__;
   const am = window.location.pathname.match(/^\/(restaurant[1-3]|reteun[1-3]|kesari-cafe|ember-and-bun|nizams-biryani)(?:\/|$)/);
   if (am) return ALIAS_TO_SLUG[am[1]];
   const m = window.location.pathname.match(/^\/r\/([^/]+)/);
   if (m) return decodeURIComponent(m[1]);
   const params = new URLSearchParams(window.location.search);
-  const p = params.get('r') || params.get('slug');
+  const p = params.get('r') || params.get('slug') || params.get('restaurant');
   if (p) return ALIAS_TO_SLUG[p] || p;
   return 'kesari-cafe';
 }

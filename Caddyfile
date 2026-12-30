@@ -1,6 +1,28 @@
-# Replace menu.yourdomain.com with your real domain pointed at your server IP.
-# Caddy automatically provisions and renews HTTPS certificates.
-menu.yourdomain.com {
+# Zavlo Technologies — Multi-Tenant Wildcard Subdomains with Automatic HTTPS
+# 1. Point DNS A records for:
+#      zavlo.com    -> YOUR_VPS_IP
+#      *.zavlo.com  -> YOUR_VPS_IP
+# 2. Replace zavlo.com below with your real domain.
+# 3. Set PLATFORM_DOMAIN=zavlo.com in your .env file.
+# Caddy automatically issues SSL certificates ONLY for registered restaurants
+# via /api/caddy-ask (no restart needed when you register a new restaurant!).
+
+{
+  on_demand_tls {
+    ask http://qr-pos:3000/api/caddy-ask
+  }
+}
+
+zavlo.com, www.zavlo.com {
+  reverse_proxy qr-pos:3000 {
+    flush_interval -1
+  }
+}
+
+https:// {
+  tls {
+    on_demand
+  }
   reverse_proxy qr-pos:3000 {
     flush_interval -1
   }

@@ -34,6 +34,12 @@ const DB_PATH = path.join(DATA_DIR, 'kesari.sqlite');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const UPLOAD_DIR = path.join(PUBLIC_DIR, 'images', 'uploads');
+const PLATFORM_DOMAIN = getEnv('PLATFORM_DOMAIN', '').toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^\*\./, '');
+const SUPER_ADMIN_EMAIL = getEnv('SUPER_ADMIN_EMAIL', '').toLowerCase().trim();
+const SUPER_ADMIN_PASSWORD = getEnv('SUPER_ADMIN_PASSWORD', '');
+const SUPER_ADMIN_COOKIE = 'zavlo_super';
+const superSessions = new Map();
+const RESERVED_SUBDOMAINS = new Set(['www', 'app', 'api', 'admin', 'superadmin', 'demo', 'kesari-qr-pos', 'mail', 'static']);
 
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -83,21 +89,95 @@ function json(res, status, data, headers = {}) {
   res.end(JSON.stringify(data));
 }
 
-function sendHtml(res, fileName) {
+function sendHtml(res, fileName, tenantSlug = '') {
   const full = path.join(PUBLIC_DIR, fileName);
-  fs.readFile(full, (err, content) => {
+  fs.readFile(full, 'utf8', (err, content) => {
     if (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');
       return;
     }
+    const output = tenantSlug
+      ? content.replace('</head>', `  <script>window.__ZAVLO_TENANT__ = ${JSON.stringify(tenantSlug)};</script>\n</head>`)
+      : content;
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'SAMEORIGIN',
     });
-    res.end(content);
+    res.end(output);
   });
+}
+
+function getHostWithoutPort(req) {
+  const raw = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  return raw.replace(/:\d+$/, '');
+}
+
+function extractSubdomainSlug(req) {
+  const host = getHostWithoutPort(req);
+  if (!host) return '';
+  let candidate = '';
+  if (host.endsWith('.localhost')) {
+    candidate = host.slice(0, -'.localhost'.length);
+  } else if (PLATFORM_DOMAIN && host.endsWith(`.${PLATFORM_DOMAIN}`)) {
+    candidate = host.slice(0, -(PLATFORM_DOMAIN.length + 1));
+  } else {
+    // Generic fallback when accessing via <slug>.<domain>.<tld> if not on Render/IP
+    const parts = host.split('.');
+    if (parts.length >= 3 && !/^\d+\.\d+\.\d+\.\d+$/.test(host) && !host.endsWith('.onrender.com')) {
+      candidate = parts[0];
+    }
+  }
+  if (!candidate || candidate.includes('.') || RESERVED_SUBDOMAINS.has(candidate)) return '';
+  const row = db.prepare('SELECT slug FROM restaurants WHERE slug = ?').get(candidate);
+  return row ? row.slug : '';
+}
+
+function getTenantBaseUrl(req, slug) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'http';
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
+  const hostNoPort = rawHost.replace(/:\d+$/, '');
+  const portSuffix = rawHost.includes(':') ? `:${rawHost.split(':')[1]}` : '';
+  if (PLATFORM_DOMAIN) {
+    return `${proto === 'https' || proto === 'http' ? proto : 'https'}://${slug}.${PLATFORM_DOMAIN}`;
+  }
+  if (hostNoPort === 'localhost' || hostNoPort.endsWith('.localhost')) {
+    return `http://${slug}.localhost${portSuffix}`;
+  }
+  return `${proto}://${rawHost}/r/${slug}`;
+}
+
+function getSuperAdminSession(req) {
+  const cookieHeader = req.headers.cookie || '';
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    if (k !== SUPER_ADMIN_COOKIE) continue;
+    const token = decodeURIComponent(part.slice(idx + 1).trim());
+    const exp = superSessions.get(token);
+    if (exp && exp > Date.now()) return token;
+    superSessions.delete(token);
+  }
+  return null;
+}
+
+function generateStrongPassword(length = 12) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i++) out += chars[bytes[i] % chars.length];
+  return out;
+}
+
+function slugifyRestaurant(str) {
+  return String(str || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
 }
 
 function readBody(req, maxBytes = 6 * 1024 * 1024) {
@@ -445,8 +525,23 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // ---------- HTML Page Routes (3 Standalone Restaurant URLs + Legacy Aliases) ----------
+    // ---------- Subdomain Tenant Detection (<slug>.zavlo.com / <slug>.localhost) ----------
+    const tenantSlug = extractSubdomainSlug(req);
+
+    // ---------- HTML Page Routes (Subdomain Multi-Tenant + Standalone Demo URLs) ----------
     if (method === 'GET') {
+      if (tenantSlug) {
+        if (pathname === '/' || pathname === '/index.html' || pathname === '/menu' || pathname === '/guest' || /^\/table\/\d+\/?$/.test(pathname)) {
+          return sendHtml(res, 'guest.html', tenantSlug);
+        }
+        if (pathname === '/kitchen') return sendHtml(res, 'kitchen.html', tenantSlug);
+        if (pathname === '/display') return sendHtml(res, 'display.html', tenantSlug);
+        if (pathname === '/admin' || pathname === '/dashboard') return sendHtml(res, 'admin.html', tenantSlug);
+        if (pathname === '/automation') return sendHtml(res, 'automation.html', tenantSlug);
+        if (pathname === '/qr-print' || pathname === '/qr') return sendHtml(res, 'qr-print.html', tenantSlug);
+        if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname)) return sendHtml(res, 'print.html', tenantSlug);
+      }
+      if (pathname === '/superadmin' || pathname === '/superadmin/') return sendHtml(res, 'superadmin.html');
       if (pathname === '/' || pathname === '/index.html') return sendHtml(res, 'index.html');
       if (pathname === '/demo') {
         res.writeHead(302, { Location: '/restaurant1' });
@@ -477,6 +572,214 @@ const server = http.createServer(async (req, res) => {
         return sendHtml(res, 'guest.html');
       }
       if (pathname === '/guest' || /^\/r\/[^/]+\/?$/.test(pathname)) return sendHtml(res, 'guest.html');
+    }
+
+    // ---------- Caddy On-Demand TLS Ask Endpoint (allows SSL only for registered subdomains) ----------
+    if (method === 'GET' && pathname === '/api/caddy-ask') {
+      const domain = String(url.searchParams.get('domain') || '').toLowerCase().trim();
+      if (!domain) return json(res, 400, { error: 'domain required' });
+      if (PLATFORM_DOMAIN && (domain === PLATFORM_DOMAIN || domain === `www.${PLATFORM_DOMAIN}`)) {
+        res.writeHead(200);
+        res.end('ok');
+        return;
+      }
+      if (PLATFORM_DOMAIN && domain.endsWith(`.${PLATFORM_DOMAIN}`)) {
+        const sub = domain.slice(0, -(PLATFORM_DOMAIN.length + 1));
+        if (!sub.includes('.') && !RESERVED_SUBDOMAINS.has(sub)) {
+          const exists = db.prepare('SELECT id FROM restaurants WHERE slug = ?').get(sub);
+          if (exists) {
+            res.writeHead(200);
+            res.end('ok');
+            return;
+          }
+        }
+      }
+      res.writeHead(404);
+      res.end('not allowed');
+      return;
+    }
+
+    // ---------- Zavlo Super-Admin API (Manage & Register All Restaurants) ----------
+    if (pathname.startsWith('/api/superadmin/')) {
+      const ip = req.socket.remoteAddress || 'unknown';
+
+      if (method === 'POST' && pathname === '/api/superadmin/login') {
+        if (!checkLoginRateLimit(ip)) return json(res, 429, { error: 'Too many login attempts. Try again in 15 minutes.' });
+        if (!SUPER_ADMIN_EMAIL || !SUPER_ADMIN_PASSWORD) {
+          return json(res, 503, { error: 'Set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD in your .env file to enable Super Admin login.' });
+        }
+        const body = await readBody(req);
+        const email = String(body.email || '').toLowerCase().trim();
+        const password = String(body.password || '');
+        const emailOk = email.length === SUPER_ADMIN_EMAIL.length && crypto.timingSafeEqual(Buffer.from(email), Buffer.from(SUPER_ADMIN_EMAIL));
+        const passOk = password.length === SUPER_ADMIN_PASSWORD.length && crypto.timingSafeEqual(Buffer.from(password), Buffer.from(SUPER_ADMIN_PASSWORD));
+        if (!emailOk || !passOk) {
+          return json(res, 401, { error: 'Invalid Super Admin credentials.' });
+        }
+        const token = crypto.randomBytes(32).toString('hex');
+        const maxAgeSec = 7 * 24 * 60 * 60;
+        superSessions.set(token, Date.now() + maxAgeSec * 1000);
+        const isHttps = String(req.headers['x-forwarded-proto'] || '').includes('https');
+        return json(
+          res,
+          200,
+          { ok: true, email: SUPER_ADMIN_EMAIL, platformDomain: PLATFORM_DOMAIN },
+          { 'Set-Cookie': `${SUPER_ADMIN_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${isHttps ? '; Secure' : ''}` }
+        );
+      }
+
+      if (method === 'POST' && pathname === '/api/superadmin/logout') {
+        const tok = getSuperAdminSession(req);
+        if (tok) superSessions.delete(tok);
+        return json(res, 200, { ok: true }, { 'Set-Cookie': `${SUPER_ADMIN_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` });
+      }
+
+      if (method === 'GET' && pathname === '/api/superadmin/me') {
+        const tok = getSuperAdminSession(req);
+        return json(res, 200, {
+          authenticated: Boolean(tok),
+          configured: Boolean(SUPER_ADMIN_EMAIL && SUPER_ADMIN_PASSWORD),
+          email: tok ? SUPER_ADMIN_EMAIL : null,
+          platformDomain: PLATFORM_DOMAIN,
+        });
+      }
+
+      // All endpoints below require Super Admin session
+      if (!getSuperAdminSession(req)) {
+        return json(res, 401, { error: 'Super Admin login required.' });
+      }
+
+      if (method === 'GET' && pathname === '/api/superadmin/restaurants') {
+        const rows = db
+          .prepare(
+            `SELECT r.id, r.slug, r.name, r.tagline, r.brand_color, r.phone, r.upi_id, r.gstin, r.created_at,
+                    (SELECT COUNT(*) FROM tables t WHERE t.restaurant_id = r.id) AS tables_count,
+                    (SELECT COUNT(*) FROM orders o WHERE o.restaurant_id = r.id AND o.status != 'cancelled') AS orders_count,
+                    (SELECT COALESCE(SUM(o.total), 0) FROM orders o WHERE o.restaurant_id = r.id AND o.status != 'cancelled') AS total_sales,
+                    (SELECT email FROM users u WHERE u.restaurant_id = r.id AND u.role = 'owner' ORDER BY id ASC LIMIT 1) AS owner_email
+             FROM restaurants r
+             ORDER BY r.id DESC`
+          )
+          .all()
+          .map((r) => {
+            const url = getTenantBaseUrl(req, r.slug);
+            return {
+              ...r,
+              total_sales: Math.round(Number(r.total_sales || 0)),
+              url,
+              kitchen_url: `${url}/kitchen`,
+              admin_url: `${url}/admin`,
+              qr_url: `${url}/qr-print`,
+            };
+          });
+        return json(res, 200, { restaurants: rows, platformDomain: PLATFORM_DOMAIN });
+      }
+
+      if (method === 'POST' && pathname === '/api/superadmin/restaurants') {
+        const b = await readBody(req);
+        const name = String(b.name || '').trim();
+        if (!name) return json(res, 400, { error: 'Restaurant name is required.' });
+        const slug = slugifyRestaurant(b.slug || name);
+        if (!slug || RESERVED_SUBDOMAINS.has(slug)) {
+          return json(res, 400, { error: `Subdomain "${slug || b.slug}" is invalid or reserved.` });
+        }
+        if (db.prepare('SELECT id FROM restaurants WHERE slug = ?').get(slug)) {
+          return json(res, 409, { error: `A restaurant with subdomain "${slug}" already exists.` });
+        }
+        const tablesCount = Math.max(1, Math.min(200, Math.floor(Number(b.tables || 10))));
+        const ownerEmail = String(b.owner_email || `owner@${slug}.${PLATFORM_DOMAIN || 'local'}`).toLowerCase().trim();
+        const staffEmail = String(b.staff_email || `kitchen@${slug}.${PLATFORM_DOMAIN || 'local'}`).toLowerCase().trim();
+        if (db.prepare('SELECT id FROM users WHERE email = ?').get(ownerEmail)) {
+          return json(res, 409, { error: `Owner email "${ownerEmail}" is already registered.` });
+        }
+        if (db.prepare('SELECT id FROM users WHERE email = ?').get(staffEmail)) {
+          return json(res, 409, { error: `Staff email "${staffEmail}" is already registered.` });
+        }
+
+        const ownerPassword = String(b.owner_password || '').trim() || generateStrongPassword(12);
+        const staffPassword = String(b.staff_password || '').trim() || generateStrongPassword(10);
+        const brandColor = /^#[0-9a-fA-F]{6}$/.test(b.brand_color || '') ? b.brand_color : '#F26B1D';
+        const phone = String(b.phone || '').trim();
+        const upiId = String(b.upi_id || '').trim();
+        const gstin = String(b.gstin || '').trim();
+        const now = Date.now();
+
+        const info = db
+          .prepare(
+            `INSERT INTO restaurants
+             (slug, name, tagline, brand_color, currency, address, phone, gstin, cgst_pct, sgst_pct, gst_enabled, upi_id, upi_name, wa_owner_phone, created_at)
+             VALUES (?, ?, ?, ?, '₹', ?, ?, ?, 2.5, 2.5, ?, ?, ?, ?, ?)`
+          )
+          .run(
+            slug,
+            name,
+            String(b.tagline || 'Powered by Zavlo Technologies'),
+            brandColor,
+            String(b.address || ''),
+            phone,
+            gstin,
+            gstin ? 1 : 0,
+            upiId,
+            name,
+            phone,
+            now
+          );
+        const rid = Number(info.lastInsertRowid);
+
+        const insTable = db.prepare('INSERT INTO tables (restaurant_id, number, label, zone, seats, status) VALUES (?, ?, ?, ?, 4, ?)');
+        for (let t = 1; t <= tablesCount; t++) {
+          insTable.run(rid, t, `Table ${t}`, 'Main Hall', 'free');
+        }
+
+        const insUser = db.prepare(
+          'INSERT INTO users (restaurant_id, email, name, role, password_hash, is_default_password, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+        );
+        insUser.run(rid, ownerEmail, `${name} Owner`, 'owner', hashPassword(ownerPassword), now);
+        insUser.run(rid, staffEmail, `${name} Kitchen`, 'staff', hashPassword(staffPassword), now);
+
+        if (b.seed_starter_menu !== false) {
+          seedRestaurantContent(db, rid, name);
+        }
+
+        const tenantUrl = getTenantBaseUrl(req, slug);
+        const welcomeText = [
+          `Welcome to Zavlo Technologies! 🎉`,
+          `${name} is now LIVE:`,
+          `Guest Menu: ${tenantUrl}`,
+          `Kitchen Screen: ${tenantUrl}/kitchen`,
+          `Owner Dashboard: ${tenantUrl}/admin`,
+          `Print Table QRs: ${tenantUrl}/qr-print`,
+          `Owner Login: ${ownerEmail} / ${ownerPassword}`,
+          `Staff Login: ${staffEmail} / ${staffPassword}`,
+        ].join('\n');
+        const waDigits = phone.replace(/\D/g, '');
+        const waTarget = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+        const waWelcomeUrl = waTarget
+          ? `https://wa.me/${waTarget}?text=${encodeURIComponent(welcomeText)}`
+          : `https://wa.me/?text=${encodeURIComponent(welcomeText)}`;
+
+        return json(res, 201, {
+          restaurant: {
+            id: rid,
+            slug,
+            name,
+            tables_count: tablesCount,
+            url: tenantUrl,
+            kitchen_url: `${tenantUrl}/kitchen`,
+            admin_url: `${tenantUrl}/admin`,
+            qr_url: `${tenantUrl}/qr-print`,
+          },
+          credentials: {
+            ownerEmail,
+            ownerPassword,
+            staffEmail,
+            staffPassword,
+          },
+          waWelcomeUrl,
+        });
+      }
+
+      return json(res, 404, { error: 'Super Admin endpoint not found.' });
     }
 
     // ---------- Public API: Health Check (Docker / UptimeRobot) ----------
