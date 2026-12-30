@@ -1,32 +1,32 @@
 :root {
-  --brand: #F15A24;
-  --brand-dark: #C9450E;
-  --brand-soft: #FFF0E3;
-  --brand-border: #F8C9A8;
+  --brand: #10B981;
+  --brand-dark: #059669;
+  --brand-soft: #ECFDF5;
+  --brand-border: #A7F3D0;
 
-  --bg: #1A0E0A;
-  --surface: #25140E;
-  --surface-warm: #2E1911;
-  --surface-muted: #3A2016;
-  --border: rgba(255, 231, 179, 0.14);
-  --border-strong: rgba(255, 231, 179, 0.28);
+  --bg: #091310;
+  --surface: #0D1E19;
+  --surface-warm: #122922;
+  --surface-muted: #17332A;
+  --border: rgba(244, 242, 236, 0.14);
+  --border-strong: rgba(244, 242, 236, 0.28);
 
-  --ink: #FFE7B3;
-  --ink-muted: #D9BB8A;
-  --ink-soft: #B5956A;
+  --ink: #F4F2EC;
+  --ink-muted: #A8B8B0;
+  --ink-soft: #7E948A;
 
-  --navy: #140906;
-  --navy-card: #1E0F09;
-  --navy-border: rgba(255, 231, 179, 0.14);
+  --navy: #07100D;
+  --navy-card: #0D1E19;
+  --navy-border: rgba(244, 242, 236, 0.14);
 
   --green: #10B981;
   --green-soft: rgba(16, 185, 129, 0.18);
-  --amber: #F9D877;
-  --amber-soft: rgba(249, 216, 119, 0.18);
+  --amber: #F59E0B;
+  --amber-soft: rgba(245, 158, 11, 0.18);
   --red: #EF4444;
   --red-soft: rgba(239, 68, 68, 0.18);
   --wa-header: #075E54;
-  --wa-bg: #1A1410;
+  --wa-bg: #0B1915;
 
   --radius-sm: 10px;
   --radius-md: 16px;
