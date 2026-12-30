@@ -851,7 +851,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'GET' && pathname === '/api/restaurants') {
-      const rows = db.prepare('SELECT id, slug, name, tagline, brand_color, cuisine_type, currency FROM restaurants ORDER BY id ASC').all();
+      // Only expose public showcase demo restaurants here; real restaurants live in /superadmin only
+      const rows = db
+        .prepare("SELECT id, slug, name, tagline, brand_color, cuisine_type, currency FROM restaurants WHERE slug IN ('kesari-cafe', 'ember-and-bun', 'nizams-biryani') ORDER BY id ASC")
+        .all();
       return json(res, 200, { restaurants: rows });
     }
 

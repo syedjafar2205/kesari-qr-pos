@@ -466,11 +466,12 @@ body.showcase-body {
 .guest-desktop-cart {
   position: sticky;
   top: 76px;
-  background: #FFFFFF;
-  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
   border-radius: 26px;
   padding: 20px;
-  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-md);
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
 }

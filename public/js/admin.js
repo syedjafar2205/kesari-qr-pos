@@ -1415,27 +1415,34 @@ async function renderSettings() {
 
 // ---------- Wire Static Event Listeners ----------
 const LOGIN_HINTS = {
-  'stack-burg': { title: 'Stack Burg Admin', dot: 'S', owner: 'owner@stackburg.demo', ownerPw: 'stackburg123', staff: 'kitchen@stackburg.demo' },
   'kesari-cafe': { title: 'Kesari Cafe Admin', dot: 'K', owner: 'owner@kesaricafe.demo', ownerPw: 'kesari123', staff: 'kitchen@kesaricafe.demo' },
   'ember-and-bun': { title: 'Ember & Bun Admin', dot: 'E', owner: 'owner@emberandbun.demo', ownerPw: 'ember123', staff: 'kitchen@emberandbun.demo' },
   'nizams-biryani': { title: "Nizam's Biryani Admin", dot: 'N', owner: 'owner@nizamsbiryani.demo', ownerPw: 'nizam123', staff: 'kitchen@nizamsbiryani.demo' },
 };
-const activeHint = LOGIN_HINTS[slug] || LOGIN_HINTS['kesari-cafe'];
-document.getElementById('login-title').textContent = activeHint.title;
-document.getElementById('login-dot').textContent = activeHint.dot;
-document.getElementById('login-email').value = activeHint.owner;
-document.getElementById('hint-owner-email').textContent = activeHint.owner;
-document.getElementById('hint-owner-pass').textContent = activeHint.ownerPw;
-document.getElementById('hint-staff-email').textContent = activeHint.staff;
-
-document.getElementById('fill-owner').onclick = () => {
+const activeHint = LOGIN_HINTS[slug];
+if (activeHint) {
+  document.getElementById('login-title').textContent = activeHint.title;
+  document.getElementById('login-dot').textContent = activeHint.dot;
   document.getElementById('login-email').value = activeHint.owner;
-  document.getElementById('login-pass').value = activeHint.ownerPw;
-};
-document.getElementById('fill-staff').onclick = () => {
-  document.getElementById('login-email').value = activeHint.staff;
-  document.getElementById('login-pass').value = 'staff123';
-};
+  document.getElementById('hint-owner-email').textContent = activeHint.owner;
+  document.getElementById('hint-owner-pass').textContent = activeHint.ownerPw;
+  document.getElementById('hint-staff-email').textContent = activeHint.staff;
+  document.getElementById('fill-owner').onclick = () => {
+    document.getElementById('login-email').value = activeHint.owner;
+    document.getElementById('login-pass').value = activeHint.ownerPw;
+  };
+  document.getElementById('fill-staff').onclick = () => {
+    document.getElementById('login-email').value = activeHint.staff;
+    document.getElementById('login-pass').value = 'staff123';
+  };
+} else {
+  // Real restaurant: never show demo credentials, hints, or demo hub links
+  document.getElementById('login-title').textContent = slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) + ' Login';
+  document.getElementById('login-dot').textContent = slug.slice(0, 1).toUpperCase();
+  document.getElementById('login-email').value = '';
+  document.getElementById('demo-creds-box')?.remove();
+  document.getElementById('back-to-demo-hub')?.remove();
+}
 
 document.getElementById('login-form').onsubmit = async (e) => {
   e.preventDefault();
