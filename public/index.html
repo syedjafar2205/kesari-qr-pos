@@ -3,213 +3,478 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0B0D12" />
-  <title>Zavlo Technologies — Restaurant QR, Kitchen &amp; Automation Platform</title>
+  <meta name="theme-color" content="#140906" />
+  <title>Zavlo Technologies — Restaurant Automation, Stacked Differently</title>
+  <meta name="description" content="Zavlo Technologies: QR ordering, real-time Kitchen Display, 0% UPI billing, WhatsApp automation, and multi-tenant restaurant management." />
   <link rel="icon" type="image/svg+xml" href="/images/zavlo-logo.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=14" />
-  <link rel="stylesheet" href="/css/flagship.css?v=14" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/zavlo-stack.css?v=1" />
 </head>
-<body class="showcase-body">
-  <div class="sc-ambient"></div>
+<body>
+  <div id="scroll-progress" aria-hidden="true"></div>
 
-  <main class="sc-wrap">
-    <header class="sc-topbar">
-      <div class="sc-logo">
-        <img src="/images/zavlo-logo.svg" alt="Zavlo Technologies" width="34" height="34" style="border-radius:9px;display:block;box-shadow:0 6px 18px rgba(242,107,29,.35)" />
-        <span>Zavlo<em style="font-style:normal;opacity:.55"> Technologies</em></span>
+  <!-- Giant parallax background word -->
+  <div id="giant" aria-hidden="true"><span>ZAVLO</span></div>
+
+  <!-- Fixed 3D scroll-choreographed restaurant automation stack -->
+  <div id="stack-stage" aria-hidden="true">
+    <div id="stack-rig">
+      <div class="stack-ring" id="stack-ring"></div>
+      <div class="stack-slab sl-0" data-layer="0">
+        <span class="sl-num">Layer 01</span>
+        <span class="sl-title">QR Stand</span>
+        <span class="sl-sub">Scan at Table</span>
       </div>
-      <span class="sc-live-chip"><span class="live-dot"></span> 3 Live Restaurant Apps · Real-Time SSE</span>
-    </header>
-
-    <section class="sc-hero">
-      <div>
-        <span class="sc-live-chip" style="background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.18);color:#FDE68A">
-          ✨ Desktop · iPad / Tablet · Native Mobile App
-        </span>
-        <h1>Turn every table into an <em>automated</em> smart restaurant.</h1>
-        <p>Three complete standalone restaurant apps ready to demo on any phone, iPad, or laptop — animated Telugu &amp; English QR menus, live 6-station kitchen acceptance, TV token boards, 1-tap Demo UPI payment verification, WhatsApp automation &amp; owner P&amp;L.</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <a class="btn btn-primary hero-shine" style="min-height:48px;padding:0 24px;font-size:15px" href="#brands">Explore 3 Live Restaurants ↓</a>
-          <a class="btn btn-outline" style="min-height:48px;background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.22)" href="/restaurant2/automation">⚡ Watch Live Automation</a>
-        </div>
-        <div class="sc-stats-row">
-          <div class="sc-stat"><strong>0%</strong><span>UPI Commission</span></div>
-          <div class="sc-stat"><strong>6</strong><span>Kitchen Stations</span></div>
-          <div class="sc-stat"><strong>120s</strong><span>Guest Edit Window</span></div>
-          <div class="sc-stat"><strong>EN / తెలుగు</strong><span>Instant Switch</span></div>
-        </div>
+      <div class="stack-slab sl-1" data-layer="1">
+        <span class="sl-num">Layer 02</span>
+        <span class="sl-title">Live Menu</span>
+        <span class="sl-sub">EN / తెలుగు</span>
       </div>
+      <div class="stack-slab sl-2" data-layer="2">
+        <span class="sl-num">Layer 03</span>
+        <span class="sl-title">Kitchen KDS</span>
+        <span class="sl-sub">Real-Time SSE</span>
+      </div>
+      <div class="stack-slab sl-3" data-layer="3">
+        <span class="sl-num">Layer 04</span>
+        <span class="sl-title">Direct UPI</span>
+        <span class="sl-sub">0% Fee Billing</span>
+      </div>
+      <div class="stack-slab sl-4" data-layer="4">
+        <span class="sl-num">Layer 05</span>
+        <span class="sl-title">WhatsApp</span>
+        <span class="sl-sub">Bills &amp; Reviews</span>
+      </div>
+      <div class="stack-slab sl-5" data-layer="5">
+        <span class="sl-num">Layer 06</span>
+        <span class="sl-title">Zavlo OS</span>
+        <span class="sl-sub">Owner Control</span>
+      </div>
+    </div>
+  </div>
 
-      <!-- Floating Live Tablet + Phone Preview -->
-      <div class="sc-stage" aria-hidden="true">
-        <div class="sc-mock-tablet">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-            <div>
-              <strong style="font-family:var(--fg-display);font-size:16px;color:#fff">Live Kitchen &amp; Counter</strong>
-              <div style="font-size:11px;color:#94A3B8">Real-time synced · SSE</div>
-            </div>
-            <span class="sc-live-chip" style="padding:4px 10px;font-size:10.5px"><span class="live-dot"></span> LIVE</span>
-          </div>
-          <div class="sc-live-row">
-            <span><strong style="color:#FDBA74">#EB-204</strong> · 2× Pepperoni, Shake · T4</span>
-            <span class="pill pill-new" style="font-size:10px;padding:2px 8px">New</span>
-          </div>
-          <div class="sc-live-row">
-            <span><strong style="color:#FCD34D">#NZ-201</strong> · Chicken Dum Biryani · T3</span>
-            <span class="pill pill-cooking" style="font-size:10px;padding:2px 8px">Cooking</span>
-          </div>
-          <div class="sc-live-row">
-            <span><strong style="color:#6EE7B7">#KC-203</strong> · Masala Chai ×2 · T7</span>
-            <span class="pill pill-ready" style="font-size:10px;padding:2px 8px">Ready ✓</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px">
-            <div style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px">
-              <small style="color:#94A3B8;font-size:10px;display:block">Today Sales</small>
-              <strong class="tnum" style="font-size:17px;color:#fff">₹18,420</strong>
-            </div>
-            <div style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px">
-              <small style="color:#94A3B8;font-size:10px;display:block">Active Tables</small>
-              <strong class="tnum" style="font-size:17px;color:#6EE7B7">7 / 10</strong>
-            </div>
-            <div style="background:rgba(255,255,255,.06);border-radius:12px;padding:10px">
-              <small style="color:#94A3B8;font-size:10px;display:block">Avg Rating</small>
-              <strong class="tnum" style="font-size:17px;color:#FCD34D">4.9 ★</strong>
-            </div>
-          </div>
-        </div>
+  <!-- Dynamic floating callout labels when stack pulls apart -->
+  <div id="labels" aria-hidden="true"></div>
 
-        <div class="sc-mock-phone">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <strong style="font-size:11px">Table 7 · QR</strong>
-            <span style="font-size:9px;background:#ECFDF5;color:#065F46;padding:2px 6px;border-radius:99px;font-weight:800">తెలుగు</span>
+  <!-- Fixed glass top bar -->
+  <header class="zv-header">
+    <a class="zv-brand" href="#hero">
+      <img src="/images/zavlo-logo.svg" alt="Zavlo Technologies" />
+      <span>Zavlo <small>Technologies</small></span>
+    </a>
+    <nav class="zv-nav-links" aria-label="Main navigation">
+      <a href="#stack">The Stack</a>
+      <a href="#modules">Platform</a>
+      <a href="#live">Live Demos</a>
+      <a href="#launch">Go Live</a>
+    </nav>
+    <a class="pill pill-primary" href="/superadmin">Super Admin</a>
+  </header>
+
+  <main>
+    <!-- SECTION 1: HERO -->
+    <section class="zv-sec" id="hero" data-kf="0">
+      <div class="zv-inner">
+        <div class="zv-col">
+          <h1 class="zv-h1">Restaurants, automated.</h1>
+          <p class="zv-lead">QR ordering, live kitchen screens, direct 0% UPI billing, and WhatsApp bills stacked into one simple system.</p>
+          <div class="zv-actions">
+            <a class="pill pill-primary" href="#live">Explore Live Apps</a>
+            <a class="pill pill-ghost" href="/superadmin">Register Restaurant</a>
           </div>
-          <img src="/images/margherita-pizza.svg" alt="" style="width:100%;height:78px;object-fit:cover;border-radius:12px;margin-bottom:7px" />
-          <div style="font-size:11px;font-weight:800">Margherita Pizza</div>
-          <div style="font-size:10px;color:#64748B;margin-bottom:7px">₹279 · Cheese Burst</div>
-          <div style="background:#0B0D12;color:#fff;font-size:10.5px;font-weight:800;text-align:center;padding:7px;border-radius:99px">🚀 Launch Order</div>
+          <div class="zv-stats">
+            <div><b>0%</b><span>UPI fee</span></div>
+            <div><b>6</b><span>Kitchen stations</span></div>
+            <div><b>1-Click</b><span>Tenant setup</span></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <div id="brands" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+    <!-- SECTION 2: THE EXPLODED 3D STACK -->
+    <section class="zv-sec" id="stack" data-kf="1" style="min-height:135vh">
+      <div class="zv-inner">
+        <div class="zv-col right reveal">
+          <h2 class="zv-h2">Six layers, one smooth flow.</h2>
+          <p class="zv-lead">Scroll to pull the stack apart. Every layer syncs in real time from the guest phone straight to the kitchen, billing counter, and owner dashboard.</p>
+          <div class="zv-actions">
+            <a class="pill pill-ghost" href="/playbook">Open Playbook</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MARQUEE BAND -->
+    <div class="marquee" aria-hidden="true">
       <div>
-        <h2 style="font-family:var(--fg-display);font-size:clamp(26px,3.6vw,38px);margin:0;letter-spacing:-0.03em">Choose a live restaurant link</h2>
-        <p style="margin:6px 0 0;color:rgba(245,247,250,.65);font-size:14.5px">Each link is a full standalone app with its own menu, kitchen, TV board, dashboard, live QR wall &amp; automation.</p>
+        <span>QR Ordering</span><i>✦</i>
+        <span>Live Kitchen KDS</span><i>✦</i>
+        <span>Direct UPI</span><i>✦</i>
+        <span>WhatsApp Bills</span><i>✦</i>
+        <span>Multi-Tenant</span><i>✦</i>
+        <span>Zavlo Technologies</span><i>✦</i>
+        <span>QR Ordering</span><i>✦</i>
+        <span>Live Kitchen KDS</span><i>✦</i>
+        <span>Direct UPI</span><i>✦</i>
+        <span>WhatsApp Bills</span><i>✦</i>
+        <span>Multi-Tenant</span><i>✦</i>
+        <span>Zavlo Technologies</span><i>✦</i>
       </div>
     </div>
 
-    <section class="sc-cards" id="dir-grid">
-      <div class="sc-card" style="--c-brand:#F26B1D;padding:30px;color:#94A3B8">Loading live restaurants…</div>
-    </section>
-
-    <section class="sc-pipeline">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-        <div>
-          <h2 style="font-family:var(--fg-display);font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-0.025em">End-to-End Real-Time Automation</h2>
-          <p style="margin:4px 0 0;font-size:13.5px;color:rgba(245,247,250,.65)">Watch every order travel automatically from table scan to WhatsApp ready alert &amp; review.</p>
+    <!-- SECTION 3: PLATFORM MODULES -->
+    <section class="zv-sec" id="modules" data-kf="2">
+      <div class="zv-inner">
+        <div class="reveal" style="max-width:620px">
+          <h2 class="zv-h2">Everything a busy restaurant needs.</h2>
+          <p class="zv-lead">Built zero-dependency on Node.js and SQLite so one lightweight server can run your town's restaurants cleanly.</p>
         </div>
-        <span class="sc-live-chip"><span class="live-dot"></span> Zero-Lag Flow</span>
-      </div>
-      <div class="pipe-grid" id="home-pipe">
-        <div class="pipe-node lit"><div class="pipe-ico">📷</div><h4>1. Real-Time QR</h4><p>Scan on any 4G/5G phone. Table card flashes "Just Scanned!" live.</p><span class="pipe-stat">Instant Open</span></div>
-        <div class="pipe-node"><div class="pipe-ico">🍽</div><h4>2. Animated Menu</h4><p>Telugu/English toggle, sizes, crusts, combos &amp; smart upsells.</p><span class="pipe-stat">Native Feel</span></div>
-        <div class="pipe-node"><div class="pipe-ico">🚀</div><h4>3. Kitchen &amp; TV</h4><p>Paper rocket launches ticket to 6 KDS stations + TV token board.</p><span class="pipe-stat">Chime Alert</span></div>
-        <div class="pipe-node"><div class="pipe-ico">💳</div><h4>4. Demo UPI Pay</h4><p>Customer pays in 1 tap. Owner confirms live on Dashboard.</p><span class="pipe-stat">0% Fee</span></div>
-        <div class="pipe-node"><div class="pipe-ico">💬</div><h4>5. WA &amp; Review</h4><p>Ready alert + verified GST receipt + unbiased star review.</p><span class="pipe-stat">Consent-Only</span></div>
+        <ul class="menu-grid reveal">
+          <li>
+            <a class="mi" href="/restaurant1">
+              <span class="num">01</span>
+              <b>Table QR Menu</b>
+              <p>Fast mobile menu with English and Telugu toggle, veg filter, search, and running bills.</p>
+              <span class="go">Try live</span>
+            </a>
+          </li>
+          <li>
+            <a class="mi" href="/restaurant1/kitchen">
+              <span class="num">02</span>
+              <b>Kitchen Display</b>
+              <p>Real-time tickets by station, live prep timers, audio chimes, and one-tap Recall.</p>
+              <span class="go">Open KDS</span>
+            </a>
+          </li>
+          <li>
+            <a class="mi" href="/restaurant1/dashboard">
+              <span class="num">03</span>
+              <b>Owner Dashboard</b>
+              <p>Daily sales, top dishes, low-stock alerts, GST bills, CSV exports, and white-label controls.</p>
+              <span class="go">Open dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a class="mi" href="/restaurant1/display">
+              <span class="num">04</span>
+              <b>TV Token Board</b>
+              <p>Live preparing and ready order board for cafes, QSR counters, and busy pickups.</p>
+              <span class="go">Open board</span>
+            </a>
+          </li>
+          <li>
+            <a class="mi" href="/restaurant1/automation">
+              <span class="num">05</span>
+              <b>WhatsApp Flows</b>
+              <p>Zero-cost click-to-chat bills, guest-initiated Meta Cloud replies, and approved templates.</p>
+              <span class="go">View flows</span>
+            </a>
+          </li>
+          <li>
+            <a class="mi" href="/superadmin">
+              <span class="num">06</span>
+              <b>Super Admin</b>
+              <p>Register new restaurants in seconds with instant logins, tables, and unique URLs.</p>
+              <span class="go">Manage outlets</span>
+            </a>
+          </li>
+        </ul>
       </div>
     </section>
 
-    <footer style="margin-top:34px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px;color:rgba(245,247,250,.55)">
-      <span>Standalone links: <code>/restaurant1</code> · <code>/restaurant2</code> · <code>/restaurant3</code></span>
-      <span>Demo Staff Login: <code>kitchen@kesaricafe.demo</code> / <code>staff123</code></span>
-    </footer>
+    <!-- SECTION 4: LIVE DEMO RESTAURANTS -->
+    <section class="zv-sec" id="live" data-kf="3">
+      <div class="zv-inner">
+        <div class="reveal" style="max-width:620px">
+          <h2 class="zv-h2">Open a live restaurant demo.</h2>
+          <p class="zv-lead">Each card opens a complete standalone app with its own menu, kitchen, TV board, dashboard, QR wall, and automation.</p>
+        </div>
+        <div class="demo-grid reveal" id="dir-grid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: BIG NUMBER LAUNCH CARD -->
+    <section class="zv-sec" id="launch" data-kf="4">
+      <div class="zv-inner">
+        <div class="launch-card reveal">
+          <div class="datebig">
+            <div class="d">20</div>
+            <div class="m">
+              <b>Restaurants in your town</b>
+              <span>One codebase. One platform. Zero lock-in.</span>
+            </div>
+          </div>
+          <div class="tile-row">
+            <div class="tile">
+              <small>Platform brand</small>
+              <b>Zavlo Technologies</b>
+            </div>
+            <div class="tile">
+              <small>Onboarding</small>
+              <b>Under 2 minutes</b>
+            </div>
+            <div class="tile">
+              <small>WhatsApp mode</small>
+              <b>Official + ₹0 wa.me</b>
+            </div>
+            <div class="tile">
+              <small>Payments</small>
+              <b>Direct UPI (0% fee)</b>
+            </div>
+          </div>
+          <div class="zv-actions">
+            <a class="pill pill-primary" href="/superadmin">Open Super Admin</a>
+            <a class="pill pill-ghost" href="/playbook">Agency Playbook</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="zv-footer">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img src="/images/zavlo-logo.svg" alt="" width="24" height="24" style="border-radius:6px" />
+      <span>Zavlo Technologies</span>
+    </div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap">
+      <a href="#stack">The Stack</a>
+      <a href="#modules">Platform</a>
+      <a href="#live">Live Demos</a>
+      <a href="/superadmin">Super Admin</a>
+      <a href="/playbook">Playbook</a>
+    </div>
+  </footer>
 
   <script type="module">
     import { apiFetch, esc, toast } from '/js/api.js';
 
+    // ---------- 1. Populate Live Restaurant Demos ----------
     const CARDS = [
       {
         key: 'restaurant1',
         slug: 'kesari-cafe',
-        label: 'Restaurant 1 · Cafe',
+        label: 'Chai & North Indian',
+        fallbackColor: '#F15A24',
         images: ['/images/masala-chai.jpg', '/images/paneer-tikka-roll.jpg', '/images/veg-thali.jpg'],
-        fallbackColor: '#F26B1D',
       },
       {
         key: 'restaurant2',
         slug: 'ember-and-bun',
-        label: 'Restaurant 2 · Pizza & Burger',
-        images: ['/images/smash-burger.svg', '/images/pepperoni-pizza.svg', '/images/oreo-shake.svg'],
+        label: 'Pizza & Burgers',
         fallbackColor: '#E11D48',
+        images: ['/images/margherita-pizza.svg', '/images/smash-burger.svg', '/images/loaded-fries.svg'],
       },
       {
         key: 'restaurant3',
         slug: 'nizams-biryani',
-        label: 'Restaurant 3 · Biryani & Tandoor',
-        images: ['/images/tandoori-chicken.svg', '/images/chicken-dum-biryani.svg', '/images/family-biryani-bucket.svg'],
-        fallbackColor: '#B45309',
+        label: 'Biryani & Kebabs',
+        fallbackColor: '#059669',
+        images: ['/images/chicken-dum-biryani.svg', '/images/chicken-tikka-kebab.svg', '/images/double-ka-meetha.svg'],
       },
     ];
 
-    // Animate glowing pulse traveling across the 5 automation nodes
-    let pIdx = 0;
-    setInterval(() => {
-      pIdx = (pIdx + 1) % 5;
-      document.querySelectorAll('#home-pipe .pipe-node').forEach((n, i) => n.classList.toggle('lit', i === pIdx));
-    }, 2200);
-
-    async function init() {
-      const origin = window.location.origin;
+    async function loadDemos() {
       let rests = [];
       try {
-        const res = await apiFetch('/api/restaurants');
-        rests = res.restaurants || [];
+        const data = await apiFetch('/api/restaurants');
+        rests = data.restaurants || [];
       } catch {}
-
-      document.getElementById('dir-grid').innerHTML = CARDS.map((c, idx) => {
-        const r = rests.find((x) => x.slug === c.slug) || { name: c.label, brand_color: c.fallbackColor, tagline: c.label };
+      const origin = location.origin;
+      const grid = document.getElementById('dir-grid');
+      grid.innerHTML = CARDS.map((c) => {
+        const r = rests.find((x) => x.slug === c.slug) || { name: c.label, tagline: c.label };
         const fullUrl = `${origin}/${c.key}`;
         return `
-          <article class="sc-card stagger-in" style="--c-brand:${esc(r.brand_color || c.fallbackColor)};animation-delay:${idx * 75}ms">
-            <div class="sc-card-visual">
-              <span class="sc-card-badge">${esc(c.label)}</span>
+          <article class="demo-card">
+            <div class="demo-thumbs">
               ${c.images.map((src) => `<img src="${src}" alt="" loading="lazy" />`).join('')}
             </div>
-            <div class="sc-card-body">
+            <div class="demo-body">
               <h3>${esc(r.name)}</h3>
               <p>${esc(r.tagline || c.label)}</p>
-              <div class="sc-url-pill">${esc(fullUrl)}</div>
-              <div class="sc-btn-row">
-                <a class="btn btn-primary" style="background:${esc(r.brand_color || c.fallbackColor)};min-height:44px" href="/${c.key}">Open Live App →</a>
-                <button class="btn btn-outline" style="background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.2);min-height:44px" data-copy="${esc(fullUrl)}" type="button">Copy</button>
+              <div class="demo-url">${esc(fullUrl)}</div>
+              <div class="zv-actions" style="margin-top:8px">
+                <a class="pill pill-primary" style="min-height:40px;padding:0 16px;font-size:13px" href="/${c.key}">Open Live App</a>
+                <button class="pill pill-ghost" style="min-height:40px;padding:0 14px;font-size:13px" type="button" data-copy="${esc(fullUrl)}">Copy</button>
               </div>
-              <div class="sc-sublinks">
-                <a href="/${c.key}">🍽 Menu</a>
-                <a href="/${c.key}/kitchen">🍳 Kitchen</a>
-                <a href="/${c.key}/display">📺 TV</a>
-                <a href="/${c.key}/dashboard">📊 Dash</a>
-                <a href="/${c.key}/automation">⚡ Auto</a>
-                <a href="/${c.key}/qr">🖨 QR</a>
+              <div class="demo-sublinks">
+                <a href="/${c.key}">Menu</a>
+                <a href="/${c.key}/kitchen">Kitchen</a>
+                <a href="/${c.key}/display">TV</a>
+                <a href="/${c.key}/dashboard">Dashboard</a>
+                <a href="/${c.key}/automation">Automation</a>
+                <a href="/${c.key}/qr">QR Print</a>
               </div>
             </div>
-          </article>`;
+          </article>
+        `;
       }).join('');
 
       document.querySelectorAll('[data-copy]').forEach((b) => {
         b.onclick = async () => {
           try {
             await navigator.clipboard.writeText(b.dataset.copy);
-            toast('Restaurant link copied for WhatsApp!', 'ok');
+            toast('Link copied!', 'ok');
           } catch {
-            prompt('Copy this link:', b.dataset.copy);
+            prompt('Copy link:', b.dataset.copy);
           }
         };
       });
     }
-    init();
+    loadDemos();
+
+    // ---------- 2. Scroll Reveal ----------
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) e.target.classList.add('in');
+      });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+    // ---------- 3. Stack Burg-inspired 3D Scroll Choreography ----------
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile = () => innerWidth < 900;
+    const sections = [...document.querySelectorAll('section[data-kf]')];
+    const rig = document.getElementById('stack-rig');
+    const ring = document.getElementById('stack-ring');
+    const slabs = [...document.querySelectorAll('.stack-slab')];
+    const giant = document.getElementById('giant');
+    const progressBar = document.getElementById('scroll-progress');
+    const labelBox = document.getElementById('labels');
+
+    const LABEL_TEXT = [
+      'QR Table Stand',
+      'Live EN / తెలుగు Menu',
+      'Real-Time Kitchen KDS',
+      'Direct UPI (0% Fee)',
+      'WhatsApp Bills & Reviews',
+      'Zavlo Owner Control',
+    ];
+    const labelEls = LABEL_TEXT.map((text, i) => {
+      const el = document.createElement('div');
+      el.className = 'lab' + (i % 2 ? ' l' : '');
+      el.innerHTML = '<b></b><i></i><span></span>';
+      el.querySelector('span').textContent = text;
+      labelBox.appendChild(el);
+      return el;
+    });
+
+    // Keyframes matching each section: x offset (px), y offset (px), scale, rotateX, rotateZ, explode (0..1), ring (0..1), opacity
+    const KF_DESKTOP = [
+      { x: 250, y: 10, s: 1.05, rx: 56, rz: -26, ex: 0.12, ring: 0.7, op: 1.0 },   // Hero
+      { x: -240, y: 0, s: 1.0,  rx: 58, rz: -14, ex: 1.0,  ring: 0.9, op: 1.0 },   // Exploded Stack
+      { x: 290, y: -30, s: 0.78, rx: 62, rz: -34, ex: 0.28, ring: 0.3, op: 0.24 }, // Modules
+      { x: -290, y: 40, s: 0.72, rx: 60, rz: 20,  ex: 0.18, ring: 0.2, op: 0.2 },  // Live Demos
+      { x: 250, y: 0, s: 0.98,  rx: 54, rz: -22, ex: 0.34, ring: 0.85, op: 0.92 }, // Launch Card
+    ];
+    const KF_MOBILE = [
+      { x: 0, y: 170, s: 0.62, rx: 56, rz: -24, ex: 0.12, ring: 0.5, op: 0.26 },
+      { x: 0, y: -40, s: 0.66, rx: 58, rz: -16, ex: 0.92, ring: 0.65, op: 0.7 },
+      { x: 0, y: 0,   s: 0.55, rx: 60, rz: -28, ex: 0.2,  ring: 0.2, op: 0.14 },
+      { x: 0, y: 0,   s: 0.55, rx: 60, rz: 16,  ex: 0.18, ring: 0.15, op: 0.12 },
+      { x: 0, y: 140, s: 0.58, rx: 56, rz: -20, ex: 0.25, ring: 0.55, op: 0.22 },
+    ];
+
+    const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+    function getSectionProgress() {
+      const mid = scrollY + innerHeight * 0.45;
+      let idx = 0;
+      for (let i = 0; i < sections.length; i++) {
+        if (mid >= sections[i].offsetTop) idx = i;
+      }
+      const sec = sections[idx];
+      const f = Math.min(1, Math.max(0, (mid - sec.offsetTop) / Math.max(1, sec.offsetHeight)));
+      return { i: idx, f };
+    }
+
+    function targetState() {
+      const keys = isMobile() ? KF_MOBILE : KF_DESKTOP;
+      const { i, f } = getSectionProgress();
+      const a = keys[i];
+      const b = keys[Math.min(i + 1, keys.length - 1)];
+      const t = ease(Math.max(0, (f - 0.5) / 0.5));
+      const out = {};
+      for (const k in a) out[k] = a[k] + (b[k] - a[k]) * t;
+      // Progressive stack explosion inside Section 2
+      if (i === 1) out.ex = f < 0.55 ? 1 : 1 - ease((f - 0.55) / 0.45) * 0.78;
+      return out;
+    }
+
+    const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+    addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / innerWidth) * 2 - 1;
+      pointer.y = (e.clientY / innerHeight) * 2 - 1;
+    }, { passive: true });
+
+    const cur = { ...targetState() };
+    let intro = reduce ? 1 : 0;
+    let lastT = performance.now();
+
+    function frame(now) {
+      const dt = Math.min((now - lastT) / 1000, 0.05);
+      lastT = now;
+      const tSec = now / 1000;
+      const k = 1 - Math.pow(0.002, dt);
+
+      const tgt = targetState();
+      for (const key in tgt) cur[key] += (tgt[key] - cur[key]) * k;
+      pointer.sx += (pointer.x - pointer.sx) * k;
+      pointer.sy += (pointer.y - pointer.sy) * k;
+      intro = Math.min(1, intro + dt / 1.8);
+
+      // Progress bar
+      const docH = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+      progressBar.style.transform = `scaleX(${Math.min(1, scrollY / docH)})`;
+
+      // Giant background word parallax
+      giant.style.transform = `translate3d(${(-pointer.sx * 22).toFixed(1)}px, ${(-scrollY * 0.08).toFixed(1)}px, 0)`;
+      giant.style.opacity = String(Math.max(0, 1 - scrollY / (innerHeight * 2.0)));
+
+      // Float & rotate entire 3D stack
+      const bob = reduce ? 0 : Math.sin(tSec * 1.1) * 9;
+      const rx = cur.rx + (reduce ? 0 : pointer.sy * -6);
+      const rz = cur.rz + (reduce ? 0 : pointer.sx * 10 + Math.sin(tSec * 0.5) * 3);
+      rig.style.opacity = String(cur.op);
+      rig.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${(cur.y + bob).toFixed(1)}px, 0) scale(${cur.s.toFixed(3)}) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+      ring.style.opacity = String(cur.ring * (0.7 + 0.3 * Math.sin(tSec * 2)));
+
+      // Separate individual layers along Z-axis with staggered drop-in intro
+      const N = slabs.length;
+      const gap = 22 + cur.ex * 48;
+      slabs.forEach((slab, idx) => {
+        const li = Math.min(1, Math.max(0, (intro * (N + 2.5) - idx) / 2.5));
+        const e = 1 - Math.pow(1 - li, 3);
+        const dropZ = (1 - e) * 260;
+        const z = (idx - (N - 1) / 2) * gap + dropZ;
+        const twist = Math.sin(tSec * 0.9 + idx * 0.8) * 3 * cur.ex;
+        slab.style.transform = `translateZ(${z.toFixed(1)}px) rotateZ(${(reduce ? 0 : twist).toFixed(2)}deg)`;
+        slab.style.opacity = String(e);
+      });
+
+      // Callout labels track the exploded stack in Section 2
+      const showLabels = isMobile() ? 0 : Math.max(0, (cur.ex - 0.58) / 0.42) * cur.op;
+      labelEls.forEach((el, idx) => {
+        if (showLabels < 0.04) {
+          el.style.opacity = '0';
+          return;
+        }
+        const rect = slabs[idx].getBoundingClientRect();
+        const sideRight = idx % 2 === 0;
+        const cx = sideRight ? rect.right - 6 : rect.left + 6;
+        const cy = rect.top + rect.height / 2;
+        const w = el.offsetWidth;
+        const lx = sideRight ? cx : cx - w;
+        el.style.transform = `translate3d(${lx.toFixed(1)}px, ${(cy - el.offsetHeight / 2).toFixed(1)}px, 0)`;
+        el.style.opacity = String(showLabels);
+      });
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
   </script>
 </body>
 </html>
