@@ -22,3 +22,17 @@ db.close();
 
 const size = fs.statSync(outFile).size;
 console.log(`Backup created: ${outFile} (${size} bytes)`);
+
+// Retention cleanup: keep newest N backups (default 14) so disk never fills up
+const keepCount = Math.max(1, Number(process.env.BACKUP_KEEP_COUNT || 14));
+const allBackups = fs
+  .readdirSync(backupDir)
+  .filter((f) => f.startsWith('kesari-backup-') && f.endsWith('.sqlite'))
+  .sort()
+  .reverse();
+
+for (const oldFile of allBackups.slice(keepCount)) {
+  const full = path.join(backupDir, oldFile);
+  fs.unlinkSync(full);
+  console.log(`Pruned old backup: ${oldFile}`);
+}

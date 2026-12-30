@@ -1,0 +1,8 @@
+category,name,name_local,price,is_veg,station,description
+Starters,Crispy Paneer Tikka,,220,1,kitchen,Char-grilled cottage cheese with mint chutney
+Starters,Chicken Tikka Kebab,,260,0,kitchen,Smoky boneless chicken skewers
+Mains,Veg Dum Biryani,,210,1,kitchen,Fragrant basmati rice with slow-cooked veggies
+Mains,Chicken Dum Biryani,,280,0,kitchen,Hyderabadi-style dum biryani with raita
+Beverages,Masala Chai,,40,1,bar,Fresh ginger and cardamom tea
+Beverages,Cold Coffee,,120,1,bar,Chilled blended espresso coffee
+Desserts,Gulab Jamun (2 pcs),,90,1,bar,Warm khoya dumplings in saffron syrup
