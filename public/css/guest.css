@@ -1,6 +1,7 @@
 /* Mobile-first Guest Ordering App — Flagship Motion & UX Polish */
 body.guest-body {
-  background: #F4F2EE;
+  background: var(--bg);
+  color: var(--ink);
   padding-bottom: 118px;
 }
 
@@ -211,7 +212,9 @@ body.guest-body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #FFF7ED;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px dashed rgba(245, 158, 11, 0.55);
+  color: #FDE68A;
   border: 1.5px solid #FDBA74;
   border-radius: 14px;
   padding: 10px 12px;
