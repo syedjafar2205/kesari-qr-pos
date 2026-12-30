@@ -74,15 +74,6 @@
     <a class="pill pill-primary" href="#live">Live Demos</a>
   </header>
 
-  <!-- Right-side section progress rail (desktop) -->
-  <nav class="zv-rail" aria-label="Section progress">
-    <a href="#hero" data-rail="0"><span>Home</span><i></i></a>
-    <a href="#stack" data-rail="1"><span>The Stack</span><i></i></a>
-    <a href="#modules" data-rail="2"><span>Platform</span><i></i></a>
-    <a href="#live" data-rail="3"><span>Live Demos</span><i></i></a>
-    <a href="#launch" data-rail="4"><span>Why Zavlo</span><i></i></a>
-  </nav>
-
   <main>
     <!-- SECTION 1: HERO (fits cleanly at 1280x800, iPad, and iPhone) -->
     <section class="zv-sec" id="hero" data-kf="0">
@@ -366,7 +357,6 @@
     const giant = document.getElementById('giant');
     const progressBar = document.getElementById('scroll-progress');
     const hdr = document.getElementById('zv-hdr');
-    const railLinks = [...document.querySelectorAll('.zv-rail a')];
     const tabLinks = [...document.querySelectorAll('.zv-tabbar a')];
 
     let secOffsets = [];
@@ -458,7 +448,6 @@
         lastScrolled = isScrolled;
       }
       if (i !== lastActive) {
-        railLinks.forEach((el, idx) => el.classList.toggle('on', idx === i));
         tabLinks.forEach((el, idx) => el.classList.toggle('on', idx === Math.min(i, 3)));
         lastActive = i;
       }

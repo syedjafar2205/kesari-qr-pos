@@ -228,47 +228,6 @@ body::before {
 }
 .zv-nav-links a:hover { color: var(--zv-cream); }
 
-/* Right-side vertical section rail */
-.zv-rail {
-  position: fixed;
-  right: clamp(12px, 2vw, 26px);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.zv-rail a {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 9px;
-  text-decoration: none;
-  color: var(--zv-cream);
-}
-.zv-rail a span {
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-  pointer-events: none;
-}
-.zv-rail a i {
-  width: 9px; height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 231, 179, 0.45);
-  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
-}
-.zv-rail a:hover span, .zv-rail a.on span { opacity: 0.9; }
-.zv-rail a.on i {
-  background: var(--zv-orange);
-  border-color: var(--zv-orange);
-  transform: scale(1.3);
-}
-
 /* Pills / buttons */
 .pill {
   display: inline-flex;
@@ -752,7 +711,7 @@ main {
 
 /* iPad & Tablet */
 @media (max-width: 1024px) {
-  .zv-rail, .scrollhint { display: none; }
+  .scrollhint { display: none; }
   .menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zv-nav-links { gap: 16px; }
 }
