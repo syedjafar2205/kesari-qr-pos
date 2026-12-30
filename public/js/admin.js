@@ -112,8 +112,16 @@ async function loadRestaurantSwitcher() {
   }
   if (active) {
     applyBrandColor(active.brand_color);
-    document.getElementById('sb-name').textContent = active.name;
-    document.getElementById('sb-dot').textContent = active.name.charAt(0).toUpperCase();
+    const sbDot = document.getElementById('sb-dot');
+    const sbName = document.getElementById('sb-name');
+    if (slug === 'stack-burg') {
+      sbDot.style.display = 'none';
+      sbName.innerHTML = `<img src="/images/stackburg/logo.png" alt="${esc(active.name)}" style="height:26px;width:auto;display:block;object-fit:contain" />`;
+    } else {
+      sbDot.style.display = '';
+      sbDot.textContent = active.name.charAt(0).toUpperCase();
+      sbName.textContent = active.name;
+    }
     const keyMap = { 'kesari-cafe': 'restaurant1', 'ember-and-bun': 'restaurant2', 'nizams-biryani': 'restaurant3', 'stack-burg': 'restaurant4' };
     const restBase = window.__ZAVLO_TENANT__ ? '' : (keyMap[slug] ? `/${keyMap[slug]}` : `/r/${encodeURIComponent(slug)}`);
     const kLink = document.getElementById('sb-kitchen-link');

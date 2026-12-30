@@ -152,7 +152,12 @@ async function loadMenu() {
 
   applyBrandColor(data.restaurant.brand_color);
   document.title = `${data.restaurant.name} — Table ${tableNumber}`;
-  document.getElementById('rest-name').textContent = data.restaurant.name;
+  const nameEl = document.getElementById('rest-name');
+  if (slug === 'stack-burg') {
+    nameEl.innerHTML = `<img src="/images/stackburg/logo.png" alt="${esc(data.restaurant.name)}" style="height:40px;max-width:210px;width:auto;display:block;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.28))" />`;
+  } else {
+    nameEl.textContent = data.restaurant.name;
+  }
   document.getElementById('table-chip').textContent = `Table ${tableNumber}`;
   document.getElementById('waiter-tbl').textContent = tableNumber;
   document.getElementById('cart-tbl').textContent = tableNumber;

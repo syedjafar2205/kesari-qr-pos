@@ -28,8 +28,9 @@ export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
         ${isRealTenant ? '' : '<a class="rnav-home" href="/" title="All demo restaurants">← All</a>'}
         <a class="rnav-brand" href="${esc(base)}/dashboard">
-          <span class="rnav-mark" id="rnav-mark">${esc(initial)}</span>
-          <span class="rnav-name" id="rnav-name">${esc(name)}</span>
+          ${slug === 'stack-burg'
+            ? `<img src="/images/stackburg/logo.png" alt="${esc(name)}" style="height:28px;width:auto;display:block;object-fit:contain" />`
+            : `<span class="rnav-mark" id="rnav-mark">${esc(initial)}</span><span class="rnav-name" id="rnav-name">${esc(name)}</span>`}
         </a>
       </div>
       <nav class="rnav-tabs" aria-label="Restaurant pages">
