@@ -1,43 +1,43 @@
 :root {
-  --brand: #F26B1D;
-  --brand-dark: #D4560E;
-  --brand-soft: #FFF1E6;
-  --brand-border: #FCD7BC;
+  --brand: #F15A24;
+  --brand-dark: #C9450E;
+  --brand-soft: #FFF0E3;
+  --brand-border: #F8C9A8;
 
-  --bg: #FFFAF5;
-  --surface: #FFFFFF;
-  --surface-warm: #FFF5EC;
-  --surface-muted: #F4EDE6;
-  --border: #EADFD5;
-  --border-strong: #D9C9BC;
+  --bg: #1A0E0A;
+  --surface: #25140E;
+  --surface-warm: #2E1911;
+  --surface-muted: #3A2016;
+  --border: rgba(255, 231, 179, 0.14);
+  --border-strong: rgba(255, 231, 179, 0.28);
 
-  --ink: #161616;
-  --ink-muted: #5C554F;
-  --ink-soft: #877E77;
+  --ink: #FFE7B3;
+  --ink-muted: #D9BB8A;
+  --ink-soft: #B5956A;
 
-  --navy: #0F172A;
-  --navy-card: #182238;
-  --navy-border: #2B3954;
+  --navy: #140906;
+  --navy-card: #1E0F09;
+  --navy-border: rgba(255, 231, 179, 0.14);
 
-  --green: #12805C;
-  --green-soft: #E7F7F0;
-  --amber: #D97706;
-  --amber-soft: #FEF3C7;
-  --red: #C82828;
-  --red-soft: #FEEAEA;
+  --green: #10B981;
+  --green-soft: rgba(16, 185, 129, 0.18);
+  --amber: #F9D877;
+  --amber-soft: rgba(249, 216, 119, 0.18);
+  --red: #EF4444;
+  --red-soft: rgba(239, 68, 68, 0.18);
   --wa-header: #075E54;
-  --wa-bg: #EFEAE2;
+  --wa-bg: #1A1410;
 
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 2px 8px rgba(34, 18, 6, 0.05);
-  --shadow-md: 0 10px 28px rgba(34, 18, 6, 0.08);
-  --shadow-lg: 0 20px 50px rgba(20, 12, 6, 0.14);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
 
-  --font: 'Plus Jakarta Sans', 'Noto Sans Telugu', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font: 'Poppins', 'Noto Sans Telugu', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Motion Design Tokens (Emil Kowalski / Apple physics) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -722,4 +722,20 @@ button {
 }
 .pnl-box small { color: var(--ink-soft); font-weight: 700; font-size: 11.5px; display: block; }
 .pnl-box strong { font-size: 22px; font-weight: 900; display: block; margin-top: 2px; }
+
+/* Keep thermal bills & QR tent cards crisp black-on-white when printing */
+@media print {
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-warm: #FFFFFF;
+    --ink: #111111;
+    --ink-muted: #444444;
+    --border: #DDDDDD;
+  }
+  html, body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+}
 
