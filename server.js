@@ -250,15 +250,27 @@ function getRestaurant(slug) {
   return db.prepare('SELECT * FROM restaurants WHERE slug = ?').get(slug);
 }
 
+const DEMO_RESTAURANT_SLUGS = new Set(['kesari-cafe', 'ember-and-bun', 'nizams-biryani']);
+const ALIAS_SLUG_MAP = {
+  restaurant1: 'kesari-cafe', reteun1: 'kesari-cafe', 'kesari-cafe': 'kesari-cafe',
+  restaurant2: 'ember-and-bun', reteun2: 'ember-and-bun', 'ember-and-bun': 'ember-and-bun',
+  restaurant3: 'nizams-biryani', reteun3: 'nizams-biryani', 'nizams-biryani': 'nizams-biryani',
+  restaurant4: 'stack-burg', reteun4: 'stack-burg', 'stack-burg': 'stack-burg',
+};
+
 function requireAuth(req, res, slug, ownerOnly = false) {
   const user = getSessionUser(db, req);
   if (!user) {
     json(res, 401, { error: 'Please sign in to continue.' });
     return null;
   }
-  const rest = getRestaurant(slug);
+  const rest = getRestaurant(ALIAS_SLUG_MAP[slug] || slug);
   if (!rest) {
     json(res, 404, { error: 'Restaurant not found.' });
+    return null;
+  }
+  if (user.restaurant_id !== rest.id) {
+    json(res, 403, { error: 'Access denied for this restaurant.' });
     return null;
   }
   if (ownerOnly && user.role !== 'owner') {
@@ -266,6 +278,29 @@ function requireAuth(req, res, slug, ownerOnly = false) {
     return null;
   }
   return { user, rest };
+}
+
+// Protect internal pages for REAL restaurants (demos stay open for pitching)
+function serveProtectedPage(req, res, rawSlug, fileName, ownerOnly = false, injectTenant = '') {
+  const slug = ALIAS_SLUG_MAP[rawSlug] || rawSlug;
+  if (DEMO_RESTAURANT_SLUGS.has(slug)) {
+    return sendHtml(res, fileName, injectTenant);
+  }
+  const rest = getRestaurant(slug);
+  if (!rest) {
+    return sendHtml(res, fileName, injectTenant);
+  }
+  const user = getSessionUser(db, req);
+  const authorized = user && user.restaurant_id === rest.id && (!ownerOnly || user.role === 'owner');
+  if (!authorized) {
+    const loginPath = injectTenant && !String(req.url || '').startsWith(`/${slug}`)
+      ? '/dashboard'
+      : `/${encodeURIComponent(slug)}/dashboard`;
+    res.writeHead(302, { Location: loginPath, 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
+  return sendHtml(res, fileName, injectTenant);
 }
 
 function hydrateOrders(orders) {
@@ -542,29 +577,30 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/' || pathname === '/index.html' || pathname === '/menu' || pathname === '/guest' || /^\/table\/\d+\/?$/.test(pathname)) {
           return sendHtml(res, 'guest.html', tenantSlug);
         }
-        if (pathname === '/kitchen') return sendHtml(res, 'kitchen.html', tenantSlug);
-        if (pathname === '/display') return sendHtml(res, 'display.html', tenantSlug);
+        if (pathname === '/kitchen') return serveProtectedPage(req, res, tenantSlug, 'kitchen.html', false, tenantSlug);
+        if (pathname === '/display') return serveProtectedPage(req, res, tenantSlug, 'display.html', false, tenantSlug);
         if (pathname === '/admin' || pathname === '/dashboard') return sendHtml(res, 'admin.html', tenantSlug);
-        if (pathname === '/automation') return sendHtml(res, 'automation.html', tenantSlug);
-        if (pathname === '/qr-print' || pathname === '/qr') return sendHtml(res, 'qr-print.html', tenantSlug);
-        if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname)) return sendHtml(res, 'print.html', tenantSlug);
+        if (pathname === '/automation') return serveProtectedPage(req, res, tenantSlug, 'automation.html', true, tenantSlug);
+        if (pathname === '/qr-print' || pathname === '/qr') return serveProtectedPage(req, res, tenantSlug, 'qr-print.html', true, tenantSlug);
+        if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname)) return serveProtectedPage(req, res, tenantSlug, 'print.html', false, tenantSlug);
       }
       if (pathname === '/superadmin' || pathname === '/superadmin/') return sendHtml(res, 'superadmin.html');
       if (pathname === '/' || pathname === '/index.html') return sendHtml(res, 'index.html');
       if (pathname === '/demo') {
-        res.writeHead(302, { Location: '/restaurant1' });
+        res.writeHead(302, { Location: '/kesari-cafe' });
         res.end();
         return;
       }
       const restAliasMatch = pathname.match(/^\/(restaurant[1-4]|reteun[1-4]|kesari-cafe|ember-and-bun|nizams-biryani|stack-burg)(\/.*)?$/);
       if (restAliasMatch) {
+        const aliasSlug = ALIAS_SLUG_MAP[restAliasMatch[1]] || restAliasMatch[1];
         const subPage = (restAliasMatch[2] || '').replace(/\/+$/, '');
-        if (subPage === '/kitchen') return sendHtml(res, 'kitchen.html');
-        if (subPage === '/display') return sendHtml(res, 'display.html');
+        if (subPage === '/kitchen') return serveProtectedPage(req, res, aliasSlug, 'kitchen.html', false);
+        if (subPage === '/display') return serveProtectedPage(req, res, aliasSlug, 'display.html', false);
         if (subPage === '/dashboard' || subPage === '/admin') return sendHtml(res, 'admin.html');
-        if (subPage === '/automation') return sendHtml(res, 'automation.html');
-        if (subPage === '/qr' || subPage === '/qr-print') return sendHtml(res, 'qr-print.html');
-        if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return sendHtml(res, 'print.html');
+        if (subPage === '/automation') return serveProtectedPage(req, res, aliasSlug, 'automation.html', true);
+        if (subPage === '/qr' || subPage === '/qr-print') return serveProtectedPage(req, res, aliasSlug, 'qr-print.html', true);
+        if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return serveProtectedPage(req, res, aliasSlug, 'print.html', false);
         if (subPage === '' || /^\/table\/\d+$/.test(subPage) || subPage === '/menu') return sendHtml(res, 'guest.html');
       }
       // Clean root-level slug routes for ALL registered restaurants: /:slug, /:slug/dashboard, /:slug/kitchen, etc.
@@ -573,14 +609,24 @@ const server = http.createServer(async (req, res) => {
         const exists = db.prepare('SELECT slug FROM restaurants WHERE slug = ?').get(slugRouteMatch[1]);
         if (exists) {
           const subPage = (slugRouteMatch[2] || '').replace(/\/+$/, '');
-          if (subPage === '/kitchen') return sendHtml(res, 'kitchen.html', exists.slug);
-          if (subPage === '/display') return sendHtml(res, 'display.html', exists.slug);
+          if (subPage === '/kitchen') return serveProtectedPage(req, res, exists.slug, 'kitchen.html', false, exists.slug);
+          if (subPage === '/display') return serveProtectedPage(req, res, exists.slug, 'display.html', false, exists.slug);
           if (subPage === '/dashboard' || subPage === '/admin') return sendHtml(res, 'admin.html', exists.slug);
-          if (subPage === '/automation') return sendHtml(res, 'automation.html', exists.slug);
-          if (subPage === '/qr' || subPage === '/qr-print') return sendHtml(res, 'qr-print.html', exists.slug);
-          if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return sendHtml(res, 'print.html', exists.slug);
+          if (subPage === '/automation') return serveProtectedPage(req, res, exists.slug, 'automation.html', true, exists.slug);
+          if (subPage === '/qr' || subPage === '/qr-print') return serveProtectedPage(req, res, exists.slug, 'qr-print.html', true, exists.slug);
+          if (/^\/print\/(kot|bill)\/[^/]+$/.test(subPage)) return serveProtectedPage(req, res, exists.slug, 'print.html', false, exists.slug);
           if (subPage === '' || /^\/table\/\d+$/.test(subPage) || subPage === '/menu') return sendHtml(res, 'guest.html', exists.slug);
         }
+      }
+      const rSubMatch = pathname.match(/^\/r\/([^/]+)(\/.*)?$/);
+      if (rSubMatch) {
+        const rSlug = decodeURIComponent(rSubMatch[1]);
+        const rSub = (rSubMatch[2] || '').replace(/\/+$/, '');
+        if (rSub === '/kitchen') return serveProtectedPage(req, res, rSlug, 'kitchen.html', false);
+        if (rSub === '/display') return serveProtectedPage(req, res, rSlug, 'display.html', false);
+        if (rSub === '/automation') return serveProtectedPage(req, res, rSlug, 'automation.html', true);
+        if (rSub === '/qr' || rSub === '/qr-print') return serveProtectedPage(req, res, rSlug, 'qr-print.html', true);
+        if (/^\/print\/(kot|bill)\/[^/]+/.test(rSub)) return serveProtectedPage(req, res, rSlug, 'print.html', false);
       }
       if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return sendHtml(res, 'kitchen.html');
       if (pathname === '/display' || /^\/r\/[^/]+\/display\/?$/.test(pathname)) return sendHtml(res, 'display.html');
