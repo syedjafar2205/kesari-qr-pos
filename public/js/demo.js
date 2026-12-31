@@ -99,7 +99,7 @@ async function refreshLive() {
 function renderKDS(orders) {
   const el = document.getElementById('demo-kds-body');
   if (!orders.length) {
-    el.innerHTML = `<div style="color:#94a3b8;text-align:center;padding:30px">No active kitchen tickets right now.</div>`;
+    el.innerHTML = `<div style="color:var(--ink-soft);text-align:center;padding:30px">No active kitchen tickets.</div>`;
     return;
   }
   el.innerHTML = orders
@@ -161,7 +161,7 @@ function renderDash(stats) {
         .map((d) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--border)"><span>${esc(d.name)}</span><strong class="tnum">${d.qty} sold</strong></div>`)
         .join('')}
     </div>
-    <a class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:var(--navy-border)" href="/kesari-cafe/dashboard">Open Full Dashboard →</a>
+    <a class="btn btn-outline btn-sm" style="background:transparent;color:var(--ink-strong);border-color:var(--navy-border)" href="/kesari-cafe/dashboard">Open Full Dashboard</a>
   `;
 }
 
@@ -213,7 +213,7 @@ document.getElementById('sim-rush-btn').onclick = async () => {
     await apiFetch(`/api/r/${encodeURIComponent(slug)}/demo/rush`, { method: 'POST' });
     playChime('alert');
     fireDemoTrail('RUSH ×3');
-    toast('🔥 Rush Hour! Rockets flying across all 4 screens!', 'ok');
+    toast('Rush Hour! Rockets flying across all 4 screens!', 'ok');
     refreshLive();
   } catch (e) { toast(e.message, 'err'); }
 };

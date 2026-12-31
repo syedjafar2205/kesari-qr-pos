@@ -13,10 +13,10 @@ export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
   const DEMO_SLUGS = new Set(['kesari-cafe', 'ember-and-bun', 'nizams-biryani']);
   const isRealTenant = Boolean(window.__ZAVLO_TENANT__) || !DEMO_SLUGS.has(slug);
   const tabs = [
-    { key: 'dashboard', label: 'Dashboard', icon: '📊', href: `${base}/dashboard`, badgeId: 'rnav-pay-badge' },
-    { key: 'kitchen', label: 'Kitchen', icon: '🍳', href: `${base}/dashboard?view=kitchen` },
-    { key: 'display', label: 'TV Board', icon: '📺', href: `${base}/dashboard?view=display` },
-    { key: 'qr', label: 'QR Codes', icon: '🖨', href: `${base}/dashboard?view=qr` },
+    { key: 'dashboard', label: 'Dashboard', href: `${base}/dashboard`, badgeId: 'rnav-pay-badge' },
+    { key: 'kitchen', label: 'Kitchen', href: `${base}/dashboard?view=kitchen` },
+    { key: 'display', label: 'TV Board', href: `${base}/dashboard?view=display` },
+    { key: 'qr', label: 'QR Codes', href: `${base}/dashboard?view=qr` },
   ];
 
   const header = document.createElement('header');
@@ -25,7 +25,7 @@ export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
   header.innerHTML = `
     <div class="rnav-inner">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
-        ${isRealTenant ? '' : '<a class="rnav-home" href="/" title="All demo restaurants">← All</a>'}
+        ${isRealTenant ? '' : '<a class="rnav-home" href="/" title="All demo restaurants">All</a>'}
         <a class="rnav-brand" href="${esc(base)}/dashboard">
           ${slug === 'stack-burg'
             ? `<img src="/images/stackburg/logo.png" alt="${esc(name)}" style="height:28px;width:auto;display:block;object-fit:contain" />`
@@ -36,7 +36,7 @@ export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
         ${tabs
           .map(
             (t) => `<a class="rnav-tab ${t.key === active ? 'active' : ''}" href="${esc(t.href)}">
-              <span>${t.icon}</span><span>${esc(t.label)}</span>${t.badgeId ? `<span class="rnav-badge" id="${t.badgeId}" style="display:none">0</span>` : ''}
+              <span>${esc(t.label)}</span>${t.badgeId ? `<span class="rnav-badge" id="${t.badgeId}" style="display:none">0</span>` : ''}
             </a>`
           )
           .join('')}

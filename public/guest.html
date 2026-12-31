@@ -6,19 +6,21 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Menu — Kesari Cafe</title>
+  <title>Menu: Kesari Cafe</title>
+  <meta name="description" content="Scan the table QR to browse the menu, place your order, track live kitchen status, and pay via UPI or counter." />
   <meta name="theme-color" content="#091310" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="manifest" href="/manifest-guest.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-guest.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-guest.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=32" />
-  <link rel="stylesheet" href="/css/editorial.css?v=31" />
-  <link rel="stylesheet" href="/css/flagship.css?v=31" />
-  <link rel="stylesheet" href="/css/guest.css?v=31" />
-  <link rel="stylesheet" href="/css/zavlo-micro.css?v=31" />
+  <link rel="stylesheet" href="/css/tokens.css?v=34" />
+  <link rel="stylesheet" href="/css/base.css?v=34" />
+  <link rel="stylesheet" href="/css/editorial.css?v=34" />
+  <link rel="stylesheet" href="/css/flagship.css?v=34" />
+  <link rel="stylesheet" href="/css/guest.css?v=34" />
+  <link rel="stylesheet" href="/css/zavlo-micro.css?v=34" />
 </head>
 <body class="guest-body">
   <div class="guest-layout">
@@ -26,45 +28,44 @@
     <header class="guest-hero-banner">
       <div class="guest-hero-flex">
         <div class="g-brand" style="min-width:0;flex:1">
-          <h1 id="rest-name" style="margin:0;font-family:var(--fg-display);font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-0.03em;line-height:1.05;color:#fff">Kesari Cafe</h1>
-          <div class="g-sub-row" style="margin-top:8px">
-            <span class="table-chip" id="table-chip" style="background:#fff;color:#0B0D12">Table 7</span>
-            <span class="eta-chip" id="eta-chip" style="background:rgba(255,255,255,.22);color:#fff;border:0">⏱ ~12 min prep</span>
-            <button class="lang-btn" id="lang-btn" type="button" style="background:rgba(11,13,18,.35);color:#fff;border-color:rgba(255,255,255,.45)">తెలుగు</button>
+          <h1 id="rest-name" style="margin:0;font-family:var(--font-display);font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-0.025em;line-height:1.08;color:var(--ink-strong)">Kesari Cafe</h1>
+          <div class="g-sub-row">
+            <span class="table-chip" id="table-chip">Table 7</span>
+            <span class="eta-chip" id="eta-chip">~12 min prep</span>
+            <button class="lang-btn" id="lang-btn" type="button">తెలుగు</button>
           </div>
         </div>
         <div class="guest-hero-art" id="hero-dish-art"></div>
       </div>
-      <div class="g-tabs" style="margin-top:14px;background:rgba(11,13,18,.26);border-color:rgba(255,255,255,.18);position:relative;z-index:2">
+      <div class="g-tabs" role="tablist">
         <button class="g-tab active" data-tab="menu" type="button" data-i18n="tabMenu">Menu</button>
         <button class="g-tab" data-tab="orders" type="button"><span data-i18n="tabOrders">Orders</span><span class="tab-badge" id="orders-dot" style="display:none"></span></button>
-        <button class="g-tab" data-tab="bill" type="button" data-i18n="tabBill">Bill &amp; Pay</button>
+        <button class="g-tab" data-tab="bill" type="button" data-i18n="tabBill">Bill and pay</button>
         <button class="g-tab" data-tab="review" type="button" data-i18n="tabReview">Review</button>
       </div>
     </header>
 
-    <!-- Live Two-Way Waiter Status Banner (shows across ALL tabs!) -->
-    <div id="waiter-banner" style="display:none"></div>
+    <div id="waiter-banner" style="display:none" role="status"></div>
 
     <section id="tab-menu">
       <div class="promo-strip" id="promo-strip" style="display:none"></div>
 
       <div class="g-actions">
-        <button class="quick-btn" id="btn-call-waiter" type="button">🔔 <span data-i18n="callWaiter">Call waiter</span></button>
-        <button class="quick-btn" id="btn-req-bill" type="button">🧾 <span data-i18n="requestBill">Request bill</span></button>
+        <button class="quick-btn" id="btn-call-waiter" type="button"><span data-i18n="callWaiter">Call waiter</span></button>
+        <button class="quick-btn" id="btn-req-bill" type="button"><span data-i18n="requestBill">Request bill</span></button>
       </div>
 
       <div class="mode-pills" id="mode-pills">
-        <button class="chip-sel on" data-mode="dine_in" type="button">🪑 <span data-i18n="dineIn">Dine-In</span></button>
-        <button class="chip-sel" data-mode="takeaway" type="button">🛍 <span data-i18n="takeaway">Takeaway</span></button>
-        <button class="chip-sel" data-mode="delivery" type="button">🛵 <span data-i18n="delivery">Delivery</span></button>
-        <button class="chip-sel" id="btn-open-loyalty" type="button">🎁 <span data-i18n="rewards">Rewards</span></button>
-        <button class="chip-sel" id="btn-open-booking" type="button">📅 <span data-i18n="bookQueue">Book / Queue</span></button>
+        <button class="chip-sel on" data-mode="dine_in" type="button"><span data-i18n="dineIn">Dine-in</span></button>
+        <button class="chip-sel" data-mode="takeaway" type="button"><span data-i18n="takeaway">Takeaway</span></button>
+        <button class="chip-sel" data-mode="delivery" type="button"><span data-i18n="delivery">Delivery</span></button>
+        <button class="chip-sel" id="btn-open-loyalty" type="button"><span data-i18n="rewards">Rewards</span></button>
+        <button class="chip-sel" id="btn-open-booking" type="button"><span data-i18n="bookQueue">Book or queue</span></button>
       </div>
 
       <div class="g-filters">
         <div class="search-row">
-          <input class="input" id="search-input" type="search" placeholder="Search dishes, drinks, combos…" />
+          <input class="input" id="search-input" type="search" placeholder="Search dishes, drinks, combos…" aria-label="Search menu" />
           <button class="veg-toggle" id="veg-btn" type="button"><span class="veg-dot"></span> Veg</button>
         </div>
         <div class="cat-strip" id="cat-strip"></div>
@@ -85,16 +86,16 @@
     <section id="tab-review" style="display:none">
       <div class="g-panel">
         <div class="card">
-          <h3 style="margin:0 0 4px" data-i18n="reviewTitle">How was your meal?</h3>
-          <p style="margin:0 0 8px;font-size:13px;color:var(--ink-muted)" data-i18n="reviewSub">
-            We ask every guest the same way — no discounts for stars.
+          <h2 style="margin:0 0 var(--space-1);font-size:20px" data-i18n="reviewTitle">How was your meal?</h2>
+          <p style="margin:0 0 var(--space-2);font-size:13px;color:var(--ink-muted)" data-i18n="reviewSub">
+            We ask every guest the same way. No discounts for stars.
           </p>
           <div class="star-row" id="star-row">
-            <button class="star-btn on" data-star="1" type="button">★</button>
-            <button class="star-btn on" data-star="2" type="button">★</button>
-            <button class="star-btn on" data-star="3" type="button">★</button>
-            <button class="star-btn on" data-star="4" type="button">★</button>
-            <button class="star-btn on" data-star="5" type="button">★</button>
+            <button class="star-btn on" data-star="1" type="button" aria-label="1 star">★</button>
+            <button class="star-btn on" data-star="2" type="button" aria-label="2 stars">★</button>
+            <button class="star-btn on" data-star="3" type="button" aria-label="3 stars">★</button>
+            <button class="star-btn on" data-star="4" type="button" aria-label="4 stars">★</button>
+            <button class="star-btn on" data-star="5" type="button" aria-label="5 stars">★</button>
           </div>
           <div class="tag-row" id="review-tags">
             <button class="tag-chip on" type="button">Tasty food</button>
@@ -103,90 +104,90 @@
             <button class="tag-chip" type="button">Great vibe</button>
             <button class="tag-chip" type="button">Value for money</button>
           </div>
-          <div class="field" style="margin-top:10px">
-            <label>Comment (optional)</label>
+          <div class="field" style="margin-top:var(--space-3)">
+            <label for="rev-comment">Comment (optional)</label>
             <textarea class="textarea" id="rev-comment" placeholder="What did you enjoy or what can we improve?"></textarea>
           </div>
-          <div class="field" style="margin-top:10px">
-            <label>Your name (optional)</label>
-            <input class="input" id="rev-name" placeholder="e.g. Priya" />
+          <div class="field" style="margin-top:var(--space-3)">
+            <label for="rev-name">Your name (optional)</label>
+            <input class="input" id="rev-name" autocomplete="name" placeholder="Priya" />
           </div>
-          <div class="field" style="margin-top:10px">
-            <label>WhatsApp number (optional — only for thank-you &amp; feedback link)</label>
-            <input class="input" id="rev-phone" inputmode="tel" placeholder="10-digit mobile number" />
+          <div class="field" style="margin-top:var(--space-3)">
+            <label for="rev-phone">WhatsApp number (optional, for thank-you link only)</label>
+            <input class="input" id="rev-phone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" />
           </div>
-          <label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-size:12.5px;color:var(--ink-muted);cursor:pointer">
-            <input type="checkbox" id="rev-consent" style="width:17px;height:17px;margin-top:2px;accent-color:var(--green)" />
-            <span>Yes, I agree to receive a single WhatsApp thank-you / review link from this restaurant. (Unchecked by default.)</span>
+          <label style="display:flex;gap:var(--space-2);align-items:flex-start;margin-top:var(--space-3);font-size:12.5px;color:var(--ink-muted);cursor:pointer">
+            <input type="checkbox" id="rev-consent" style="width:18px;height:18px;margin-top:2px;accent-color:var(--green)" />
+            <span>Yes, I agree to receive a single WhatsApp thank-you or review link from this restaurant. (Unchecked by default.)</span>
           </label>
-          <button class="btn btn-primary" id="btn-submit-review" style="width:100%;margin-top:14px" type="button">Submit Feedback</button>
+          <button class="btn btn-primary" id="btn-submit-review" style="width:100%;margin-top:var(--space-4)" type="button">Submit feedback</button>
         </div>
       </div>
     </section>
   </div>
 
-  <!-- Permanent Sticky Cart Panel on Desktop & iPad (>= 861px) -->
-  <aside class="guest-desktop-cart" aria-label="Live order cart">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-      <h3 style="margin:0;font-family:var(--fg-display);font-size:20px">Your Order</h3>
+  <aside class="guest-desktop-cart" aria-label="Order cart">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+      <h2 style="margin:0;font-family:var(--font-display);font-size:20px">Your order</h2>
       <span class="pill pill-new tnum" id="desk-cart-count">0 items</span>
     </div>
-    <div id="desk-cart-body" style="display:flex;flex-direction:column;gap:8px;min-height:110px"></div>
-    <div id="desk-cart-foot" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong)"></div>
+    <div id="desk-cart-body" style="display:flex;flex-direction:column;gap:var(--space-2);min-height:112px"></div>
+    <div id="desk-cart-foot" style="margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px dashed var(--border-strong)"></div>
   </aside>
   </div>
 
-  <!-- Always-Visible Floating Call Waiter Button (every tab!) -->
-  <button class="waiter-fab" id="waiter-fab" type="button" title="Call waiter" aria-label="Call waiter">🔔</button>
+  <button class="waiter-fab" id="waiter-fab" type="button" title="Call waiter" aria-label="Call waiter">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+    </svg>
+  </button>
 
   <div class="cart-bar-wrap" id="cart-bar-wrap" style="display:none">
     <div class="cart-bar">
       <div class="cart-bar-summary">
         <strong class="tnum" id="cart-bar-text">0 items, ₹0</strong>
-        <small id="cart-bar-sub">Tap to review &amp; launch to kitchen</small>
+        <small id="cart-bar-sub">Review and send to kitchen</small>
       </div>
-      <button class="btn btn-primary btn-sm" id="btn-open-cart" type="button">Review Order →</button>
+      <button class="btn btn-primary btn-sm" id="btn-open-cart" type="button">Review order</button>
     </div>
   </div>
 
-  <!-- Dish Customizer / Note Sheet -->
   <div class="sheet-backdrop" id="custom-sheet">
     <div class="sheet-box"><div class="sheet-handle"></div><div id="custom-sheet-body"></div></div>
   </div>
 
-  <!-- 120s Modify Order Sheet -->
   <div class="sheet-backdrop" id="modify-sheet">
     <div class="sheet-box"><div class="sheet-handle"></div><div id="modify-sheet-body"></div></div>
   </div>
 
-  <!-- Cart Sheet with Spice/Dietary/Serving/Parcel -->
   <div class="sheet-backdrop" id="cart-sheet">
     <div class="sheet-box">
       <div class="sheet-handle"></div>
-      <div class="modal-head">
-        <h3>Your Order • Table <span id="cart-tbl">7</span></h3>
-        <button class="btn btn-ghost btn-sm" id="btn-close-cart" type="button">✕</button>
+      <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+        <h2 style="margin:0;font-size:20px">Your order, Table <span id="cart-tbl">7</span></h2>
+        <button class="btn btn-ghost btn-sm" id="btn-close-cart" type="button" aria-label="Close">Close</button>
       </div>
-      <div id="cart-items-list" style="display:flex;flex-direction:column;gap:9px"></div>
+      <div id="cart-items-list" style="display:flex;flex-direction:column;gap:var(--space-2)"></div>
 
-      <div id="upsell-wrap" style="margin-top:14px;display:none">
-        <strong style="font-size:12.5px;color:var(--ink-muted)">Complete your meal (Pairs well with)</strong>
+      <div id="upsell-wrap" style="margin-top:var(--space-4);display:none">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Pairs well with</strong>
         <div class="upsell-rail" id="upsell-rail"></div>
       </div>
 
-      <div style="margin-top:12px">
-        <strong style="font-size:12.5px;color:var(--ink-muted)">Quick Preferences (shown bold on kitchen ticket)</strong>
+      <div style="margin-top:var(--space-3)">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Preferences (shown on kitchen ticket)</strong>
         <div class="chip-wrap" id="dietary-chips">
-          <button class="chip-sel" data-tag="Mild / Non-Spicy" type="button">😌 Mild / Non-Spicy</button>
-          <button class="chip-sel" data-tag="Extra Spicy" type="button">🌶 Extra Spicy</button>
-          <button class="chip-sel" data-tag="Jain (No Onion/Garlic)" type="button">🙏 Jain</button>
-          <button class="chip-sel" data-tag="Less Oil" type="button">💧 Less Oil</button>
-          <button class="chip-sel danger" data-tag="Allergy Alert" type="button">⚠️ Allergy</button>
+          <button class="chip-sel" data-tag="Mild / Non-Spicy" type="button">Mild</button>
+          <button class="chip-sel" data-tag="Extra Spicy" type="button">Extra spicy</button>
+          <button class="chip-sel" data-tag="Jain (No Onion/Garlic)" type="button">Jain</button>
+          <button class="chip-sel" data-tag="Less Oil" type="button">Less oil</button>
+          <button class="chip-sel danger" data-tag="Allergy Alert" type="button">Allergy</button>
         </div>
       </div>
 
-      <div style="margin-top:10px">
-        <strong style="font-size:12.5px;color:var(--ink-muted)">Serving Preference</strong>
+      <div style="margin-top:var(--space-3)">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Serving preference</strong>
         <div class="chip-wrap" id="serve-chips">
           <button class="chip-sel on" data-serve="Serve as ready" type="button">As ready</button>
           <button class="chip-sel" data-serve="Drinks first" type="button">Drinks first</button>
@@ -194,19 +195,19 @@
         </div>
       </div>
 
-      <label style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface-warm);border:1px solid var(--brand-border);font-size:13px;font-weight:700;cursor:pointer">
-        <span>🛍 Pack as Takeaway / Parcel (+₹<span id="pack-fee-lbl">10</span>/item)</span>
+      <label style="display:flex;align-items:center;justify-content:space-between;margin-top:var(--space-3);padding:var(--space-3);border-radius:var(--radius-sm);background:var(--surface-warm);border:1px solid var(--brand-border);font-size:13px;font-weight:600;cursor:pointer">
+        <span>Pack as takeaway (+₹<span id="pack-fee-lbl">10</span>/item)</span>
         <input type="checkbox" id="parcel-toggle" style="width:18px;height:18px;accent-color:var(--brand)" />
       </label>
 
-      <div style="margin-top:12px;display:flex;gap:8px">
-        <input class="input" id="promo-input" placeholder="Promo code (e.g. WELCOME10)" style="text-transform:uppercase;min-height:38px" />
-        <button class="btn btn-outline btn-sm" id="btn-apply-promo" type="button" style="min-height:38px">Apply</button>
+      <div style="margin-top:var(--space-3);display:flex;gap:var(--space-2)">
+        <input class="input" id="promo-input" placeholder="Promo code (e.g. WELCOME10)" style="min-height:40px" aria-label="Promo code" />
+        <button class="btn btn-outline btn-sm" id="btn-apply-promo" type="button" style="min-height:40px">Apply</button>
       </div>
-      <div id="promo-feedback" style="font-size:12px;margin-top:4px"></div>
+      <div id="promo-feedback" style="font-size:12px;margin-top:var(--space-1);min-height:1lh"></div>
 
-      <div style="margin-top:12px">
-        <strong style="font-size:12.5px;color:var(--ink-muted)">Staff Appreciation / Tip (optional)</strong>
+      <div style="margin-top:var(--space-3)">
+        <strong style="font-size:12.5px;color:var(--ink-muted)">Tip (optional)</strong>
         <div class="chip-grid" id="tip-chips">
           <button class="chip-sel on" data-tip="0" type="button">₹0</button>
           <button class="chip-sel" data-tip="20" type="button">₹20</button>
@@ -215,100 +216,97 @@
         </div>
       </div>
 
-      <div class="field" style="margin-top:12px">
-        <label>Your name, mobile (for Rewards pts) &amp; kitchen instructions</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <input class="input" id="guest-name" placeholder="Name" style="min-height:38px" />
-          <input class="input" id="guest-phone" inputmode="tel" placeholder="10-digit Mobile (pts)" style="min-height:38px" />
-          <input class="input" id="order-notes" placeholder="e.g. Peanut allergy, no ice" style="min-height:38px;grid-column:1/-1" />
+      <div class="field" style="margin-top:var(--space-3)">
+        <label for="guest-name">Name, mobile (for rewards), and kitchen notes</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)">
+          <input class="input" id="guest-name" autocomplete="name" placeholder="Name" style="min-height:40px" />
+          <input class="input" id="guest-phone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile" style="min-height:40px" />
+          <input class="input" id="order-notes" placeholder="Example: peanut allergy, no ice" style="min-height:40px;grid-column:1/-1" />
         </div>
       </div>
 
-      <div class="field" id="delivery-addr-field" style="margin-top:10px;display:none">
-        <label>🛵 Delivery Address &amp; Landmark</label>
-        <input class="input" id="delivery-address" placeholder="Flat / house #, street, landmark" style="min-height:38px" />
+      <div class="field" id="delivery-addr-field" style="margin-top:var(--space-3);display:none">
+        <label for="delivery-address">Delivery address and landmark</label>
+        <input class="input" id="delivery-address" autocomplete="street-address" placeholder="Flat, street, landmark" style="min-height:40px" />
       </div>
 
-      <div id="loyalty-cart-bar" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--green-soft);border:1px solid #6EE7B7;font-size:12.5px"></div>
+      <div id="loyalty-cart-bar" style="display:none;margin-top:var(--space-3);padding:var(--space-3);border-radius:var(--radius-sm);background:var(--green-soft);border:1px solid var(--green-border);font-size:12.5px"></div>
 
-      <div class="field" id="pin-field" style="margin-top:10px;display:none">
-        <label>🔒 4-digit Table PIN (ask your server — prevents prank orders)</label>
-        <input class="input tnum" id="table-pin-input" maxlength="6" inputmode="numeric" placeholder="e.g. 4218" style="min-height:38px;letter-spacing:0.2em;font-weight:800" />
+      <div class="field" id="pin-field" style="margin-top:var(--space-3);display:none">
+        <label for="table-pin-input">4-digit table PIN (ask staff)</label>
+        <input class="input tnum" id="table-pin-input" maxlength="6" inputmode="numeric" placeholder="4218" style="min-height:40px;font-weight:700" />
       </div>
 
-      <div id="cart-totals" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-strong);font-size:13.5px"></div>
-      <button class="btn btn-primary" id="btn-confirm-order" style="width:100%;margin-top:14px;min-height:48px;font-size:15px" type="button">🚀 Launch Order to Kitchen</button>
+      <div id="cart-totals" style="margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px dashed var(--border-strong);font-size:13.5px"></div>
+      <button class="btn btn-primary" id="btn-confirm-order" style="width:100%;margin-top:var(--space-4);min-height:48px;font-size:15px" type="button">Place order</button>
     </div>
   </div>
 
-  <!-- Call Waiter Sheet (Expanded real-world reasons) -->
   <div class="sheet-backdrop" id="waiter-sheet">
     <div class="sheet-box">
       <div class="sheet-handle"></div>
-      <div class="modal-head">
-        <h3>Call waiter to Table <span id="waiter-tbl">7</span></h3>
-        <button class="btn btn-ghost btn-sm" id="btn-close-waiter" type="button">✕</button>
+      <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+        <h2 style="margin:0;font-size:20px">Call waiter to Table <span id="waiter-tbl">7</span></h2>
+        <button class="btn btn-ghost btn-sm" id="btn-close-waiter" type="button" aria-label="Close">Close</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-        <button class="btn btn-outline" data-reason="Water refill" type="button">💧 Water</button>
-        <button class="btn btn-outline" data-reason="Extra plates / cutlery" type="button">🍽 Cutlery</button>
-        <button class="btn btn-outline" data-reason="Tissues / napkins" type="button">🧻 Tissues</button>
-        <button class="btn btn-outline" data-reason="Extra sauce / chutney" type="button">🥫 Extra Sauce</button>
-        <button class="btn btn-outline" data-reason="Clean table" type="button">✨ Clean Table</button>
-        <button class="btn btn-outline" data-reason="Pack leftovers" type="button">🛍 Pack Leftovers</button>
-        <button class="btn btn-outline" data-reason="Baby / high chair" type="button">👶 Baby Chair</button>
-        <button class="btn btn-outline" data-reason="Urgent order change" type="button">🙋 Order Help</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)">
+        <button class="btn btn-outline" data-reason="Water refill" type="button">Water</button>
+        <button class="btn btn-outline" data-reason="Extra plates / cutlery" type="button">Cutlery</button>
+        <button class="btn btn-outline" data-reason="Tissues / napkins" type="button">Tissues</button>
+        <button class="btn btn-outline" data-reason="Extra sauce / chutney" type="button">Extra sauce</button>
+        <button class="btn btn-outline" data-reason="Clean table" type="button">Clean table</button>
+        <button class="btn btn-outline" data-reason="Pack leftovers" type="button">Pack leftovers</button>
+        <button class="btn btn-outline" data-reason="Baby / high chair" type="button">Baby chair</button>
+        <button class="btn btn-outline" data-reason="Urgent order change" type="button">Order help</button>
       </div>
     </div>
   </div>
 
-  <!-- Loyalty Rewards & 5-Stamp Card Sheet -->
   <div class="sheet-backdrop" id="loyalty-sheet">
     <div class="sheet-box">
       <div class="sheet-handle"></div>
-      <div class="modal-head">
-        <h3>🎁 Rewards &amp; Stamp Card</h3>
-        <button class="btn btn-ghost btn-sm" id="close-loyalty-sheet" type="button">✕</button>
+      <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-2)">
+        <h2 style="margin:0;font-size:20px">Rewards and stamp card</h2>
+        <button class="btn btn-ghost btn-sm" id="close-loyalty-sheet" type="button" aria-label="Close">Close</button>
       </div>
-      <p style="font-size:13px;color:var(--ink-muted);margin:0 0 10px">Earn <strong>1 point for every ₹20</strong> spent. Redeem points right in your cart!</p>
-      <div style="display:flex;gap:8px">
-        <input class="input tnum" id="loy-phone" inputmode="tel" placeholder="Enter 10-digit mobile" style="min-height:40px" />
+      <p style="font-size:13px;color:var(--ink-muted);margin:0 0 var(--space-3)">Earn <strong>1 point for every ₹20</strong> spent. Redeem points in your cart.</p>
+      <div style="display:flex;gap:var(--space-2)">
+        <input class="input tnum" id="loy-phone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile" style="min-height:40px" aria-label="Mobile number" />
         <button class="btn btn-primary btn-sm" id="loy-check-btn" type="button">Check</button>
       </div>
-      <div id="loy-result" style="margin-top:14px"></div>
+      <div id="loy-result" style="margin-top:var(--space-3)"></div>
     </div>
   </div>
 
-  <!-- Table Booking & Walk-In Waitlist Sheet -->
   <div class="sheet-backdrop" id="booking-sheet">
     <div class="sheet-box">
       <div class="sheet-handle"></div>
-      <div class="modal-head">
-        <h3>📅 Reserve Table / Waitlist</h3>
-        <button class="btn btn-ghost btn-sm" id="close-booking-sheet" type="button">✕</button>
+      <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+        <h2 style="margin:0;font-size:20px">Book table or waitlist</h2>
+        <button class="btn btn-ghost btn-sm" id="close-booking-sheet" type="button" aria-label="Close">Close</button>
       </div>
-      <form id="guest-res-form" style="display:flex;flex-direction:column;gap:9px;margin-bottom:16px">
-        <strong style="font-size:13px">Book a Future Table</strong>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <input class="input" name="guest_name" placeholder="Your name" required style="min-height:38px" />
-          <input class="input" name="guest_phone" inputmode="tel" placeholder="Mobile" style="min-height:38px" />
-          <input class="input" name="slot_time" type="time" value="20:00" required style="min-height:38px" />
-          <input class="input" name="party_size" type="number" min="1" max="20" value="4" style="min-height:38px" />
+      <form id="guest-res-form" style="display:flex;flex-direction:column;gap:var(--space-2);margin-bottom:var(--space-4)">
+        <strong style="font-size:13px">Book a table</strong>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)">
+          <input class="input" name="guest_name" autocomplete="name" placeholder="Your name" required style="min-height:40px" />
+          <input class="input" name="guest_phone" inputmode="tel" autocomplete="tel" placeholder="Mobile" style="min-height:40px" />
+          <input class="input" name="slot_time" type="time" value="20:00" required style="min-height:40px" />
+          <input class="input" name="party_size" type="number" min="1" max="20" value="4" style="min-height:40px" />
         </div>
-        <button class="btn btn-primary btn-sm" type="submit">Confirm Reservation</button>
+        <button class="btn btn-primary btn-sm" type="submit">Confirm booking</button>
       </form>
-      <div style="border-top:1px dashed var(--border-strong);padding-top:12px">
-        <strong style="font-size:13px;display:block;margin-bottom:6px">Standing Outside? Join Live Waitlist</strong>
-        <form id="guest-wait-form" style="display:grid;grid-template-columns:1.5fr 1fr;gap:8px">
-          <input class="input" name="guest_name" placeholder="Your name" required style="min-height:38px" />
-          <input class="input" name="party_size" type="number" min="1" max="16" value="2" style="min-height:38px" />
-          <button class="btn btn-dark btn-sm" type="submit" style="grid-column:1/-1">Get Waitlist Token #</button>
+      <div style="border-top:1px dashed var(--border-strong);padding-top:var(--space-3)">
+        <strong style="font-size:13px;display:block;margin-bottom:var(--space-2)">Join live waitlist</strong>
+        <form id="guest-wait-form" style="display:grid;grid-template-columns:1.5fr 1fr;gap:var(--space-2)">
+          <input class="input" name="guest_name" autocomplete="name" placeholder="Your name" required style="min-height:40px" />
+          <input class="input" name="party_size" type="number" min="1" max="16" value="2" style="min-height:40px" />
+          <button class="btn btn-dark btn-sm" type="submit" style="grid-column:1/-1">Get waitlist token</button>
         </form>
-        <div id="guest-wait-msg" style="margin-top:8px;font-size:13px"></div>
+        <div id="guest-wait-msg" style="margin-top:var(--space-2);font-size:13px"></div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/guest.js?v=31"></script>
+  <script type="module" src="/js/guest.js?v=34"></script>
 </body>
 </html>

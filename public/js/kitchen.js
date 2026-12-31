@@ -8,7 +8,7 @@ import {
   timeAgo,
   toast,
 } from '/js/api.js';
-import { mountRestNav } from '/js/rest-nav.js?v=12';
+import { mountRestNav } from '/js/rest-nav.js?v=33';
 
 const slug = getSlugFromPath();
 mountRestNav({ active: 'kitchen' });
@@ -51,10 +51,10 @@ function renderAlerts() {
       (a) => `
       <div class="kds-alert ${a.alert_type === 'bill' ? 'bill' : ''}">
         <div>
-          <strong>${a.alert_type === 'bill' ? '🧾 Bill Requested' : '🔔 Waiter Called'} — Table ${a.table_number}</strong>
+          <strong>${a.alert_type === 'bill' ? 'Bill Requested' : 'Waiter Called'}: Table ${a.table_number}</strong>
           <div style="font-size:13px;opacity:0.9">${esc(a.reason)} • ${timeAgo(a.created_at)}</div>
         </div>
-        <button class="btn btn-sm" style="background:#fff;color:#111" data-ack="${a.id}" type="button">Acknowledge</button>
+        <button class="btn btn-dark btn-sm" data-ack="${a.id}" type="button">Acknowledge</button>
       </div>`
     )
     .join('');
@@ -82,7 +82,7 @@ function renderTickets() {
   document.getElementById('kds-counts').textContent = `${filtered.length} active (${newC} new, ${cookC} cooking, ${readyC} ready)`;
 
   if (!filtered.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:#94a3b8"><div style="font-size:48px;margin-bottom:8px">✨</div><h2 style="margin:0;color:#e2e8f0">Kitchen is all caught up</h2><p>New QR orders will appear here instantly with a chime.</p></div>`;
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:80px 20px;color:var(--ink-soft)"><div style="font-size:48px;margin-bottom:8px"></div><h2 style="margin:0;color:var(--ink)">Kitchen is all caught up</h2><p>New QR orders will appear here instantly with a chime.</p></div>`;
     return;
   }
 
@@ -111,7 +111,7 @@ function renderTickets() {
       const nextBtn =
         o.status === 'new'
           ? cookLocked
-            ? `<button class="btn btn-primary btn-cook-locked" data-status="${o.id}:cooking" data-cook-lock="${o.id}" data-until="${editableUntil}" disabled title="Locked until guest's 120s edit window ends" type="button">🔒 Wait <span class="tnum">${fmtLock(msLeft)}</span></button>`
+            ? `<button class="btn btn-primary btn-cook-locked" data-status="${o.id}:cooking" data-cook-lock="${o.id}" data-until="${editableUntil}" disabled title="Locked until guest's 120s edit window ends" type="button">Wait <span class="tnum">${fmtLock(msLeft)}</span></button>`
             : `<button class="btn btn-primary" data-status="${o.id}:cooking" type="button">Start Cooking</button>`
           : o.status === 'cooking'
           ? `<button class="btn btn-green" data-status="${o.id}:ready" type="button">Mark Ready</button>`
@@ -121,8 +121,8 @@ function renderTickets() {
         <article class="ticket stagger-in ${o.status} ${ageMin >= 12 && o.status !== 'ready' ? 'late' : ''} ${isFlash ? 'ticket-updated-flash' : ''}" style="animation-delay:${idx * 35}ms">
           <div class="ticket-head">
             <div>
-              <h2>Table ${o.table_number} ${o.round_num > 1 ? `<span class="pill pill-new" style="font-size:10px;padding:2px 7px;vertical-align:middle">ROUND ${o.round_num}</span>` : ''}</h2>
-              <small>${esc(o.order_code)} • ${o.source === 'waiter_pos' ? 'POS' : 'QR'}${o.modified_at ? ` • <strong style="color:#FDBA74">UPDATED</strong>` : ''}${o.guest_name ? ` • ${esc(o.guest_name)}` : ''}${o.delivery_address ? ` • 🛵 ${esc(o.delivery_address)}` : ''}</small>
+              <h2>Table ${o.table_number} ${o.round_num > 1 ? `<span class="pill pill-new" style="font-size:11px;padding:2px 7px;vertical-align:middle">ROUND ${o.round_num}</span>` : ''}</h2>
+              <small>${esc(o.order_code)} • ${o.source === 'waiter_pos' ? 'POS' : 'QR'}${o.modified_at ? ` • <strong style="color:#FDBA74">UPDATED</strong>` : ''}${o.guest_name ? ` • ${esc(o.guest_name)}` : ''}${o.delivery_address ? ` • ${esc(o.delivery_address)}` : ''}</small>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
               <span class="timer-badge tnum ${lateClass}">${timeAgo(o.created_at)}</span>
@@ -133,8 +133,8 @@ function renderTickets() {
             o.dietary_tags || o.serve_pref || o.is_parcel
               ? `<div class="ticket-meta-flags">
                   ${o.dietary_tags ? o.dietary_tags.split(',').map((t) => `<span class="${/allergy|jain/i.test(t) ? 'flag-allergy' : 'flag-pref'}">${esc(t)}</span>`).join('') : ''}
-                  ${o.serve_pref ? `<span class="flag-pref">🍽 ${esc(o.serve_pref)}</span>` : ''}
-                  ${o.order_mode === 'delivery' ? `<span class="flag-allergy" style="background:#7C3AED">🛵 DELIVERY</span>` : o.order_mode === 'takeaway' || o.is_parcel ? `<span class="flag-allergy" style="background:#1D4ED8">🛍 TAKEAWAY</span>` : ''}
+                  ${o.serve_pref ? `<span class="flag-pref">${esc(o.serve_pref)}</span>` : ''}
+                  ${o.order_mode === 'delivery' ? `<span class="flag-allergy" style="background:var(--violet);color:var(--ink-strong)">DELIVERY</span>` : o.order_mode === 'takeaway' || o.is_parcel ? `<span class="flag-allergy" style="background:var(--blue-dark);color:var(--ink-strong)">TAKEAWAY</span>` : ''}
                 </div>`
               : ''
           }
@@ -155,10 +155,10 @@ function renderTickets() {
               )
               .join('')}
           </div>
-          ${cookLocked ? `<div class="lock-hold-bar" data-lock-bar="${o.id}">✏️ Guest can still edit/cancel for <strong class="tnum">${fmtLock(msLeft)}</strong> — cooking unlocks automatically</div>` : ''}
+          ${cookLocked ? `<div class="lock-hold-bar" data-lock-bar="${o.id}">Guest can still edit/cancel for <strong class="tnum">${fmtLock(msLeft)}</strong>: cooking unlocks automatically</div>` : ''}
           ${o.notes ? `<div class="ticket-order-note">Note: ${esc(o.notes)}</div>` : ''}
           <div class="ticket-foot">
-            <a class="btn btn-outline btn-sm" style="flex:0 0 auto;min-height:42px" href="/r/${esc(slug)}/print/kot/${o.id}" target="_blank" title="Print 80mm KOT">🖨 KOT</a>
+            <a class="btn btn-outline btn-sm" style="flex:0 0 auto;min-height:42px" href="/r/${esc(slug)}/print/kot/${o.id}" target="_blank" title="Print 80mm KOT">KOT</a>
             ${nextBtn}
           </div>
         </article>`;
@@ -181,13 +181,13 @@ function renderTickets() {
           body: { status },
         });
         if (status === 'ready') {
-          toast('Order marked READY — TV Board & WhatsApp log updated!', 'ok');
+          toast('Order marked READY: TV Board & WhatsApp log updated!', 'ok');
           if (resp.waReadyUrl) {
             const strip = document.getElementById('alert-strip');
             const banner = document.createElement('div');
             banner.className = 'kds-alert bill';
             banner.style.animation = 'none';
-            banner.innerHTML = `<div><strong>📱 WhatsApp Ready Notification</strong><div style="font-size:12px">Tap to send "Order Ready" directly to guest via WhatsApp</div></div><a class="btn btn-green btn-sm" href="${esc(resp.waReadyUrl)}" target="_blank">Send on WhatsApp ↗</a>`;
+            banner.innerHTML = `<div><strong>WhatsApp Ready Notification</strong><div style="font-size:12px">Tap to send "Order Ready" directly to guest via WhatsApp</div></div><a class="btn btn-green btn-sm" href="${esc(resp.waReadyUrl)}" target="_blank">Send on WhatsApp</a>`;
             strip.prepend(banner);
             setTimeout(() => banner.remove(), 14000);
           }
@@ -213,7 +213,7 @@ function renderRecall() {
       (o) => `
       <div class="recall-chip">
         <span><strong>Table ${o.table_number}</strong> • ${esc(o.order_code)} (${o.items.length} items)</span>
-        <button class="btn btn-outline btn-sm" style="min-height:28px;font-size:11.5px;background:transparent;color:#fff;border-color:#475569" data-recall="${o.id}" type="button">Recall</button>
+        <button class="btn btn-outline btn-sm" style="min-height:28px;font-size:11.5px;background:transparent;color:var(--ink-strong);border-color:#475569" data-recall="${o.id}" type="button">Recall</button>
       </div>`
     )
     .join('');
@@ -239,7 +239,7 @@ document.querySelectorAll('#station-tabs .st-tab').forEach((btn) => {
 
 document.getElementById('sound-btn').onclick = () => {
   state.sound = !state.sound;
-  document.getElementById('sound-btn').textContent = state.sound ? '🔔 Sound On' : '🔇 Muted';
+  document.getElementById('sound-btn').textContent = state.sound ? 'Sound On' : 'Muted';
   if (state.sound) playChime('order');
 };
 
@@ -256,13 +256,13 @@ connectEvents(
       if (!state.updatedFlashIds) state.updatedFlashIds = new Set();
       state.updatedFlashIds.add(o.id);
       setTimeout(() => state.updatedFlashIds.delete(o.id), 4500);
-      toast(`✏️ UPDATED: Table ${o.table_number} (${o.order_code}) modified by guest!`, 'err');
+      toast(`UPDATED: Table ${o.table_number} (${o.order_code}) modified by guest!`, 'err');
       loadKitchen();
     },
     order_updated: () => loadKitchen(),
     alert_created: (a) => {
       if (state.sound) playChime('alert');
-      toast(`${a.alert_type === 'bill' ? 'Bill requested' : 'Waiter called'} — Table ${a.table_number}`, 'err');
+      toast(`${a.alert_type === 'bill' ? 'Bill requested' : 'Waiter called'}: Table ${a.table_number}`, 'err');
       loadKitchen();
     },
     alert_resolved: () => loadKitchen(),
@@ -304,7 +304,7 @@ setInterval(() => {
         pill.textContent = 'New';
       }
       if (state.sound) playChime('order');
-      toast(`Order #${oid} locked in — ready to start cooking!`, 'ok');
+      toast(`Order #${oid} locked in: ready to start cooking!`, 'ok');
     } else {
       const s = Math.ceil(left / 1000);
       const txt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

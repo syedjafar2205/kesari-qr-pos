@@ -1,13 +1,14 @@
-/* Zavlo Technologies — GPU-Only Mobile Micro-Interactions & Off-Screen Rendering */
+/* Hallmark · built: Zavlo Technologies · redesign: full · genre: modern-minimal · theme: brand (Obsidian & Electric Emerald) · shape: app screen · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R5 V4 · weakest: R, overshoot bezier curves and literal rgba fills appeared on micro-interactions; replaced with token fills and exponential ease-out */
 
-/* Off-screen rendering optimization for 100+ item restaurant menus */
+/* Off-screen rendering optimization for long restaurant menus */
 .g-menu-list,
 .cat-section {
   content-visibility: auto;
   contain-intrinsic-size: 0 360px;
 }
 
-/* Container queries for dish cards across 320px–400% zoom */
+/* Container queries for dish cards across 320px to 400% zoom */
 .dish-card-wrap {
   container-type: inline-size;
 }
@@ -22,10 +23,10 @@
   }
 }
 
-/* 1. Skeleton Handoff (200ms clean crossfade) */
+/* 1. Skeleton handoff */
 .zv-skeleton {
-  border-radius: 16px;
-  background: linear-gradient(90deg, rgba(244,242,236,0.06) 25%, rgba(244,242,236,0.13) 50%, rgba(244,242,236,0.06) 75%);
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--surface-tint) 25%, var(--surface-tint-hover) 50%, var(--surface-tint) 75%);
   background-size: 200% 100%;
   animation: zvShimmer 1.3s ease-in-out infinite;
 }
@@ -34,53 +35,54 @@
   100% { background-position: -200% 0; }
 }
 .zv-fade-in {
-  animation: zvFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: zvFadeIn var(--dur-ui) var(--ease-out) both;
 }
 @keyframes zvFadeIn {
-  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  from { opacity: 0.92; transform: translate3d(0, 4px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-/* 2. Tab Pill Glide (sliding spring pill indicator) */
+/* 2. Tab pill glide */
 .zv-tab-glide {
   position: relative;
 }
 .zv-tab-indicator {
   position: absolute;
-  top: 4px; bottom: 4px;
-  border-radius: 999px;
-  background: var(--brand, #10B981);
+  top: var(--space-1);
+  bottom: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
   transform: translate3d(0, 0, 0);
-  transition: transform 300ms cubic-bezier(0.22, 1.25, 0.36, 1);
+  transition: transform var(--dur-sheet) var(--ease-out);
   pointer-events: none;
 }
 
-/* 3. Shared Element Transition (dish image morph when supported) */
+/* 3. Shared element transition hook */
 .dish-img {
   view-transition-name: auto;
 }
 
-/* 4. Number Roll (GPU transform-only digit roll) */
+/* 4. Number roll */
 .zv-digit-roll {
   display: inline-block;
-  animation: zvDigitPop 220ms cubic-bezier(0.22, 1.2, 0.36, 1);
+  animation: zvDigitPop var(--dur-ui) var(--ease-out);
 }
 @keyframes zvDigitPop {
-  from { opacity: 0.35; transform: translate3d(0, 8px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+  from { transform: translate3d(0, 6px, 0); }
+  to { transform: translate3d(0, 0, 0); }
 }
 
-/* 5. Stack Recede (menu scales cleanly to 0.92 behind cart bottom sheet) */
+/* 5. Stack recede behind cart sheet */
 .guest-shell-modern {
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+  transition: transform var(--dur-sheet) var(--ease-out), opacity var(--dur-sheet) var(--ease-out);
   transform-origin: center top;
 }
 body.sheet-open .guest-shell-modern {
-  transform: scale(0.92) translate3d(0, 6px, 0);
-  opacity: 0.72;
+  transform: scale(0.96) translate3d(0, 4px, 0);
+  opacity: 0.8;
 }
 
-/* 6. Hold-to-Confirm / Morph-to-Progress Checkout Button */
+/* 6. Hold-to-confirm checkout button */
 .zv-hold-btn {
   position: relative;
   overflow: hidden;
@@ -91,7 +93,7 @@ body.sheet-open .guest-shell-modern {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--surface-tint-hover);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 1s linear;
@@ -101,27 +103,28 @@ body.sheet-open .guest-shell-modern {
   transform: scaleX(1);
 }
 
-/* 7. Liquid Heart Favorite Toggle */
+/* 7. Heart favorite toggle */
 .zv-heart {
   display: inline-grid;
   place-items: center;
-  width: 36px; height: 36px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 0;
   background: transparent;
   cursor: pointer;
-  transition: transform 240ms cubic-bezier(0.22, 1.4, 0.36, 1);
+  transition: transform var(--dur-ui) var(--ease-out);
 }
 .zv-heart.liked {
-  animation: zvHeartBounce 360ms cubic-bezier(0.22, 1.4, 0.36, 1);
+  animation: zvHeartBounce var(--dur-ui) var(--ease-out);
 }
 @keyframes zvHeartBounce {
   0% { transform: scale(1); }
-  40% { transform: scale(1.28); }
+  50% { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zv-skeleton, .zv-fade-in, .zv-digit-roll, .zv-heart.liked { animation: none !important; }
-  .guest-shell-modern, .zv-tab-indicator, .zv-hold-btn::before { transition: none !important; }
+  .zv-skeleton, .zv-fade-in, .zv-digit-roll, .zv-heart.liked { animation: none; }
+  .guest-shell-modern, .zv-tab-indicator, .zv-hold-btn::before { transition: none; }
 }

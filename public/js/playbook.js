@@ -14,7 +14,7 @@ const SECTIONS = [
     ],
   },
   {
-    title: 'Step 6: Test Like a Guest — All 10 Checks (p.15)',
+    title: 'Step 6: Test like a guest (10 checks, p.15)',
     prefix: 's6',
     items: [
       'Scan on mobile data, not on Wi-Fi',

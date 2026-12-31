@@ -6,48 +6,52 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Owner Dashboard — Kesari Cafe</title>
-  <meta name="theme-color" content="#0F172A" />
+  <title>Owner Dashboard: Kesari Cafe</title>
+  <meta name="description" content="Manage live orders, floor tables, menu items, bookings, staff accounts, QR codes, and restaurant settings." />
+  <meta name="theme-color" content="#091310" />
   <link rel="manifest" href="/manifest-owner.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-owner.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-owner.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=32" />
-  <link rel="stylesheet" href="/css/editorial.css?v=32" />
-  <link rel="stylesheet" href="/css/flagship.css?v=32" />
-  <link rel="stylesheet" href="/css/admin.css?v=32" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css?v=33" />
+  <link rel="stylesheet" href="/css/base.css?v=34" />
+  <link rel="stylesheet" href="/css/editorial.css?v=33" />
+  <link rel="stylesheet" href="/css/flagship.css?v=33" />
+  <link rel="stylesheet" href="/css/admin.css?v=33" />
 </head>
 <body>
-  <!-- Auth Gate -->
   <div class="login-wrap" id="login-view" style="display:none">
     <div class="login-card">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-4)">
         <span class="brand-dot" id="login-dot">K</span>
         <div>
-          <strong style="font-size:19px" id="login-title">Restaurant Admin</strong>
-          <div style="font-size:12.5px;color:var(--ink-muted)">Owner &amp; Counter Sign In</div>
+          <strong style="font-size:19px" id="login-title">Restaurant admin</strong>
+          <div style="font-size:13px;color:var(--ink-muted)">Owner and staff sign in</div>
         </div>
       </div>
-      <form id="login-form" style="display:flex;flex-direction:column;gap:12px">
+      <form id="login-form" style="display:flex;flex-direction:column;gap:var(--space-3)">
         <div class="field">
-          <label>Email</label>
-          <input class="input" id="login-email" type="email" required value="owner@kesaricafe.demo" />
+          <label for="login-email">Email</label>
+          <input class="input" id="login-email" type="email" autocomplete="username" required value="owner@kesaricafe.demo" />
         </div>
         <div class="field">
-          <label>Password</label>
-          <input class="input" id="login-pass" type="password" required placeholder="Enter password" />
+          <label for="login-pass">Password</label>
+          <input class="input" id="login-pass" type="password" autocomplete="current-password" required placeholder="Enter password" />
         </div>
-        <button class="btn btn-primary" type="submit" style="width:100%">Sign In</button>
+        <button class="btn btn-primary" type="submit" style="width:100%">Sign in</button>
       </form>
-      <div id="demo-creds-box" style="margin-top:16px;padding:12px;background:var(--surface-warm);border-radius:12px;font-size:12px;color:var(--ink-muted)">
-        <strong>Demo Accounts (This Restaurant):</strong><br/>
+      <div id="demo-creds-box" style="margin-top:var(--space-4);padding:var(--space-3);background:var(--surface-warm);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;color:var(--ink-muted)">
+        <strong>Demo accounts:</strong><br/>
         Owner: <code id="hint-owner-email">owner@kesaricafe.demo</code> / <code id="hint-owner-pass">kesari123</code><br/>
         Staff: <code id="hint-staff-email">kitchen@kesaricafe.demo</code> / <code>staff123</code>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button class="btn btn-outline btn-sm" id="fill-owner" type="button">Fill Owner</button>
-          <button class="btn btn-outline btn-sm" id="fill-staff" type="button">Fill Staff</button>
+        <div style="display:flex;gap:var(--space-2);margin-top:var(--space-2)">
+          <button class="btn btn-outline btn-sm" id="fill-owner" type="button">Fill owner</button>
+          <button class="btn btn-outline btn-sm" id="fill-staff" type="button">Fill staff</button>
         </div>
       </div>
-      <div id="back-to-demo-hub" style="text-align:center;margin-top:14px"><a href="/" style="font-size:13px;color:var(--brand);font-weight:700">← All 3 Restaurants</a></div>
+      <div id="back-to-demo-hub" style="text-align:center;margin-top:var(--space-4)"><a href="/" style="font-size:13px;color:var(--brand-ink);font-weight:600">All demo restaurants</a></div>
       <script>
         if (window.__ZAVLO_TENANT__) {
           document.getElementById('demo-creds-box')?.remove();
@@ -57,7 +61,6 @@
     </div>
   </div>
 
-  <!-- Dashboard App -->
   <div class="admin-shell" id="app-view" style="display:none">
     <aside class="sidebar">
       <div class="sb-brand">
@@ -67,143 +70,139 @@
           <small id="sb-role">Owner</small>
         </div>
       </div>
-      <button class="sb-nav active" data-view="overview" type="button">📊 Overview</button>
-      <button class="sb-nav" data-view="analytics" type="button">📈 Analytics Pro</button>
-      <button class="sb-nav" data-view="tables" type="button">🪑 3D Floor &amp; Billing</button>
-      <button class="sb-nav" data-view="bookings" type="button">📅 Bookings &amp; Queue</button>
-      <button class="sb-nav" data-view="pos" type="button">🧑‍🍳 Waiter POS</button>
-      <button class="sb-nav" data-view="orders" type="button">🧾 Orders History</button>
-      <button class="sb-nav" data-view="menu" type="button">🍛 Menu &amp; Modifiers</button>
-      <button class="sb-nav" data-view="inventory" type="button">📦 Inventory &amp; P&amp;L</button>
-      <button class="sb-nav" data-view="staff" type="button">👥 Staff &amp; Tips</button>
-      <button class="sb-nav" data-view="promos" type="button">🏷 Promo Codes</button>
-      <button class="sb-nav" data-view="campaigns" type="button">📣 WA Campaigns</button>
-      <button class="sb-nav" data-view="whatsapp" type="button">💬 WhatsApp Layer</button>
-      <button class="sb-nav" data-view="reviews" type="button">⭐ Reviews &amp; Guests</button>
-      <button class="sb-nav" data-view="zreport" type="button">🧮 Day Close / Z-Report</button>
-      <button class="sb-nav" data-view="reports" type="button">📄 Monthly Report</button>
-      <button class="sb-nav" data-view="settings" type="button">⚙️ Settings &amp; Brand</button>
+      <button class="sb-nav active" data-view="overview" type="button">Overview</button>
+      <button class="sb-nav" data-view="analytics" type="button">Analytics</button>
+      <button class="sb-nav" data-view="tables" type="button">Floor and billing</button>
+      <button class="sb-nav" data-view="bookings" type="button">Bookings and queue</button>
+      <button class="sb-nav" data-view="pos" type="button">Waiter POS</button>
+      <button class="sb-nav" data-view="orders" type="button">Orders history</button>
+      <button class="sb-nav" data-view="menu" type="button">Menu and modifiers</button>
+      <button class="sb-nav" data-view="inventory" type="button">Inventory and P&amp;L</button>
+      <button class="sb-nav" data-view="staff" type="button">Staff and tips</button>
+      <button class="sb-nav" data-view="promos" type="button">Promo codes</button>
+      <button class="sb-nav" data-view="campaigns" type="button">WA campaigns</button>
+      <button class="sb-nav" data-view="whatsapp" type="button">WhatsApp layer</button>
+      <button class="sb-nav" data-view="reviews" type="button">Reviews and guests</button>
+      <button class="sb-nav" data-view="zreport" type="button">Day close / Z-report</button>
+      <button class="sb-nav" data-view="reports" type="button">Monthly report</button>
+      <button class="sb-nav" data-view="settings" type="button">Settings and brand</button>
 
       <div class="sb-foot">
-        <select class="select" id="rest-switcher" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border);min-height:36px;font-size:12.5px"></select>
-        <button class="sb-nav" id="admin-theme-btn" type="button" style="padding:7px 12px">🌙 Dark Mode</button>
-        <a class="sb-nav" id="sb-automation-link" href="#automation" style="padding:7px 12px">⚡ Automation Flow</a>
-        <a class="sb-nav" id="sb-display-link" href="#display" style="padding:7px 12px">📺 TV Pickup Board</a>
-        <a class="sb-nav" id="sb-kitchen-link" href="#kitchen" style="padding:7px 12px">🍳 Kitchen KDS</a>
-        <a class="sb-nav" id="sb-qr-link" href="#qr" style="padding:7px 12px">🖨️ Print QRs</a>
-        <button class="sb-nav" id="logout-btn" type="button" style="color:#FCA5A5">Sign out</button>
+        <select class="select" id="rest-switcher" style="min-height:36px;font-size:12.5px" aria-label="Switch restaurant"></select>
+        <button class="sb-nav" id="admin-theme-btn" type="button">Theme</button>
+        <a class="sb-nav" id="sb-automation-link" href="#automation">Automation flow</a>
+        <a class="sb-nav" id="sb-display-link" href="#display">TV pickup board</a>
+        <a class="sb-nav" id="sb-kitchen-link" href="#kitchen">Kitchen KDS</a>
+        <a class="sb-nav" id="sb-qr-link" href="#qr">Print QRs</a>
+        <button class="sb-nav" id="logout-btn" type="button" style="color:var(--red-ink)">Sign out</button>
       </div>
     </aside>
 
     <main class="admin-main">
       <div class="sec-warn no-print" id="default-pw-warn" style="display:none">
-        <span><strong>Security reminder (Step 2):</strong> Default demo password is still active. Change it in Settings before going live.</span>
+        <span><strong>Security reminder:</strong> Default demo password is active. Change it in Settings before going live.</span>
         <button class="btn btn-dark btn-sm" id="jump-sec-btn" type="button">Change password</button>
       </div>
       <div id="view-root"></div>
     </main>
   </div>
 
-  <!-- Add/Edit Dish Modal -->
   <div class="modal-backdrop" id="dish-modal">
     <div class="modal-box">
-      <div class="modal-head">
-        <h3 id="dish-modal-title">Add Dish</h3>
-        <button class="btn btn-ghost btn-sm" id="close-dish-modal" type="button">✕</button>
+      <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+        <h2 id="dish-modal-title" style="margin:0;font-size:20px">Add dish</h2>
+        <button class="btn btn-ghost btn-sm" id="close-dish-modal" type="button" aria-label="Close">Close</button>
       </div>
-      <form id="dish-form" style="display:flex;flex-direction:column;gap:11px">
+      <form id="dish-form" style="display:flex;flex-direction:column;gap:var(--space-3)">
         <input type="hidden" id="d-id" />
         <div class="form-grid">
-          <div class="field"><label>Dish name (English)</label><input class="input" id="d-name" required /></div>
-          <div class="field"><label>Telugu name (తెలుగు - optional)</label><input class="input" id="d-name-hi" /></div>
-          <div class="field"><label>Category</label><select class="select" id="d-cat" required></select></div>
-          <div class="field"><label>Price (₹)</label><input class="input" id="d-price" type="number" min="0" step="1" required /></div>
-          <div class="field"><label>Food Cost (₹) — for P&amp;L</label><input class="input" id="d-cost" type="number" min="0" step="1" value="0" /></div>
-          <div class="field"><label>Kitchen Station</label><select class="select" id="d-station">
-            <option value="kitchen">Main Kitchen</option>
-            <option value="pizza_oven">Pizza Oven</option>
-            <option value="grill">Grill &amp; Burger</option>
-            <option value="biryani">Biryani Handi</option>
-            <option value="tandoor">Tandoor &amp; Kebabs</option>
-            <option value="bar">Drinks &amp; Desserts</option>
+          <div class="field"><label for="d-name">Dish name (English)</label><input class="input" id="d-name" required /></div>
+          <div class="field"><label for="d-name-hi">Telugu name (optional)</label><input class="input" id="d-name-hi" /></div>
+          <div class="field"><label for="d-cat">Category</label><select class="select" id="d-cat" required></select></div>
+          <div class="field"><label for="d-price">Price (₹)</label><input class="input" id="d-price" type="number" min="0" step="1" required /></div>
+          <div class="field"><label for="d-cost">Food cost (₹) for P&amp;L</label><input class="input" id="d-cost" type="number" min="0" step="1" value="0" /></div>
+          <div class="field"><label for="d-station">Kitchen station</label><select class="select" id="d-station">
+            <option value="kitchen">Main kitchen</option>
+            <option value="pizza_oven">Pizza oven</option>
+            <option value="grill">Grill and burger</option>
+            <option value="biryani">Biryani handi</option>
+            <option value="tandoor">Tandoor and kebabs</option>
+            <option value="bar">Drinks and desserts</option>
           </select></div>
-          <div class="field"><label>Prep Time (mins)</label><input class="input" id="d-prep" type="number" min="1" value="10" /></div>
-          <div class="field"><label>Stock quantity</label><input class="input" id="d-stock" type="number" min="0" value="30" /></div>
-          <div class="field"><label>Spice level</label><select class="select" id="d-spice"><option value="none">None</option><option value="mild">Mild</option><option value="medium">Medium</option><option value="spicy">Spicy</option></select></div>
-          <div class="field" style="justify-content:flex-end;grid-column:1/-1;flex-direction:row;gap:18px;align-items:center">
-            <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-veg" checked /> Veg dish</label>
-            <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="d-popular" /> Mark Popular</label>
+          <div class="field"><label for="d-prep">Prep time (mins)</label><input class="input" id="d-prep" type="number" min="1" value="10" /></div>
+          <div class="field"><label for="d-stock">Stock quantity</label><input class="input" id="d-stock" type="number" min="0" value="30" /></div>
+          <div class="field"><label for="d-spice">Spice level</label><select class="select" id="d-spice"><option value="none">None</option><option value="mild">Mild</option><option value="medium">Medium</option><option value="spicy">Spicy</option></select></div>
+          <div class="field" style="justify-content:flex-start;grid-column:1/-1;flex-direction:row;gap:var(--space-4);align-items:center">
+            <label style="display:flex;gap:var(--space-2);align-items:center;cursor:pointer"><input type="checkbox" id="d-veg" checked /> Veg dish</label>
+            <label style="display:flex;gap:var(--space-2);align-items:center;cursor:pointer"><input type="checkbox" id="d-popular" /> Mark popular</label>
           </div>
         </div>
-        <div class="field"><label>Short description</label><textarea class="textarea" id="d-desc" style="min-height:54px"></textarea></div>
-        <div class="field" style="border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--surface-warm)">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <label style="margin:0">Visual Modifier / Add-on Groups (Sizes, Crusts, Extras)</label>
-            <button class="btn btn-outline btn-sm" id="add-mod-group-btn" type="button" style="min-height:28px;font-size:12px">+ Add Group</button>
+        <div class="field"><label for="d-desc">Short description</label><textarea class="textarea" id="d-desc" style="min-height:56px"></textarea></div>
+        <div class="field" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-3);background:var(--surface-warm)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-2)">
+            <label style="margin:0">Modifier groups (sizes, crusts, extras)</label>
+            <button class="btn btn-outline btn-sm" id="add-mod-group-btn" type="button">Add group</button>
           </div>
-          <div id="mod-editor-root" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div id="mod-editor-root" style="display:flex;flex-direction:column;gap:var(--space-2)"></div>
         </div>
         <div class="field">
-          <label>Photo URL — or upload your own food photo (Step 3 rule!)</label>
-          <div style="display:flex;gap:8px">
+          <label for="d-img">Photo URL or upload</label>
+          <div style="display:flex;gap:var(--space-2)">
             <input class="input" id="d-img" placeholder="/images/masala-chai.svg" />
             <label class="btn btn-outline btn-sm" style="cursor:pointer;white-space:nowrap">Upload<input type="file" id="d-file" accept="image/png,image/jpeg,image/webp" hidden /></label>
           </div>
         </div>
-        <button class="btn btn-primary" type="submit">Save Dish</button>
+        <button class="btn btn-primary" type="submit">Save dish</button>
       </form>
     </div>
   </div>
 
-  <!-- GST Bill Print Modal -->
   <div class="modal-backdrop" id="bill-modal">
     <div class="modal-box">
-      <div class="modal-head no-print">
-        <h3>Table GST Bill &amp; Settlement</h3>
-        <button class="btn btn-ghost btn-sm" id="close-bill-modal" type="button">✕</button>
+      <div class="modal-head no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+        <h2 style="margin:0;font-size:20px">Table GST bill</h2>
+        <button class="btn btn-ghost btn-sm" id="close-bill-modal" type="button" aria-label="Close">Close</button>
       </div>
       <div id="bill-modal-body"></div>
     </div>
   </div>
 
-  <!-- Native Mobile Bottom Tab Bar (visible on phones & tablets <= 980px) -->
   <nav class="mobile-dock no-print" id="mobile-dock" style="display:none" aria-label="Dashboard navigation">
-    <button class="dock-btn active" data-dock="overview" type="button"><span>📊</span><small>Home</small></button>
-    <button class="dock-btn" data-dock="tables" type="button"><span>🏠</span><small>3D Floor</small></button>
-    <button class="dock-btn" data-dock="pos" type="button"><span>🧑‍🍳</span><small>POS</small></button>
-    <button class="dock-btn" data-dock="orders" type="button"><span>🧾</span><small>Orders</small></button>
-    <button class="dock-btn" id="dock-more-btn" type="button"><span>☰</span><small>More</small></button>
+    <button class="dock-btn active" data-dock="overview" type="button">Home</button>
+    <button class="dock-btn" data-dock="tables" type="button">Floor</button>
+    <button class="dock-btn" data-dock="pos" type="button">POS</button>
+    <button class="dock-btn" data-dock="orders" type="button">Orders</button>
+    <button class="dock-btn" id="dock-more-btn" type="button">More</button>
   </nav>
 
-  <!-- Mobile More Sheet -->
   <div class="modal-backdrop" id="mobile-more-modal">
-    <div class="modal-box" style="margin-top:auto;border-radius:26px 26px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom, 0px))">
-      <div class="modal-head">
-        <h3>More Tools</h3>
-        <button class="btn btn-ghost btn-sm" id="close-more-modal" type="button">✕</button>
+    <div class="modal-box" style="margin-top:auto;border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding-bottom:calc(var(--space-6) + env(safe-area-inset-bottom, 0px))">
+      <div class="modal-head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--space-3)">
+        <h2 style="margin:0;font-size:20px">More tools</h2>
+        <button class="btn btn-ghost btn-sm" id="close-more-modal" type="button" aria-label="Close">Close</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="mobile-more-grid">
-        <button class="btn btn-outline" data-more="analytics" type="button">📈 Analytics Pro</button>
-        <button class="btn btn-outline" data-more="bookings" type="button">📅 Bookings</button>
-        <button class="btn btn-outline" data-more="inventory" type="button">📦 Inventory &amp; P&amp;L</button>
-        <button class="btn btn-outline" data-more="staff" type="button">👥 Staff &amp; Tips</button>
-        <button class="btn btn-outline" data-more="campaigns" type="button">📣 WA Campaigns</button>
-        <button class="btn btn-outline" data-more="menu" type="button">🍛 Menu &amp; Stock</button>
-        <button class="btn btn-outline" data-more="promos" type="button">🏷 Promo Codes</button>
-        <button class="btn btn-outline" data-more="whatsapp" type="button">💬 WhatsApp</button>
-        <button class="btn btn-outline" data-more="reviews" type="button">⭐ Reviews</button>
-        <button class="btn btn-outline" data-more="zreport" type="button">🧮 Z-Report</button>
-        <button class="btn btn-outline" data-more="reports" type="button">📄 Monthly Report</button>
-        <button class="btn btn-outline" data-more="settings" type="button">⚙️ Settings</button>
-        <button class="btn btn-dark" id="mob-display-link" data-more="display" type="button">📺 TV Board</button>
-        <button class="btn btn-outline" id="mob-automation-link" data-more="automation" type="button">⚡ Automation</button>
-        <button class="btn btn-outline" id="mob-kitchen-link" data-more="kitchen" type="button">🍳 Kitchen KDS</button>
-        <button class="btn btn-outline" id="mob-qr-link" data-more="qr" type="button">🖨️ Print QRs</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)" id="mobile-more-grid">
+        <button class="btn btn-outline" data-more="analytics" type="button">Analytics</button>
+        <button class="btn btn-outline" data-more="bookings" type="button">Bookings</button>
+        <button class="btn btn-outline" data-more="inventory" type="button">Inventory</button>
+        <button class="btn btn-outline" data-more="staff" type="button">Staff</button>
+        <button class="btn btn-outline" data-more="campaigns" type="button">Campaigns</button>
+        <button class="btn btn-outline" data-more="menu" type="button">Menu</button>
+        <button class="btn btn-outline" data-more="promos" type="button">Promos</button>
+        <button class="btn btn-outline" data-more="whatsapp" type="button">WhatsApp</button>
+        <button class="btn btn-outline" data-more="reviews" type="button">Reviews</button>
+        <button class="btn btn-outline" data-more="zreport" type="button">Z-report</button>
+        <button class="btn btn-outline" data-more="reports" type="button">Reports</button>
+        <button class="btn btn-outline" data-more="settings" type="button">Settings</button>
+        <button class="btn btn-dark" id="mob-display-link" data-more="display" type="button">TV board</button>
+        <button class="btn btn-outline" id="mob-automation-link" data-more="automation" type="button">Automation</button>
+        <button class="btn btn-outline" id="mob-kitchen-link" data-more="kitchen" type="button">Kitchen KDS</button>
+        <button class="btn btn-outline" id="mob-qr-link" data-more="qr" type="button">Print QRs</button>
       </div>
-      <button class="btn btn-red" id="mobile-logout-btn" style="width:100%;margin-top:14px" type="button">Sign out</button>
+      <button class="btn btn-red" id="mobile-logout-btn" style="width:100%;margin-top:var(--space-3)" type="button">Sign out</button>
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=31"></script>
+  <script type="module" src="/js/admin.js?v=34"></script>
 </body>
 </html>

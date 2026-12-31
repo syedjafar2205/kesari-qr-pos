@@ -1,5 +1,5 @@
 import { apiFetch, applyBrandColor, connectEvents, esc, getSlugFromPath, playChime } from '/js/api.js';
-import { mountRestNav } from '/js/rest-nav.js?v=12';
+import { mountRestNav } from '/js/rest-nav.js?v=33';
 
 let slug = getSlugFromPath();
 mountRestNav({ active: 'display' });
@@ -22,7 +22,7 @@ function renderBoard(data) {
   applyBrandColor(r.brand_color);
   document.getElementById('tv-brand-name').textContent = r.name;
   document.getElementById('tv-dot').textContent = r.name.charAt(0).toUpperCase();
-  document.title = `${r.name} — Live Pickup Display`;
+  document.title = `${r.name}: Live Pickup Display`;
 
   const prep = data.preparing || [];
   const ready = data.ready || [];
@@ -34,19 +34,19 @@ function renderBoard(data) {
     ? prep
         .map(
           (o) => `
-      <div class="tv-ticket prep">
-        <div class="tv-code">${esc(o.order_code)}</div>
+      <div class="tv-token prep">
+        <div class="tv-num">${esc(o.order_code)}</div>
         <div class="tv-meta">
           <span>${o.order_mode === 'dine_in' ? `Table ${o.table_number}` : esc(o.guest_name || `Token #${o.table_number}`)}</span>
-          <span class="tv-mode">${MODE_LABEL[o.order_mode] || 'DINE-IN'}</span>
+          <span class="tv-mode-tag">${MODE_LABEL[o.order_mode] || 'DINE-IN'}</span>
         </div>
-        <div style="margin-top:8px;font-size:11.5px;color:${o.status === 'cooking' ? '#FCD34D' : '#94A3B8'};font-weight:700">
-          ${o.status === 'cooking' ? '🔥 On the stove / oven' : '🕒 Queued in kitchen'}
+        <div style="margin-top:var(--space-2);font-size:12px;color:${o.status === 'cooking' ? 'var(--amber-ink)' : 'var(--ink-soft)'};font-weight:700">
+          ${o.status === 'cooking' ? 'Cooking now' : 'Queued in kitchen'}
         </div>
       </div>`
         )
         .join('')
-    : `<div class="tv-empty">All caught up — no orders preparing right now.</div>`;
+    : `<div class="tv-empty">All caught up. No orders preparing right now.</div>`;
 
   let newReadyArrived = false;
   const currentReady = new Set();
@@ -58,14 +58,14 @@ function renderBoard(data) {
           const isNew = !firstLoad && !knownReady.has(o.id);
           if (isNew) newReadyArrived = true;
           return `
-      <div class="tv-ticket ready ${isNew ? 'flash' : ''}">
-        <div class="tv-code">${esc(o.order_code)}</div>
-        <div class="tv-meta" style="color:#D1FAE5">
+      <div class="tv-token ready ${isNew ? 'flash' : ''}">
+        <div class="tv-num">${esc(o.order_code)}</div>
+        <div class="tv-meta">
           <span>${o.order_mode === 'dine_in' ? `Table ${o.table_number}` : esc(o.guest_name || `Token #${o.table_number}`)}</span>
-          <span class="tv-mode">${MODE_LABEL[o.order_mode] || 'READY'}</span>
+          <span class="tv-mode-tag">${MODE_LABEL[o.order_mode] || 'READY'}</span>
         </div>
-        <div style="margin-top:8px;font-size:12px;color:#ECFDF5;font-weight:800">
-          ${o.order_mode === 'dine_in' ? '🛎 Serving to table' : '✨ Collect at counter'}
+        <div style="margin-top:var(--space-2);font-size:12px;font-weight:700">
+          ${o.order_mode === 'dine_in' ? 'Serving to table' : 'Collect at counter'}
         </div>
       </div>`;
         })
@@ -120,7 +120,7 @@ async function init() {
 
 document.getElementById('tv-sound-btn').onclick = (e) => {
   soundOn = !soundOn;
-  e.target.textContent = soundOn ? '🔔 Sound On' : '🔕 Muted';
+  e.target.textContent = soundOn ? 'Sound on' : 'Muted';
   if (soundOn) playChime('order');
 };
 document.getElementById('tv-fs-btn').onclick = () => {

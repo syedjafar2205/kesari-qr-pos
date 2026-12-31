@@ -79,11 +79,11 @@ const i18n = {
     callWaiter: 'Call waiter',
     requestBill: 'Request bill',
     reviewTitle: 'How was your meal?',
-    reviewSub: 'We ask every guest the same way — no discounts for stars.',
+    reviewSub: 'We ask every guest the same way: no discounts for stars.',
     add: 'Add',
     soldOut: 'Sold out',
     all: 'All',
-    customize: 'Customize / note',
+    customize: 'Customize',
     bestseller: 'Bestseller',
     searchPh: 'Search pizza, burger, biryani, chai…',
   },
@@ -100,7 +100,7 @@ const i18n = {
     callWaiter: 'వెయిటర్ పిలవండి',
     requestBill: 'బిల్ అడగండి',
     reviewTitle: 'భోజనం ఎలా ఉంది?',
-    reviewSub: 'మేము ప్రతి అతిథిని ఒకేలా అడుగుతాము — స్టార్స్‌కు డిస్కౌంట్ లేదు.',
+    reviewSub: 'మేము ప్రతి అతిథిని ఒకేలా అడుగుతాము: స్టార్స్‌కు డిస్కౌంట్ లేదు.',
     add: 'జోడించండి',
     soldOut: 'అయిపోయింది',
     all: 'అన్నీ',
@@ -151,7 +151,7 @@ async function loadMenu() {
   state.kitchenEtaMins = data.kitchenEtaMins || 12;
 
   applyBrandColor(data.restaurant.brand_color);
-  document.title = `${data.restaurant.name} — Table ${tableNumber}`;
+  document.title = `${data.restaurant.name}: Table ${tableNumber}`;
   const nameEl = document.getElementById('rest-name');
   if (slug === 'stack-burg') {
     nameEl.innerHTML = `<span style="display:inline-flex;align-items:center;background:rgba(9,19,16,0.72);padding:5px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.22)"><img src="/images/stackburg/logo.png" alt="${esc(data.restaurant.name)}" style="height:34px;max-width:190px;width:auto;display:block;object-fit:contain" /></span>`;
@@ -171,12 +171,12 @@ async function loadMenu() {
   if (state.promos.length) {
     ps.style.display = 'flex';
     ps.innerHTML = state.promos
-      .map((p) => `<div class="promo-pill" data-promo="${esc(p.code)}">🏷 ${esc(p.code)} • ${esc(p.label)}</div>`)
+      .map((p) => `<div class="promo-pill" data-promo="${esc(p.code)}">${esc(p.code)} • ${esc(p.label)}</div>`)
       .join('');
     ps.querySelectorAll('[data-promo]').forEach((el) => {
       el.onclick = () => {
         document.getElementById('promo-input').value = el.dataset.promo;
-        toast(`Code ${el.dataset.promo} ready — apply in cart!`);
+        toast(`Code ${el.dataset.promo} ready: apply in cart!`);
       };
     });
   }
@@ -223,10 +223,10 @@ function renderWaiterBanner() {
 
   if (openAlert) {
     wrap.style.display = '';
-    wrap.innerHTML = `<div class="waiter-status-banner"><span class="bell-anim">🔔</span><span>Waiter notified for <strong>${esc(openAlert.reason)}</strong> — waiting for staff confirmation…</span></div>`;
+    wrap.innerHTML = `<div class="waiter-status-banner"><span class="bell-anim"></span><span>Waiter notified for <strong>${esc(openAlert.reason)}</strong>: waiting for staff confirmation…</span></div>`;
   } else if (recentAck) {
     wrap.style.display = '';
-    wrap.innerHTML = `<div class="waiter-status-banner acked"><span>✅</span><span><strong>Staff acknowledged!</strong> Someone is on the way to Table ${tableNumber}.</span></div>`;
+    wrap.innerHTML = `<div class="waiter-status-banner acked"><span><strong>Staff acknowledged!</strong> Someone is on the way to Table ${tableNumber}.</span></div>`;
   } else {
     wrap.style.display = 'none';
   }
@@ -269,7 +269,7 @@ function renderMenu() {
     return true;
   });
   if (!filtered.length) {
-    list.innerHTML = `<div class="empty-state"><div class="big">🍽</div><strong>No dishes match</strong><p>Try clearing your filter.</p></div>`;
+    list.innerHTML = `<div class="empty-state"><div class="big"></div><strong>No dishes match</strong><p>Try clearing your filter.</p></div>`;
     return;
   }
 
@@ -298,8 +298,8 @@ function renderMenu() {
             <div class="dish-price-row">
               <span class="dish-price tnum">${inr(it.price)}</span>
               ${it.prep_mins ? `<span class="dish-meta-tiny">• ${it.prep_mins}m</span>` : ''}
-              ${it.is_popular ? `<span class="pill pill-new" style="font-size:10px;padding:2px 6px">${t('bestseller')}</span>` : ''}
-              ${!soldOut && it.stock_qty <= 5 ? `<span class="pill pill-cooking" style="font-size:10px;padding:2px 6px">${it.stock_qty} left</span>` : ''}
+              ${it.is_popular ? `<span class="pill pill-new" style="font-size:11px;padding:2px 6px">${t('bestseller')}</span>` : ''}
+              ${!soldOut && it.stock_qty <= 5 ? `<span class="pill pill-cooking" style="font-size:11px;padding:2px 6px">${it.stock_qty} left</span>` : ''}
             </div>
           </div>
           <div class="dish-ctl">
@@ -459,7 +459,7 @@ function renderDesktopCartPanel() {
   const c = cartCount();
   cntEl.textContent = `${c} ${c === 1 ? 'item' : 'items'}`;
   if (!c) {
-    bodyEl.innerHTML = `<div style="text-align:center;padding:28px 10px;color:var(--ink-soft);font-size:13px"><div style="font-size:34px;margin-bottom:6px">🛒</div><strong>Your tray is empty</strong><p style="margin:4px 0 0">Tap any dish to add it here live.</p></div>`;
+    bodyEl.innerHTML = `<div style="text-align:center;padding:28px 10px;color:var(--ink-soft);font-size:13px"><div style="font-size:34px;margin-bottom:6px"></div><strong>Your tray is empty</strong><p style="margin:4px 0 0">Tap any dish to add it here live.</p></div>`;
     footEl.innerHTML = `<div style="font-size:12px;color:var(--ink-soft);text-align:center">Live ETA: ~${state.kitchenEtaMins} min</div>`;
     return;
   }
@@ -468,7 +468,7 @@ function renderDesktopCartPanel() {
       (e, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-warm);color:var(--ink)">
         <div style="min-width:0;flex:1">
           <strong style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.item.name)}</strong>
-          ${e.modifiers.length ? `<small style="color:var(--brand-ink);font-size:10.5px">${esc(e.modifiers.join(', '))}</small>` : ''}
+          ${e.modifiers.length ? `<small style="color:var(--brand-ink);font-size:11px">${esc(e.modifiers.join(', '))}</small>` : ''}
           <div class="tnum" style="font-size:12px;color:var(--ink-muted)">${inr((e.item.price + e.modExtra) * e.qty)}</div>
         </div>
         <div class="qty-stepper" style="min-height:30px">
@@ -492,7 +492,7 @@ function renderDesktopCartPanel() {
       <span style="color:var(--ink-muted);font-weight:700">Subtotal</span>
       <strong class="tnum">${inr(sub)}</strong>
     </div>
-    <button class="btn btn-primary" id="desk-checkout-btn" type="button" style="width:100%;min-height:46px">Review &amp; Launch Order →</button>
+    <button class="btn btn-primary" id="desk-checkout-btn" type="button" style="width:100%;min-height:46px">Review and place order</button>
     <small style="display:block;text-align:center;color:var(--ink-soft);margin-top:6px;font-size:11px">Add promo, rewards &amp; spice notes next</small>
   `;
   const btn = document.getElementById('desk-checkout-btn');
@@ -567,7 +567,7 @@ function renderCartSheet() {
       lBar.style.display = 'flex';
       lBar.style.justifyContent = 'space-between';
       lBar.style.alignItems = 'center';
-      lBar.innerHTML = `<span>🎁 <strong>${state.loyaltyWallet.points} pts</strong> available</span><button class="btn ${loyDisc > 0 ? 'btn-green' : 'btn-outline'} btn-sm" style="min-height:28px;font-size:11.5px" id="btn-toggle-redeem" type="button">${loyDisc > 0 ? `Redeemed −₹${loyDisc}` : `Redeem −₹${maxRedeem}`}</button>`;
+      lBar.innerHTML = `<span><strong>${state.loyaltyWallet.points} pts</strong> available</span><button class="btn ${loyDisc > 0 ? 'btn-green' : 'btn-outline'} btn-sm" style="min-height:28px;font-size:11.5px" id="btn-toggle-redeem" type="button">${loyDisc > 0 ? `Redeemed −₹${loyDisc}` : `Redeem −₹${maxRedeem}`}</button>`;
       document.getElementById('btn-toggle-redeem').onclick = () => {
         state.redeemPoints = loyDisc > 0 ? 0 : maxRedeem;
         renderCartSheet();
@@ -582,7 +582,7 @@ function renderCartSheet() {
     ${r && r.gst_enabled ? `<div style="display:flex;justify-content:space-between;color:var(--ink-muted);margin-top:3px"><span>GST (${r.cgst_pct + r.sgst_pct}%)</span><span class="tnum">${inr(tax)}</span></div>` : ''}
     ${state.tip > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--ink-muted);margin-top:3px"><span>Staff tip</span><span class="tnum">${inr(state.tip)}</span></div>` : ''}
     <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><strong>Grand Total</strong><strong class="tnum">${inr(total)}</strong></div>
-    ${earnEst > 0 ? `<div style="font-size:11.5px;color:var(--green);margin-top:4px;font-weight:700">✨ Add your 10-digit mobile above to earn +${earnEst} Reward pts!</div>` : ''}
+    ${earnEst > 0 ? `<div style="font-size:11.5px;color:var(--green);margin-top:4px;font-weight:700">Add your 10-digit mobile above to earn +${earnEst} Reward pts!</div>` : ''}
   `;
 }
 
@@ -637,7 +637,7 @@ async function submitOrder() {
     toast(err.message, 'err');
   } finally {
     btn.disabled = false;
-    btn.textContent = '🚀 Launch Order to Kitchen';
+    btn.textContent = 'Place order';
   }
 }
 
@@ -647,7 +647,7 @@ function renderOrders() {
   const closed = state.session.recentClosed || [];
 
   if (!orders.length && !closed.length) {
-    panel.innerHTML = `<div class="empty-state"><div class="big">🚀</div><strong>No active orders yet</strong><p>Pick dishes and launch your order — track it live &amp; edit within 120 seconds.</p><button class="btn btn-primary" type="button" id="go-menu-btn">Browse Menu</button></div>`;
+    panel.innerHTML = `<div class="empty-state"><div class="big"></div><strong>No active orders yet</strong><p>Pick dishes and launch your order: track it live &amp; edit within 120 seconds.</p><button class="btn btn-primary" type="button" id="go-menu-btn">Browse Menu</button></div>`;
     document.getElementById('go-menu-btn').onclick = () => setTab('menu');
     return;
   }
@@ -671,18 +671,18 @@ function renderOrders() {
           <div class="order-card-head">
             <div>
               <strong>${esc(o.order_code)}</strong>
-              ${o.round_num > 1 ? `<span class="pill pill-new" style="font-size:10px;padding:2px 6px;margin-left:4px">Round ${o.round_num}</span>` : ''}
-              ${o.is_parcel ? `<span class="pill pill-cooking" style="font-size:10px;padding:2px 6px;margin-left:4px">Parcel</span>` : ''}
+              ${o.round_num > 1 ? `<span class="pill pill-new" style="font-size:11px;padding:2px 6px;margin-left:4px">Round ${o.round_num}</span>` : ''}
+              ${o.is_parcel ? `<span class="pill pill-cooking" style="font-size:11px;padding:2px 6px;margin-left:4px">Parcel</span>` : ''}
               <span style="font-size:11.5px;color:var(--ink-soft);margin-left:4px">${timeAgo(o.created_at)}</span>
             </div>
             <span class="pill ${pillClass}">${labels[idx] || o.status}</span>
           </div>
           <div class="progress-track">${steps.map((_, i) => `<div class="prog-step ${i < idx ? 'done' : i === idx ? 'active' : ''}"></div>`).join('')}</div>
           <div class="prog-labels">${labels.map((l) => `<span>${l}</span>`).join('')}</div>
-          ${o.dietary_tags ? `<div style="margin-top:8px;font-size:11.5px;color:#FCA5A5;font-weight:700">⚠ ${esc(o.dietary_tags)}</div>` : ''}
+          ${o.dietary_tags ? `<div style="margin-top:8px;font-size:11.5px;color:#FCA5A5;font-weight:700">${esc(o.dietary_tags)}</div>` : ''}
           ${o.serve_pref ? `<div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px">Serving: <strong>${esc(o.serve_pref)}</strong></div>` : ''}
           <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13.5px">
-            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between"><span>${it.is_ready ? '✅ ' : ''}<strong>${it.quantity}×</strong> ${esc(it.name)}${it.modifiers_text ? `<br><small style="color:var(--brand-ink)">${esc(it.modifiers_text)}</small>` : ''}${it.note ? `<br><small style="color:#FBBF24">${esc(it.note)}</small>` : ''}</span><span class="tnum">${inr(it.price * it.quantity)}</span></div>`).join('')}
+            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between"><span>${it.is_ready ? '' : ''}<strong>${it.quantity}×</strong> ${esc(it.name)}${it.modifiers_text ? `<br><small style="color:var(--brand-ink)">${esc(it.modifiers_text)}</small>` : ''}${it.note ? `<br><small style="color:#FBBF24">${esc(it.note)}</small>` : ''}</span><span class="tnum">${inr(it.price * it.quantity)}</span></div>`).join('')}
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border-strong);font-size:13.5px">
             <span style="color:var(--ink-muted)">Round total</span>
@@ -701,9 +701,9 @@ function renderOrders() {
                   <button class="btn btn-dark btn-sm" style="min-height:30px;padding:0 11px;font-size:12px" data-mod-oid="${o.id}" type="button">Edit Order</button>
                 </div>`
               : o.status === 'new'
-              ? `<div style="font-size:11.5px;color:var(--ink-soft);margin-top:8px">Edit window ended. Tap 🔔 Call waiter for urgent changes.</div>`
+              ? `<div style="font-size:11.5px;color:var(--ink-soft);margin-top:8px">Edit window ended. Tap Call waiter for urgent changes.</div>`
               : o.status === 'cooking'
-              ? `<div style="font-size:11.5px;color:#FCD34D;margin-top:8px;font-weight:600">👨‍🍳 Chef started cooking — tap 🔔 if you need help.</div>`
+              ? `<div style="font-size:11.5px;color:#FCD34D;margin-top:8px;font-weight:600">‍Chef started cooking: tap if you need help.</div>`
               : ''
           }
         </div>`;
@@ -713,13 +713,13 @@ function renderOrders() {
   if (orders.length) {
     html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <button class="btn btn-outline" type="button" id="add-more-btn">+ Add more dishes</button>
-      <button class="btn btn-primary" type="button" id="repeat-last-btn">🔁 Repeat Last Round</button>
+      <button class="btn btn-primary" type="button" id="repeat-last-btn">Repeat Last Round</button>
     </div>`;
   }
 
   if (closed.length) {
     html += `<div class="card" style="background:var(--surface-warm);margin-top:6px">
-      <strong style="font-size:13.5px">🧾 Recent Paid Receipts (past 1 hr)</strong>
+      <strong style="font-size:13.5px">Recent Paid Receipts (past 1 hr)</strong>
       ${closed
         .map(
           (c) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px">
@@ -854,7 +854,7 @@ function renderBill() {
           <br/>Invoice: <strong>${esc(cp.invoice_no)}</strong> • Confirmed by ${esc(cp.verified_by || 'Cashier')}
         </div>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <a class="btn btn-outline" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">🖨 Download / Print GST Receipt</a>
+          <a class="btn btn-outline" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">Download / Print GST Receipt</a>
           <button class="btn btn-primary" id="cp-review-btn" type="button">★ Rate Your Meal</button>
           <button class="btn btn-ghost btn-sm" id="cp-done-btn" type="button">Back to Menu</button>
         </div>
@@ -874,11 +874,11 @@ function renderBill() {
           <h3 style="margin:10px 0 4px">Thank you for dining!</h3>
           <div class="tnum" style="font-size:26px;font-weight:900;color:#6EE7B7">${inr(recentClosed.reduce((s, x) => s + x.total, 0))}</div>
           <div style="font-size:12px;color:var(--ink-muted);margin:6px 0 12px">${esc(last.invoice_no || '')} • Paid via ${esc((last.payment_method || 'UPI').toUpperCase())}</div>
-          <a class="btn btn-outline" style="width:100%" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">🖨 View GST Receipt</a>
+          <a class="btn btn-outline" style="width:100%" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">View GST Receipt</a>
         </div>`;
       return;
     }
-    panel.innerHTML = `<div class="empty-state"><div class="big">🧾</div><strong>Your bill is empty</strong><p>Place an order first — your GST invoice &amp; UPI QR appear here.</p></div>`;
+    panel.innerHTML = `<div class="empty-state"><div class="big"></div><strong>Your bill is empty</strong><p>Place an order first: your GST invoice &amp; UPI QR appear here.</p></div>`;
     return;
   }
   const cgst = Math.round(summary.tax / 2);
@@ -899,7 +899,7 @@ function renderBill() {
           </div>`
         : rejected || state.rejectedPaymentMsg
         ? `<div class="card" style="background:var(--red-soft);border-color:#F87171;color:#FCA5A5">
-            <strong>⚠ Payment Not Received Yet</strong>
+            <strong>Payment Not Received Yet</strong>
             <p style="margin:4px 0 0;font-size:12.5px">${esc(state.rejectedPaymentMsg || 'Cashier could not confirm this UPI payment yet. Please check your bank app or pay at the counter.')}</p>
           </div>`
         : ''
@@ -908,7 +908,7 @@ function renderBill() {
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div>
-          <strong style="font-size:16px">${esc(r.name)} — Table ${tableNumber}</strong>
+          <strong style="font-size:16px">${esc(r.name)}: Table ${tableNumber}</strong>
           ${r.gstin ? `<div style="font-size:11px;color:var(--ink-soft)">GSTIN: ${esc(r.gstin)} • ${esc(orders[0].invoice_no || '')}</div>` : ''}
         </div>
         <span class="pill ${summary.unpaidTotal === 0 ? 'pill-paid' : pending ? 'pill-cooking' : 'pill-unpaid'}">
@@ -926,7 +926,7 @@ function renderBill() {
         ${summary.tip > 0 ? `<div style="display:flex;justify-content:space-between;color:var(--ink-muted)"><span>Staff Tip</span><span class="tnum">${inr(summary.tip)}</span></div>` : ''}
         <div style="display:flex;justify-content:space-between;font-size:18px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border)"><strong>Total Due</strong><strong class="tnum">${inr(summary.unpaidTotal)}</strong></div>
       </div>
-      <a class="btn btn-outline btn-sm" style="width:100%;margin-top:12px" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">🖨 View GST Tax Invoice</a>
+      <a class="btn btn-outline btn-sm" style="width:100%;margin-top:12px" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">View GST Tax Invoice</a>
     </div>
 
     <div class="card">
@@ -942,18 +942,18 @@ function renderBill() {
     ${
       summary.unpaidTotal > 0 && r.payment_upi_enabled && upiQrSvg && !pending
         ? `<div class="upi-box">
-            <span class="pill pill-live">Restaurant's own UPI — 0% commission</span>
+            <span class="pill pill-live">Restaurant's own UPI: 0% commission</span>
             <h3 style="margin:8px 0 2px">Scan &amp; Pay ${inr(summary.unpaidTotal)}</h3>
             <div style="font-size:12px;color:var(--ink-muted)">UPI ID: <strong>${esc(r.upi_id)}</strong></div>
             ${upiQrSvg}
             <div class="field" style="text-align:left;margin:10px 0">
-              <label>UPI Ref / UTR # (optional — faster cashier verification)</label>
+              <label>UPI Ref / UTR # (optional: faster cashier verification)</label>
               <input class="input tnum" id="upi-utr-input" placeholder="e.g. last 4 or 12-digit UTR" style="min-height:38px" />
             </div>
             <div style="display:flex;flex-direction:column;gap:8px">
-              <button class="btn btn-dark" id="btn-demo-upi-pay" type="button" style="background:#111;color:#fff;min-height:46px">⚡ 1-Tap Demo UPI Pay (${inr(summary.unpaidTotal)})</button>
+              <button class="btn btn-dark" id="btn-demo-upi-pay" type="button" style="min-height:46px">1-Tap Demo UPI Pay (${inr(summary.unpaidTotal)})</button>
               <a class="btn btn-primary" href="${esc(upiUri)}">Open GPay / PhonePe / Paytm</a>
-              <button class="btn btn-green" id="btn-paid-upi" type="button">I've Paid — Verify with Owner</button>
+              <button class="btn btn-green" id="btn-paid-upi" type="button">I've Paid: Verify with Owner</button>
             </div>
             <small style="display:block;margin-top:8px;font-size:11px;color:var(--ink-soft)">Demo button simulates a live GPay transfer so the owner can confirm right on their Dashboard!</small>
           </div>`
@@ -989,7 +989,7 @@ function renderBill() {
         body: { utr },
       });
       buzz([25, 40, 25]);
-      toast(`Demo UPI sent (UTR ${utr}) — Owner can now confirm in Dashboard!`, 'ok');
+      toast(`Demo UPI sent (UTR ${utr}): Owner can now confirm in Dashboard!`, 'ok');
       loadSession();
     };
   }
@@ -998,7 +998,7 @@ function renderBill() {
 async function sendAlert(alertType, reason) {
   if (alertType === 'waiter' && Date.now() < state.waiterCooldownUntil) {
     const left = Math.ceil((state.waiterCooldownUntil - Date.now()) / 1000);
-    return toast(`Waiter was just notified — please wait ${left}s.`, 'info');
+    return toast(`Waiter was just notified: please wait ${left}s.`, 'info');
   }
   await apiFetch(`/api/r/${encodeURIComponent(slug)}/alerts`, {
     method: 'POST',
@@ -1006,11 +1006,11 @@ async function sendAlert(alertType, reason) {
   });
   buzz([25, 40, 25]);
   if (alertType === 'waiter') state.waiterCooldownUntil = Date.now() + 45_000;
-  toast(alertType === 'bill' ? 'Bill requested! Staff is on the way.' : `Waiter called for ${reason}!`, 'ok');
+  toast(alertType === 'bill' ? 'Bill requested. Staff is on the way.' : `Waiter called for ${reason}!`, 'ok');
   loadSession();
 }
 
-// Live 1s countdown ticker for 120s edit ring (pure SVG strokeDashoffset — zero layout thrash!)
+// Live 1s countdown ticker for 120s edit ring (pure SVG strokeDashoffset: zero layout thrash!)
 setInterval(() => {
   if (state.activeTab !== 'orders') return;
   const C = 2 * Math.PI * 14;
@@ -1070,7 +1070,7 @@ document.querySelectorAll('#mode-pills [data-mode]').forEach((b) => {
     const da = document.getElementById('delivery-addr-field');
     if (da) da.style.display = state.orderMode === 'delivery' ? '' : 'none';
     const chip = document.getElementById('table-chip');
-    if (chip) chip.textContent = state.orderMode === 'dine_in' ? `Table ${tableNumber}` : state.orderMode === 'takeaway' ? '🛍 Takeaway' : '🛵 Delivery';
+    if (chip) chip.textContent = state.orderMode === 'dine_in' ? `Table ${tableNumber}` : state.orderMode === 'takeaway' ? 'Takeaway' : 'Delivery';
     updateCartBar();
   };
 });
@@ -1087,14 +1087,14 @@ document.getElementById('loy-check-btn').onclick = async () => {
     state.loyaltyWallet = res.wallet;
     document.getElementById('guest-phone').value = res.wallet.phone;
     const stamps = Math.min(5, (res.wallet.visits || 0) % 5 || (res.wallet.visits ? 5 : 0));
-    out.innerHTML = `<div class="card" style="background:linear-gradient(135deg,var(--navy),#1E293B);color:#fff;text-align:center">
-      <div style="font-size:12px;color:#94A3B8;font-weight:700">LOYALTY BALANCE • ${esc(res.wallet.name || res.wallet.phone)}</div>
+    out.innerHTML = `<div class="card" style="background:linear-gradient(135deg,var(--navy),#1E293B);color:var(--ink-strong);text-align:center">
+      <div style="font-size:12px;color:var(--ink-soft);font-weight:700">LOYALTY BALANCE • ${esc(res.wallet.name || res.wallet.phone)}</div>
       <div class="tnum" style="font-size:36px;font-weight:900;color:#FDE68A;margin:4px 0">${res.wallet.points} pts</div>
       <div style="font-size:12px;color:#CBD5E1;margin-bottom:12px">${res.wallet.visits} visits • Worth ${inr(res.wallet.points * res.pointValue)} off</div>
       <div style="display:flex;justify-content:center;gap:8px">
-        ${Array.from({ length: 5 }, (_, i) => `<span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:${i < stamps ? 'var(--brand)' : 'rgba(255,255,255,.12)'};color:#fff">${i < stamps ? '★' : i + 1}</span>`).join('')}
+        ${Array.from({ length: 5 }, (_, i) => `<span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:${i < stamps ? 'var(--brand)' : 'rgba(255,255,255,.12)'};color:var(--ink-strong)">${i < stamps ? '★' : i + 1}</span>`).join('')}
       </div>
-      <small style="display:block;margin-top:8px;color:#94A3B8">Auto-applied option unlocked in your cart!</small>
+      <small style="display:block;margin-top:8px;color:var(--ink-soft)">Auto-applied option unlocked in your cart!</small>
     </div>`;
     renderCartSheet();
   } catch (e) {
@@ -1113,7 +1113,7 @@ document.getElementById('guest-res-form').onsubmit = async (e) => {
       method: 'POST',
       body: Object.fromEntries(new FormData(e.target).entries()),
     });
-    toast(`✅ Table reserved for ${reservation.party_size} at ${reservation.slot_time}!`, 'ok');
+    toast(`Table reserved for ${reservation.party_size} at ${reservation.slot_time}!`, 'ok');
     e.target.reset();
     bookSheet.classList.remove('open');
   } catch (err) { toast(err.message, 'err'); }
@@ -1125,7 +1125,7 @@ document.getElementById('guest-wait-form').onsubmit = async (e) => {
       method: 'POST',
       body: Object.fromEntries(new FormData(e.target).entries()),
     });
-    document.getElementById('guest-wait-msg').innerHTML = `<div class="pill pill-live" style="width:100%;justify-content:center;padding:10px">🎉 Token <strong>#${entry.token_no}</strong> • Est. wait ~${entry.est_wait_mins} mins</div>`;
+    document.getElementById('guest-wait-msg').innerHTML = `<div class="pill pill-live" style="width:100%;justify-content:center;padding:10px">Token <strong>#${entry.token_no}</strong> • Est. wait ~${entry.est_wait_mins} mins</div>`;
     e.target.reset();
   } catch (err) { toast(err.message, 'err'); }
 };
@@ -1154,7 +1154,7 @@ document.getElementById('btn-apply-promo').onclick = async () => {
     });
     state.promo = res;
     fb.style.color = 'var(--green)';
-    fb.textContent = `✓ ${res.code} applied — you save ${inr(res.discount)}!`;
+    fb.textContent = `✓ ${res.code} applied: you save ${inr(res.discount)}!`;
     renderCartSheet();
   } catch (e) {
     state.promo = null;
@@ -1203,7 +1203,7 @@ document.getElementById('btn-submit-review').onclick = async () => {
       },
     });
     spawnBurst(window.innerWidth / 2, window.innerHeight * 0.55, 16);
-    toast('Thank you for your feedback!', 'ok');
+    toast('Feedback saved. Thank you.', 'ok');
     document.getElementById('rev-comment').value = '';
     document.getElementById('rev-phone').value = '';
     document.getElementById('rev-consent').checked = false;
@@ -1218,7 +1218,7 @@ connectEvents(slug, {
       if (o.status === 'ready') {
         buzz([30, 40, 30, 40]);
         spawnBurst(window.innerWidth / 2, 120, 14);
-        toast(`🎉 Your order ${o.order_code} is Ready!`, 'ok');
+        toast(`Your order ${o.order_code} is Ready!`, 'ok');
       }
     }
   },
@@ -1228,7 +1228,7 @@ connectEvents(slug, {
   alert_resolved: (a) => {
     if (a.table_number === tableNumber) {
       buzz(20);
-      toast('Staff acknowledged your call — on the way!', 'ok');
+      toast('Staff acknowledged your call: on the way!', 'ok');
       loadSession();
     }
   },
@@ -1238,7 +1238,7 @@ connectEvents(slug, {
       state.rejectedPaymentMsg = '';
       buzz([30, 40, 30, 60]);
       spawnBurst(window.innerWidth / 2, window.innerHeight * 0.35, 20);
-      toast(`✅ Payment of ${inr(cp.amount)} confirmed by restaurant!`, 'ok');
+      toast(`Payment of ${inr(cp.amount)} confirmed by restaurant!`, 'ok');
       setTab('bill');
       loadSession();
     }
@@ -1247,7 +1247,7 @@ connectEvents(slug, {
     if (rp.table_number === tableNumber) {
       state.rejectedPaymentMsg = rp.reason;
       buzz([60, 40, 60]);
-      toast('Payment not received yet — please check Bill tab.', 'err');
+      toast('Payment not received yet: please check Bill tab.', 'err');
       setTab('bill');
       loadSession();
     }

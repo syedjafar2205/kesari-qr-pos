@@ -5,43 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#0F172A" />
+  <meta name="theme-color" content="#091310" />
   <link rel="manifest" href="/manifest-demo.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-demo.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-demo.svg" />
-  <title>5-Minute Live Pitch Console — Multi-Brand Restaurant OS</title>
-  <link rel="stylesheet" href="/css/tokens.css?v=31" />
-  <link rel="stylesheet" href="/css/hub.css?v=31" />
+  <title>5-Minute Live Demo: Zavlo Technologies</title>
+  <meta name="description" content="Four synchronized screens showing guest ordering, kitchen tickets, owner dashboard, and WhatsApp alerts side by side." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css?v=33" />
+  <link rel="stylesheet" href="/css/base.css?v=33" />
+  <link rel="stylesheet" href="/css/hub.css?v=33" />
 </head>
 <body class="demo-shell">
   <header class="demo-top">
-    <div style="display:flex;align-items:center;gap:12px">
+    <div style="display:flex;align-items:center;gap:var(--space-3)">
       <a class="brand-dot" href="/">K</a>
       <div>
-        <strong style="font-size:18px;display:block">The 5-Minute Live Demo</strong>
-        <small style="color:#94a3b8">Four screens in order — let the owner hold the phone.</small>
+        <strong style="font-size:18px;display:block;font-family:var(--font-display)">5-minute live demo</strong>
+        <small style="color:var(--ink-muted)">Four screens in order. Hand the phone to the owner.</small>
       </div>
     </div>
     <div class="demo-controls">
-      <select class="select" id="demo-brand-select" style="width:auto;min-height:36px;background:var(--navy-card);color:#fff;border-color:var(--navy-border)" aria-label="Select demo brand"></select>
-      <span class="live-indicator" id="demo-live"><span class="live-dot"></span> Live Sync</span>
-      <button class="btn btn-primary btn-sm" id="sim-order-btn" type="button">⚡ Demo Order (T7)</button>
-      <button class="btn btn-outline btn-sm" id="sim-rush-btn" type="button" style="background:#7F1D1D;color:#fff;border-color:#F87171">🔥 Rush Hour Sim</button>
-      <button class="btn btn-green btn-sm" id="sim-close-btn" type="button">📩 Closing Summary</button>
-      <a class="btn btn-outline btn-sm" id="demo-tv-link" href="/display" style="background:var(--navy-card);color:#6EE7B7;border-color:#065F46">📺 TV Board</a>
-      <a class="btn btn-outline btn-sm" href="/" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border)">← Hub</a>
+      <select class="select" id="demo-brand-select" style="width:auto;min-height:36px" aria-label="Select demo brand"></select>
+      <span class="live-indicator" id="demo-live"><span class="live-dot"></span> Live sync</span>
+      <button class="btn btn-primary btn-sm" id="sim-order-btn" type="button">Demo order (T7)</button>
+      <button class="btn btn-red btn-sm" id="sim-rush-btn" type="button">Rush hour test</button>
+      <button class="btn btn-green btn-sm" id="sim-close-btn" type="button">Closing summary</button>
+      <a class="btn btn-outline btn-sm" id="demo-tv-link" href="/display">TV board</a>
+      <a class="btn btn-outline btn-sm" href="/">Back to hub</a>
     </div>
   </header>
 
-  <section style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 24px;background:#0B1120;border-bottom:1px solid var(--navy-border);font-size:13px">
-    <strong style="color:#94a3b8">🎯 Pitch Mode — Rebrand Live in 5s:</strong>
-    <input class="input" id="pitch-name" placeholder="Prospect restaurant name (e.g. Bawarchi Biryani)" style="flex:1;min-width:180px;max-width:300px;min-height:36px;background:var(--navy-card);color:#fff;border-color:var(--navy-border)" />
-    <input type="color" id="pitch-color" value="#F26B1D" style="width:40px;height:34px;border:0;background:transparent;cursor:pointer" title="Pick their brand color" />
-    <button class="btn btn-primary btn-sm" id="pitch-rebrand-btn" type="button" style="min-height:34px">Apply Their Brand</button>
-    <button class="btn btn-ghost btn-sm" id="pitch-reset-name" type="button" style="color:#94a3b8;min-height:34px">Reset Kesari Cafe</button>
+  <section style="display:flex;gap:var(--space-3);align-items:center;flex-wrap:wrap;padding:var(--space-3) var(--space-6);background:var(--bg-deep);border-bottom:1px solid var(--border);font-size:13px">
+    <strong style="color:var(--ink-muted)">Pitch mode, live rebrand:</strong>
+    <input class="input" id="pitch-name" placeholder="Prospect restaurant name" style="flex:1;min-width:180px;max-width:300px;min-height:36px" />
+    <input type="color" id="pitch-color" value="#F26B1D" style="width:40px;height:36px;border:0;background:transparent;cursor:pointer" title="Pick brand color" aria-label="Pick brand color" />
+    <button class="btn btn-primary btn-sm" id="pitch-rebrand-btn" type="button">Apply brand</button>
+    <button class="btn btn-ghost btn-sm" id="pitch-reset-name" type="button">Reset Kesari Cafe</button>
   </section>
 
-  <!-- Mobile-only 4-Screen Tab Switcher (native one-handed pitch on phones!) -->
   <nav class="demo-mobile-tabs" id="demo-mobile-tabs" aria-label="Pitch screen tabs">
     <button class="dmt-btn active" data-dpane="0" type="button">1. Guest</button>
     <button class="dmt-btn" data-dpane="1" type="button">2. Kitchen</button>
@@ -50,44 +54,40 @@
   </nav>
 
   <main class="demo-grid" id="demo-grid">
-    <!-- Pane 1: Guest's Phone -->
     <section class="demo-pane">
       <div class="demo-pane-head">
         <span class="step-badge">1</span>
-        <div><strong>Guest's phone</strong><small>The owner scans your QR &amp; orders a chai.</small></div>
+        <div><strong>Guest phone</strong><small>Scan the QR and place an order.</small></div>
       </div>
-      <div class="demo-pane-body" style="padding:8px">
+      <div class="demo-pane-body" style="padding:var(--space-2)">
         <iframe class="demo-iframe" id="demo-guest-frame" src="/table/7" title="Guest Phone Demo"></iframe>
       </div>
     </section>
 
-    <!-- Pane 2: Kitchen Screen -->
     <section class="demo-pane">
       <div class="demo-pane-head">
         <span class="step-badge">2</span>
-        <div><strong>Kitchen screen</strong><small>Ticket appears instantly with table number.</small></div>
+        <div><strong>Kitchen screen</strong><small>Ticket appears with table number.</small></div>
       </div>
       <div class="demo-pane-body" id="demo-kds-body"></div>
     </section>
 
-    <!-- Pane 3: Owner Dashboard -->
     <section class="demo-pane">
       <div class="demo-pane-head">
         <span class="step-badge">3</span>
-        <div><strong>Dashboard</strong><small>Today's sales, orders &amp; open tables live.</small></div>
+        <div><strong>Dashboard</strong><small>Sales, orders, and open tables.</small></div>
       </div>
       <div class="demo-pane-body" id="demo-dash-body"></div>
     </section>
 
-    <!-- Pane 4: Owner's WhatsApp -->
     <section class="demo-pane">
       <div class="demo-pane-head">
         <span class="step-badge">4</span>
-        <div><strong>Owner's WhatsApp</strong><small>Alert arrives while you are still talking.</small></div>
+        <div><strong>Owner WhatsApp</strong><small>Alerts appear while you talk.</small></div>
       </div>
-      <div class="demo-pane-body" style="padding:10px">
-        <div class="wa-phone" style="flex:1;display:flex;flex-direction:column;color:var(--ink)">
-          <div class="wa-phone-head">🟢 <span id="wa-head-name">Kesari Cafe alerts</span></div>
+      <div class="demo-pane-body" style="padding:var(--space-2)">
+        <div class="wa-phone" style="flex:1;display:flex;flex-direction:column">
+          <div class="wa-phone-top"><span id="wa-head-name">Kesari Cafe alerts</span></div>
           <div class="wa-phone-body" id="demo-wa-body" style="max-height:none;flex:1"></div>
         </div>
       </div>
@@ -96,15 +96,15 @@
 
   <section class="pitch-close">
     <div>
-      <h2 style="font-style:italic">“Kis din se shuru karein?”</h2>
-      <p>End with this one question. Then stop talking. (Playbook Step 8, page 19)</p>
+      <h2>“Kis din se shuru karein?”</h2>
+      <p>Ask this one question and pause. (Playbook Step 8, page 19)</p>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <a class="btn btn-dark" href="/playbook#objections">Objection Answers</a>
-      <a class="btn btn-outline" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.4)" href="/playbook#calculator">Open Profit Calculator</a>
+    <div style="display:flex;gap:var(--space-3);flex-wrap:wrap">
+      <a class="btn btn-dark" href="/playbook#objections">Objection answers</a>
+      <a class="btn btn-outline" href="/playbook#calculator">Profit calculator</a>
     </div>
   </section>
 
-  <script type="module" src="/js/demo.js?v=31"></script>
+  <script type="module" src="/js/demo.js?v=33"></script>
 </body>
 </html>

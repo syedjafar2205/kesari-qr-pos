@@ -5,20 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Kitchen Display — Kesari Cafe</title>
-  <meta name="theme-color" content="#0F172A" />
+  <title>Kitchen Display: Kesari Cafe</title>
+  <meta name="description" content="Real-time kitchen display screen for routing table QR orders by station with elapsed timers and ticket recall." />
+  <meta name="theme-color" content="#091310" />
   <link rel="manifest" href="/manifest-kitchen.json" />
   <link rel="icon" type="image/svg+xml" href="/images/icons/icon-kitchen.svg" />
   <link rel="apple-touch-icon" href="/images/icons/icon-kitchen.svg" />
-  <link rel="stylesheet" href="/css/tokens.css?v=32" />
-  <link rel="stylesheet" href="/css/editorial.css?v=32" />
-  <link rel="stylesheet" href="/css/flagship.css?v=32" />
-  <link rel="stylesheet" href="/css/kitchen.css?v=32" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css?v=33" />
+  <link rel="stylesheet" href="/css/base.css?v=33" />
+  <link rel="stylesheet" href="/css/editorial.css?v=33" />
+  <link rel="stylesheet" href="/css/flagship.css?v=33" />
+  <link rel="stylesheet" href="/css/kitchen.css?v=33" />
 </head>
 <body class="kds-body">
   <header class="kds-bar">
     <div class="kds-title">
-      <a class="brand-dot" href="/" title="Back to Hub">K</a>
+      <a class="brand-dot" href="/" title="Back to hub">K</a>
       <div>
         <h1 id="kds-name">Kitchen</h1>
         <span id="kds-counts">0 active tickets</span>
@@ -30,28 +35,28 @@
         <button class="st-tab active" data-st="all" type="button">All</button>
         <button class="st-tab" data-st="kitchen" type="button">Kitchen</button>
         <button class="st-tab" data-st="pizza_oven" type="button">Pizza Oven</button>
-        <button class="st-tab" data-st="grill" type="button">Grill &amp; Burger</button>
+        <button class="st-tab" data-st="grill" type="button">Grill</button>
         <button class="st-tab" data-st="biryani" type="button">Biryani</button>
         <button class="st-tab" data-st="tandoor" type="button">Tandoor</button>
         <button class="st-tab" data-st="bar" type="button">Drinks</button>
       </div>
-      <button class="btn btn-outline btn-sm" id="sound-btn" type="button" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border)">🔔 Sound On</button>
+      <button class="btn btn-outline btn-sm" id="sound-btn" type="button">Sound on</button>
       <span class="live-indicator" id="kds-live"><span class="live-dot"></span> Live</span>
       <div class="kds-clock tnum" id="kds-clock">--:--</div>
     </div>
   </header>
 
-  <div class="offline-alarm" id="offline-alarm">⚠️ Kitchen Wi-Fi Disconnected — Reconnecting… Check table verbally until green dot returns.</div>
+  <div class="offline-alarm" id="offline-alarm" role="alert">Kitchen connection lost. Reconnecting. Confirm orders verbally until Live returns.</div>
   <section class="alert-strip" id="alert-strip"></section>
   <main class="kds-grid" id="kds-grid"></main>
 
   <section class="recall-bar" id="recall-bar" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong style="font-size:13.5px;color:#cbd5e1">Recently Served (Tap Recall to bring back)</strong>
+      <strong style="font-size:13.5px;color:var(--ink-muted)">Recently served (select Recall to restore)</strong>
     </div>
     <div class="recall-list" id="recall-list"></div>
   </section>
 
-  <script type="module" src="/js/kitchen.js?v=31"></script>
+  <script type="module" src="/js/kitchen.js?v=33"></script>
 </body>
 </html>

@@ -33,7 +33,7 @@ export async function renderAnalyticsPro(root, slug) {
         <h1>Analytics Pro &amp; Menu Engineering</h1>
         <p>30-day revenue mix, 7-day sales vs expenses, peak hour heatmap &amp; profit matrix</p>
       </div>
-      <span class="pill pill-live">🎁 ${loyaltyTotal.members} Loyalty Members (${loyaltyTotal.totalPoints} pts)</span>
+      <span class="pill pill-live">${loyaltyTotal.members} Loyalty Members (${loyaltyTotal.totalPoints} pts)</span>
     </div>
 
     <div class="pnl-strip">
@@ -76,7 +76,7 @@ export async function renderAnalyticsPro(root, slug) {
             .map((d) => {
               const sPct = Math.max(4, Math.round((d.sales / maxTrend) * 100));
               const ePct = Math.max(d.expenses ? 4 : 0, Math.round((d.expenses / maxTrend) * 100));
-              return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:4px" title="${esc(d.label)} — Sales ${inr(d.sales)}, Exp ${inr(d.expenses)}">
+              return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:4px" title="${esc(d.label)}: Sales ${inr(d.sales)}, Exp ${inr(d.expenses)}">
                 <div style="display:flex;align-items:flex-end;gap:3px;height:100%;width:100%;justify-content:center">
                   <div style="width:45%;height:${sPct}%;background:var(--brand);border-radius:6px 6px 2px 2px"></div>
                   <div style="width:45%;height:${ePct}%;background:var(--red);opacity:.8;border-radius:6px 6px 2px 2px"></div>
@@ -94,7 +94,7 @@ export async function renderAnalyticsPro(root, slug) {
     </div>
 
     <div class="card" style="margin-bottom:16px">
-      <h3 style="margin:0 0 10px">Peak Hour Heatmap (10 AM – 9 PM)</h3>
+      <h3 style="margin:0 0 10px">Peak Hour Heatmap (10 AM to 9 PM)</h3>
       <div class="table-scroll">
         <div class="heatmap-grid" style="min-width:540px">
           <span></span>
@@ -119,7 +119,7 @@ export async function renderAnalyticsPro(root, slug) {
     <div class="card table-scroll" style="padding:0">
       <div style="padding:16px 20px;border-bottom:1px solid var(--border)">
         <h3 style="margin:0">Menu Engineering Matrix (Profitability vs Popularity)</h3>
-        <small style="color:var(--ink-soft)">⭐ Star (High Profit + High Sales) • 🐴 Plowhorse (Low Profit + High Sales) • 🧩 Puzzle (High Profit + Low Sales) • 🐕 Dog (Low Both)</small>
+        <small style="color:var(--ink-soft)">⭐ Star (High Profit + High Sales) • Plowhorse (Low Profit + High Sales) • Puzzle (High Profit + Low Sales) • Dog (Low Both)</small>
       </div>
       <table class="data-table">
         <thead><tr><th>Dish</th><th>Sell Price</th><th>Food Cost</th><th>Profit/Plate</th><th>Qty Sold</th><th>Revenue</th><th>Category</th></tr></thead>
@@ -133,7 +133,7 @@ export async function renderAnalyticsPro(root, slug) {
                 <td class="tnum" style="color:var(--green);font-weight:800">${inr(d.margin)}</td>
                 <td class="tnum">${d.qty_sold}</td>
                 <td class="tnum"><strong>${inr(d.revenue)}</strong></td>
-                <td><span class="matrix-badge matrix-${d.quadrant}">${d.quadrant === 'Star' ? '⭐' : d.quadrant === 'Plowhorse' ? '🐴' : d.quadrant === 'Puzzle' ? '🧩' : '🐕'} ${d.quadrant}</span></td>
+                <td><span class="matrix-badge matrix-${d.quadrant}">${d.quadrant === 'Star' ? '⭐' : d.quadrant === 'Plowhorse' ? '' : d.quadrant === 'Puzzle' ? '' : ''} ${d.quadrant}</span></td>
               </tr>`
             )
             .join('')}
@@ -263,7 +263,7 @@ export async function renderBookings(root, slug) {
 
   root.innerHTML = `
     <div class="admin-head">
-      <div><h1>Reservations &amp; Walk-In Waitlist</h1><p>Real-time table bookings &amp; token queue — synced straight from Guest Phone App</p></div>
+      <div><h1>Reservations &amp; Walk-In Waitlist</h1><p>Real-time table bookings &amp; token queue: synced straight from Guest Phone App</p></div>
     </div>
 
     <div class="pro-grid">
@@ -282,7 +282,7 @@ export async function renderBookings(root, slug) {
             .map(
               (r) => `<div style="padding:10px 12px;border-radius:12px;background:var(--surface-warm);border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                 <div>
-                  <strong>${esc(r.slot_time)} — ${esc(r.guest_name)}</strong> <span class="pill ${r.status === 'confirmed' ? 'pill-new' : r.status === 'seated' ? 'pill-paid' : 'pill-muted'}" style="font-size:10px">${esc(r.status)}</span>
+                  <strong>${esc(r.slot_time)}: ${esc(r.guest_name)}</strong> <span class="pill ${r.status === 'confirmed' ? 'pill-new' : r.status === 'seated' ? 'pill-paid' : 'pill-muted'}" style="font-size:10px">${esc(r.status)}</span>
                   <div style="font-size:12px;color:var(--ink-soft)">${r.party_size} guests${r.table_number ? ` • T${r.table_number}` : ''}${r.note ? ` • ${esc(r.note)}` : ''}</div>
                 </div>
                 ${r.status === 'confirmed' ? `<div style="display:flex;gap:5px"><button class="btn btn-green btn-sm" style="min-height:28px;padding:0 10px" data-rseat="${r.id}" type="button">Seat</button><button class="btn btn-red btn-sm" style="min-height:28px;padding:0 10px" data-rcan="${r.id}" type="button">Cancel</button></div>` : ''}
@@ -304,7 +304,7 @@ export async function renderBookings(root, slug) {
             .map(
               (w) => `<div style="padding:12px;border-radius:14px;background:var(--surface-warm);border:1.5px solid var(--brand-border);display:flex;justify-content:space-between;align-items:center;gap:8px">
                 <div style="display:flex;align-items:center;gap:12px">
-                  <span style="width:42px;height:42px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:900;font-size:17px">#${w.token_no}</span>
+                  <span style="width:42px;height:42px;border-radius:12px;background:var(--brand);color:var(--ink-strong);display:grid;place-items:center;font-weight:900;font-size:17px">#${w.token_no}</span>
                   <div>
                     <strong>${esc(w.guest_name)}</strong>
                     <div style="font-size:12px;color:var(--ink-soft)">${w.party_size} guests • Est. ~${w.est_wait_mins}m • Waiting ${timeAgo(w.created_at)}</div>
@@ -316,7 +316,7 @@ export async function renderBookings(root, slug) {
                 </div>
               </div>`
             )
-            .join('') || '<p style="color:var(--green)">No walk-in queue right now — tables available!</p>'}
+            .join('') || '<p style="color:var(--green)">No walk-in queue right now: tables available!</p>'}
         </div>
       </div>
     </div>
@@ -416,7 +416,7 @@ export async function renderCampaigns(root, slug, isOwner) {
 
   root.innerHTML = `
     <div class="admin-head">
-      <div><h1>Consent-Only WhatsApp Campaigns</h1><p>Bring repeat guests back with weekend combos — strictly sent ONLY to opted-in guests</p></div>
+      <div><h1>Consent-Only WhatsApp Campaigns</h1><p>Bring repeat guests back with weekend combos: strictly sent ONLY to opted-in guests</p></div>
       <span class="pill pill-live">✓ ${consentedCount} Verified Opt-In Guests</span>
     </div>
 
@@ -426,9 +426,9 @@ export async function renderCampaigns(root, slug, isOwner) {
         <div class="field"><label>Campaign Title</label><input class="input" name="title" placeholder="Weekend Family Feast Offer" required /></div>
         <div class="field"><label>WhatsApp Message</label><textarea class="textarea" name="message" placeholder="Craving fresh wood-fired pizza or dum biryani tonight? Show this message for a free starter on tables of 4+!" required></textarea></div>
         <div style="font-size:12px;color:var(--ink-soft);background:var(--surface-warm);padding:10px;border-radius:10px">
-          🔒 Server strictly verifies <code>whatsapp_consent = 1</code> and auto-appends <em>"Reply STOP to opt out"</em>.
+          Server strictly verifies <code>whatsapp_consent = 1</code> and auto-appends <em>"Reply STOP to opt out"</em>.
         </div>
-        ${isOwner ? `<button class="btn btn-green" type="submit">📣 Send to ${consentedCount} Opted-In Guests</button>` : '<span class="pill pill-muted">Owner role required to launch campaigns</span>'}
+        ${isOwner ? `<button class="btn btn-green" type="submit">Send to ${consentedCount} Opted-In Guests</button>` : '<span class="pill pill-muted">Owner role required to launch campaigns</span>'}
       </form>
 
       <div class="card">

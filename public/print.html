@@ -3,78 +3,56 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Thermal Print — 80mm KOT / GST Invoice</title>
+  <title>Thermal Print: 80mm KOT and GST Invoice</title>
+  <meta name="description" content="Print-ready 80mm kitchen order ticket and GST invoice layout for thermal receipt printers." />
+  <link rel="stylesheet" href="/css/tokens.css?v=33" />
+  <link rel="stylesheet" href="/css/base.css?v=33" />
   <style>
-    * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px 12px 60px;
-      background: #E8E3DC;
-      font-family: 'Courier New', ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #111;
+      padding: var(--space-6) var(--space-3) var(--space-16);
+      background: var(--print-canvas);
+      font-family: var(--font-mono);
+      color: var(--ink-on-light);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: var(--space-4);
     }
-    .toolbar {
-      display: flex;
-      gap: 10px;
-      font-family: system-ui, sans-serif;
-    }
-    .btn {
-      padding: 10px 18px;
-      border-radius: 99px;
-      border: 0;
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-    .btn-primary { background: #F26B1D; color: #fff; }
-    .btn-dark { background: #111; color: #fff; }
+    .toolbar { display: flex; gap: var(--space-3); font-family: var(--font-body); }
     .receipt {
-      width: 302px; /* ~80mm thermal roll at 96dpi */
-      background: #fff;
-      padding: 16px 14px 20px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.14);
+      width: 304px;
+      background: var(--surface-pure-print);
+      color: var(--ink-on-light);
+      padding: var(--space-4) var(--space-3) var(--space-5);
+      box-shadow: var(--shadow-md);
       font-size: 12px;
-      line-height: 1.4;
-      position: relative;
-    }
-    .receipt::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -8px;
-      height: 8px;
-      background: linear-gradient(-45deg, transparent 4px, #fff 4px) 0 0 / 8px 8px repeat-x,
-                  linear-gradient(45deg, transparent 4px, #fff 4px) 0 0 / 8px 8px repeat-x;
+      line-height: 1.45;
+      border-radius: var(--radius-xs);
     }
     .center { text-align: center; }
-    .hr { border-top: 1px dashed #222; margin: 8px 0; }
-    .hr-solid { border-top: 1.5px solid #111; margin: 8px 0; }
-    .row { display: flex; justify-content: space-between; gap: 6px; }
+    .hr { border-top: 1px dashed var(--ink-print-muted); margin: var(--space-2) 0; }
+    .hr-solid { border-top: 2px solid var(--ink-on-light); margin: var(--space-2) 0; }
+    .row { display: flex; justify-content: space-between; gap: var(--space-2); }
     .bold { font-weight: 700; }
     .big { font-size: 16px; font-weight: 800; }
-    .kot-title { font-size: 20px; font-weight: 900; letter-spacing: 0.04em; border: 2px solid #111; padding: 4px; margin: 6px 0; }
-    .mod { font-size: 10.5px; color: #333; padding-left: 16px; }
-    .qr-wrap { text-align: center; margin-top: 10px; }
+    .kot-title { font-size: 20px; font-weight: 800; border: 2px solid var(--ink-on-light); padding: var(--space-1); margin: var(--space-2) 0; }
+    .mod { font-size: 11px; color: var(--ink-print-muted); padding-left: var(--space-4); }
+    .qr-wrap { text-align: center; margin-top: var(--space-3); }
     .qr-wrap img { width: 108px; height: 108px; display: inline-block; }
     @media print {
-      body { background: #fff; padding: 0; }
+      body { background: var(--surface-pure-print); padding: 0; }
       .toolbar { display: none; }
-      .receipt { box-shadow: none; width: 78mm; padding: 2mm; }
-      .receipt::after { display: none; }
+      .receipt { box-shadow: none; width: 78mm; padding: var(--space-1); }
     }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <button class="btn btn-primary" onclick="window.print()" type="button">🖨 Print 80mm Receipt</button>
+    <button class="btn btn-primary" onclick="window.print()" type="button">Print receipt</button>
     <button class="btn btn-dark" onclick="window.close(); history.back();" type="button">Close</button>
   </div>
-  <div class="receipt" id="receipt">Loading thermal ticket…</div>
+  <div class="receipt" id="receipt">Loading ticket…</div>
 
   <script type="module">
     import { apiFetch, esc, inr } from '/js/api.js';
@@ -96,26 +74,26 @@
       if (kind === 'kot') {
         const { restaurant: r, order: o } = await apiFetch(`/api/r/${encodeURIComponent(slug)}/orders/${encodeURIComponent(target)}`);
         out.innerHTML = `
-          <div class="center bold">${esc(r.name.toUpperCase())}</div>
-          <div class="center kot-title">KOT • TABLE ${o.table_number}</div>
+          <div class="center bold">${esc(r.name)}</div>
+          <div class="center kot-title">KOT Table ${o.table_number}</div>
           <div class="row"><span>Ticket:</span><span class="bold">${esc(o.order_code)}</span></div>
           <div class="row"><span>Source:</span><span>${o.source === 'waiter_pos' ? 'Waiter POS' : 'Table QR'}</span></div>
           <div class="row"><span>Time:</span><span>${new Date(o.created_at).toLocaleString('en-IN')}</span></div>
           ${o.guest_name ? `<div class="row"><span>Guest:</span><span>${esc(o.guest_name)} (${o.party_size || 2} pax)</span></div>` : ''}
           <div class="hr-solid"></div>
-          <div class="row bold"><span>QTY  ITEM</span><span>STN</span></div>
+          <div class="row bold"><span>Qty  Item</span><span>Stn</span></div>
           <div class="hr"></div>
           ${o.items.map((it) => `
             <div class="row bold" style="font-size:13.5px;margin:4px 0">
               <span>${String(it.quantity).padStart(2, ' ')}x  ${esc(it.name)}</span>
-              <span>${it.station.slice(0,3).toUpperCase()}</span>
+              <span>${esc(it.station.slice(0, 3))}</span>
             </div>
-            ${it.modifiers_text ? `<div class="mod">» ${esc(it.modifiers_text)}</div>` : ''}
+            ${it.modifiers_text ? `<div class="mod">${esc(it.modifiers_text)}</div>` : ''}
             ${it.note ? `<div class="mod">* ${esc(it.note)}</div>` : ''}
           `).join('')}
-          ${o.notes ? `<div class="hr"></div><div class="bold">NOTE: ${esc(o.notes)}</div>` : ''}
+          ${o.notes ? `<div class="hr"></div><div class="bold">Note: ${esc(o.notes)}</div>` : ''}
           <div class="hr-solid"></div>
-          <div class="center" style="font-size:11px">--- END OF KITCHEN TICKET ---</div>
+          <div class="center" style="font-size:11px">End of kitchen ticket</div>
         `;
       } else {
         const [menu, sess] = await Promise.all([
@@ -130,19 +108,19 @@
         const inv = orders[0]?.invoice_no || `INV-${target}`;
         const revUrl = `${window.location.origin}/r/${r.slug}/table/${target}#review`;
         out.innerHTML = `
-          <div class="center big">${esc(r.name.toUpperCase())}</div>
-          <div class="center" style="font-size:10.5px">${esc(r.address)}</div>
-          ${r.phone ? `<div class="center" style="font-size:10.5px">Ph: ${esc(r.phone)}</div>` : ''}
+          <div class="center big">${esc(r.name)}</div>
+          <div class="center" style="font-size:11px">${esc(r.address)}</div>
+          ${r.phone ? `<div class="center" style="font-size:11px">Phone: ${esc(r.phone)}</div>` : ''}
           ${r.gstin ? `<div class="center bold" style="font-size:11px">GSTIN: ${esc(r.gstin)}</div>` : ''}
           <div class="hr-solid"></div>
-          <div class="center bold">TAX INVOICE (SAC: 996331)</div>
+          <div class="center bold">Tax Invoice (SAC: 996331)</div>
           <div class="hr"></div>
           <div class="row"><span>Invoice:</span><span class="bold">${esc(inv)}</span></div>
           <div class="row"><span>Table:</span><span class="bold">T-${target}</span></div>
           <div class="row"><span>Date:</span><span>${new Date().toLocaleString('en-IN')}</span></div>
-          <div class="row"><span>Status:</span><span class="bold">${summary.unpaidTotal === 0 ? 'PAID' : 'DUE'}</span></div>
+          <div class="row"><span>Status:</span><span class="bold">${summary.unpaidTotal === 0 ? 'Paid' : 'Due'}</span></div>
           <div class="hr-solid"></div>
-          <div class="row bold"><span>ITEM</span><span>QTY   AMT</span></div>
+          <div class="row bold"><span>Item</span><span>Qty   Amt</span></div>
           <div class="hr"></div>
           ${items.map((it) => `
             <div class="row">
@@ -158,19 +136,19 @@
             <div class="row"><span>CGST (${r.cgst_pct}%)</span><span>${inr(cgst)}</span></div>
             <div class="row"><span>SGST (${r.sgst_pct}%)</span><span>${inr(sgst)}</span></div>
           ` : ''}
-          ${summary.tip > 0 ? `<div class="row"><span>Staff Tip</span><span>${inr(summary.tip)}</span></div>` : ''}
+          ${summary.tip > 0 ? `<div class="row"><span>Staff tip</span><span>${inr(summary.tip)}</span></div>` : ''}
           <div class="hr-solid"></div>
-          <div class="row big"><span>GRAND TOTAL</span><span>${inr(summary.total)}</span></div>
+          <div class="row big"><span>Total</span><span>${inr(summary.total)}</span></div>
           <div class="hr"></div>
-          <div class="center" style="font-size:10.5px">Thank you for dining with us!</div>
+          <div class="center" style="font-size:11px">Thank you for dining with us.</div>
           <div class="qr-wrap">
             <img src="/api/qr?size=160&data=${encodeURIComponent(revUrl)}" alt="Feedback QR" />
-            <div style="font-size:10px">Scan to rate your visit (optional)</div>
+            <div style="font-size:11px">Scan to rate your visit (optional)</div>
           </div>
         `;
       }
     } catch (e) {
-      out.innerHTML = `<div class="center bold">Error: ${esc(e.message)}</div>`;
+      out.innerHTML = `<div class="center bold">Could not load ticket. ${esc(e.message)}</div>`;
     }
   </script>
 </body>

@@ -1,5 +1,5 @@
 import { apiFetch, applyBrandColor, connectEvents, esc, getRouteBase, getSlugFromPath, inr, playChime, toast } from '/js/api.js';
-import { mountRestNav } from '/js/rest-nav.js?v=26';
+import { mountRestNav } from '/js/rest-nav.js?v=33';
 
 const slug = getSlugFromPath();
 const routeBase = getRouteBase();
@@ -14,13 +14,13 @@ function isLocalhostHost(h) {
 }
 
 function tableStatusMeta(t) {
-  if (!t) return { cls: 'qr-live-free', label: '🟢 Free · Ready to scan' };
-  if (t.waiterCalling) return { cls: 'qr-live-alert', label: '🔔 Waiter Calling!' };
-  if (t.payPending) return { cls: 'qr-live-alert', label: `💳 Verify UPI · ${inr(t.activeTotal)}` };
-  if (t.billRequested) return { cls: 'qr-live-bill', label: `🧾 Bill Requested · ${inr(t.activeTotal)}` };
-  if (t.activeOrders > 0 || t.status === 'occupied') return { cls: 'qr-live-occupied', label: `🔥 Dining · ${inr(t.activeTotal)}` };
-  if (t.status === 'needs_cleaning' || t.needs_cleaning) return { cls: 'qr-live-clean', label: '✨ Needs Cleaning' };
-  return { cls: 'qr-live-free', label: '🟢 Free · Ready to scan' };
+  if (!t) return { cls: 'qr-live-free', label: 'Free · Ready to scan' };
+  if (t.waiterCalling) return { cls: 'qr-live-alert', label: 'Waiter Calling!' };
+  if (t.payPending) return { cls: 'qr-live-alert', label: `Verify UPI · ${inr(t.activeTotal)}` };
+  if (t.billRequested) return { cls: 'qr-live-bill', label: `Bill Requested · ${inr(t.activeTotal)}` };
+  if (t.activeOrders > 0 || t.status === 'occupied') return { cls: 'qr-live-occupied', label: `Dining · ${inr(t.activeTotal)}` };
+  if (t.status === 'needs_cleaning' || t.needs_cleaning) return { cls: 'qr-live-clean', label: 'Needs Cleaning' };
+  return { cls: 'qr-live-free', label: 'Free · Ready to scan' };
 }
 
 function renderSheet() {
@@ -36,17 +36,17 @@ function renderSheet() {
   const takeawayUrl = `${base}${routeBase}?mode=takeaway`;
   let html = `
     <article class="qr-tent">
-      <div class="qr-tent-head" style="background:#111111;color:#FFFFFF">
+      <div class="qr-tent-head is-dark">
         <h3>${esc(rest.name)}</h3>
         <span>Counter · Takeaway &amp; Delivery</span>
       </div>
       <div class="qr-tent-body">
-        <div class="qr-tent-tbl" style="background:var(--brand);color:#091310;border-color:transparent">TAKEAWAY QR</div>
+        <div class="qr-tent-tbl is-brand">TAKEAWAY QR</div>
         <div class="qr-tent-img"><img src="/api/qr?size=300&data=${encodeURIComponent(takeawayUrl)}" alt="Counter Takeaway QR" /></div>
-        <div class="qr-live-badge qr-live-free no-print">🛍 Opens Takeaway Mode</div>
+        <div class="qr-live-badge qr-live-free no-print">Opens Takeaway Mode</div>
         <div class="qr-link-line no-print">${esc(takeawayUrl)}</div>
         <div class="no-print" style="display:flex;gap:6px;justify-content:center">
-          <a class="btn btn-dark btn-sm" style="min-height:32px;font-size:12px" href="${esc(takeawayUrl)}" target="_blank">Open ↗</a>
+          <a class="btn btn-dark btn-sm" style="min-height:32px;font-size:12px" href="${esc(takeawayUrl)}" target="_blank">Open</a>
           <button class="btn btn-outline btn-sm" style="min-height:32px;font-size:12px" data-copy-qr="${esc(takeawayUrl)}" type="button">Copy</button>
         </div>
         <div class="qr-tent-foot">Scan to order pickup · Live token on TV board</div>
@@ -61,7 +61,7 @@ function renderSheet() {
     const scanned = recentlyScanned.has(i);
     html += `
       <article class="qr-tent ${scanned ? 'just-scanned' : ''}" id="qr-card-${i}">
-        ${scanned ? `<span class="qr-scan-toast no-print">📱 Just Scanned!</span>` : ''}
+        ${scanned ? `<span class="qr-scan-toast no-print">Just Scanned!</span>` : ''}
         <div class="qr-tent-head">
           <h3>${esc(rest.name)}</h3>
           <span>Scan to view menu &amp; order</span>
@@ -73,7 +73,7 @@ function renderSheet() {
           <div style="font-size:12px;font-weight:700">No app download needed</div>
           <div class="qr-link-line no-print">${esc(url)}</div>
           <div class="no-print" style="display:flex;gap:6px;justify-content:center">
-            <a class="btn btn-dark btn-sm" style="min-height:32px;font-size:12px" href="${esc(url)}" target="_blank">Open Table ${i} ↗</a>
+            <a class="btn btn-dark btn-sm" style="min-height:32px;font-size:12px" href="${esc(url)}" target="_blank">Open Table ${i}</a>
             <button class="btn btn-outline btn-sm" style="min-height:32px;font-size:12px" data-copy-qr="${esc(url)}" type="button">Copy</button>
           </div>
           <div class="qr-tent-foot">${esc(rest.wifi_note || 'Paper menu is always available.')}</div>
@@ -100,7 +100,7 @@ async function refreshLive() {
     rest = data.restaurant;
     liveTables = data.tables || [];
     applyBrandColor(rest.brand_color);
-    document.title = `${rest.name} — Live Table QR Scanners`;
+    document.title = `${rest.name}: Live Table QR Scanners`;
     renderSheet();
   } catch {}
 }
@@ -115,7 +115,7 @@ async function init() {
     rest = live.restaurant || rest;
     liveTables = live.tables || [];
     applyBrandColor(rest.brand_color);
-    document.title = `${rest.name} — Live Table QR Scanners`;
+    document.title = `${rest.name}: Live Table QR Scanners`;
 
     // Always prefer real public origin (HTTPS Render URL) over internal container IP!
     const smartBase = isLocalhostHost(window.location.host)
@@ -143,7 +143,7 @@ async function init() {
         if (!tn) return;
         recentlyScanned.add(tn);
         playChime('order');
-        toast(`📱 Table ${tn} QR just scanned live!`, 'ok');
+        toast(`Table ${tn} QR just scanned live!`, 'ok');
         renderSheet();
         setTimeout(() => {
           recentlyScanned.delete(tn);

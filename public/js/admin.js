@@ -11,7 +11,7 @@ import {
   toast,
 } from '/js/api.js';
 import { animateNumber } from '/js/motion.js';
-import { mountRestNav } from '/js/rest-nav.js?v=27';
+import { mountRestNav } from '/js/rest-nav.js?v=33';
 import { renderIsometricFloorSvg, TABLES_PER_FLOOR_PAGE } from '/js/floor-iso.js';
 import {
   renderAnalyticsPro,
@@ -157,18 +157,18 @@ function setupSSE() {
       if (['overview', 'tables', 'orders'].includes(currentView)) renderView(currentView);
     },
     alert_created: (a) => {
-      toast(`${a.alert_type === 'bill' ? 'Bill requested' : 'Waiter called'} — Table ${a.table_number}`, 'err');
+      toast(`${a.alert_type === 'bill' ? 'Bill requested' : 'Waiter called'}: Table ${a.table_number}`, 'err');
       if (['overview', 'tables'].includes(currentView)) renderView(currentView);
     },
     payment_pending: (p) => {
-      toast(`💳 Verify UPI payment: Table ${p.table_number} (${inr(p.amount)})${p.utr ? ` • UTR ${p.utr}` : ''}`, 'err');
+      toast(`Verify UPI payment: Table ${p.table_number} (${inr(p.amount)})${p.utr ? ` • UTR ${p.utr}` : ''}`, 'err');
       if (['overview', 'tables'].includes(currentView)) renderView(currentView);
     },
     tables_updated: () => {
       if (['overview', 'tables'].includes(currentView)) renderView(currentView);
     },
     table_scanned: (ev) => {
-      toast(`📱 Table ${ev.tableNumber} QR scanned live!`, 'info');
+      toast(`Table ${ev.tableNumber} QR scanned live!`, 'info');
       if (currentView === 'tables') {
         selectedIsoTable = Number(ev.tableNumber) || selectedIsoTable;
         renderView('tables');
@@ -310,7 +310,7 @@ async function renderOverview() {
       const pendingTables = [...new Set(data.openOrders.filter((o) => o.payment_status === 'pending_verification').map((o) => o.table_number))];
       if (!pendingTables.length) return '';
       return `<div class="card" style="background:rgba(245,158,11,0.14);border:2px solid #F59E0B;color:#FEF3C7;margin-bottom:16px">
-        <strong style="color:#FCD34D">💳 Verify Incoming UPI Payments (${pendingTables.length})</strong>
+        <strong style="color:#FCD34D">Verify Incoming UPI Payments (${pendingTables.length})</strong>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
           ${pendingTables
             .map((tn) => {
@@ -320,7 +320,7 @@ async function renderOverview() {
               return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);color:var(--ink);padding:10px 12px;border-radius:12px;border:1px solid rgba(245,158,11,0.35);flex-wrap:wrap">
                 <div><strong>Table ${tn}</strong> • <span class="tnum" style="font-weight:900">${inr(amt)}</span>${utr ? ` • UTR: <code>${esc(utr)}</code>` : ' • Check bank app'}</div>
                 <div style="display:flex;gap:8px">
-                  <button class="btn btn-green btn-sm" data-confirm-pay="${tn}" type="button">✅ Confirm Received</button>
+                  <button class="btn btn-green btn-sm" data-confirm-pay="${tn}" type="button">Confirm Received</button>
                   <button class="btn btn-red btn-sm" data-reject-pay="${tn}" type="button">✕ Not Received</button>
                 </div>
               </div>`;
@@ -332,12 +332,12 @@ async function renderOverview() {
 
     ${
       alerts.length
-        ? `<div class="card" style="background:rgba(245,158,11,0.14);border-color:#F59E0B;color:#FEF3C7;margin-bottom:16px">
+        ? `<div class="card" style="background:rgba(245,158,11,0.14);border-color:var(--amber);color:#FEF3C7;margin-bottom:16px">
             <strong>Open Table Alerts (${alerts.length})</strong>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
               ${alerts
                 .map(
-                  (a) => `<span class="pill pill-alert">${a.alert_type === 'bill' ? '🧾 Bill' : '🔔 Waiter'} • Table ${a.table_number}: ${esc(a.reason)} <button class="btn btn-sm" style="min-height:22px;padding:0 8px;margin-left:4px;background:#F4F2EC;color:#091310;font-weight:700" data-ack="${a.id}" type="button">Done</button></span>`
+                  (a) => `<span class="pill pill-alert">${a.alert_type === 'bill' ? 'Bill' : 'Waiter'} • Table ${a.table_number}: ${esc(a.reason)} <button class="btn btn-sm" style="min-height:22px;padding:0 8px;margin-left:4px;background:#F4F2EC;color:#091310;font-weight:700" data-ack="${a.id}" type="button">Done</button></span>`
                 )
                 .join('')}
             </div>
@@ -355,7 +355,7 @@ async function renderOverview() {
     <div class="grid-2">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <h3 style="margin:0">Hourly Sales (9 AM – 10 PM)</h3>
+          <h3 style="margin:0">Hourly Sales (9 AM to 10 PM)</h3>
           <span class="pill pill-live">Live</span>
         </div>
         ${renderHourlyChart(stats.hourly)}
@@ -421,7 +421,7 @@ async function renderOverview() {
         method: 'POST',
         body: { payment_method: 'upi' },
       });
-      toast(`✅ Payment verified for Table ${b.dataset.confirmPay}! Guest received live receipt.`, 'ok');
+      toast(`Payment verified for Table ${b.dataset.confirmPay}! Guest received live receipt.`, 'ok');
       renderOverview();
     };
   });
@@ -464,11 +464,11 @@ async function renderTables() {
     <div class="admin-head">
       <div>
         <h1>Live Floor Plan &amp; Billing</h1>
-        <p>Interactive 3D isometric cafe room — click any table to bill, move, print, or mark clean</p>
+        <p>Interactive 3D isometric cafe room: click any table to bill, move, print, or mark clean</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <div class="station-tabs" style="display:inline-flex;background:var(--surface-muted);padding:3px;border-radius:99px">
-          <button class="btn btn-sm ${floorViewMode === 'iso' ? 'btn-dark' : 'btn-ghost'}" id="mode-iso-btn" type="button" style="min-height:30px">🏠 3D Room</button>
+          <button class="btn btn-sm ${floorViewMode === 'iso' ? 'btn-dark' : 'btn-ghost'}" id="mode-iso-btn" type="button" style="min-height:30px">3D Room</button>
           <button class="btn btn-sm ${floorViewMode === 'grid' ? 'btn-dark' : 'btn-ghost'}" id="mode-grid-btn" type="button" style="min-height:30px">☰ Cards</button>
         </div>
         ${isOwner() ? `<button class="btn btn-outline btn-sm" id="btn-set-tables" type="button">Tables: ${data.tables.length}</button>` : ''}
@@ -477,11 +477,11 @@ async function renderTables() {
     </div>
 
     <div class="floor-legend">
-      <span><i class="legend-dot" style="background:#10B981"></i>Free</span>
-      <span><i class="legend-dot" style="background:#F26B1D"></i>Occupied (steaming pot)</span>
-      <span><i class="legend-dot" style="background:#D97706"></i>Bill Requested</span>
-      <span><i class="legend-dot" style="background:#DC2626"></i>Waiter Calling (rippling)</span>
-      <span><i class="legend-dot" style="background:#2563EB"></i>Needs Cleaning</span>
+      <span><i class="legend-dot" style="background:var(--green)"></i>Free</span>
+      <span><i class="legend-dot" style="background:var(--orange)"></i>Occupied (steaming pot)</span>
+      <span><i class="legend-dot" style="background:var(--amber-dark)"></i>Bill Requested</span>
+      <span><i class="legend-dot" style="background:var(--red-dark)"></i>Waiter Calling (rippling)</span>
+      <span><i class="legend-dot" style="background:var(--blue-dark);color:var(--ink-strong)"></i>Needs Cleaning</span>
     </div>
 
     ${
@@ -500,26 +500,26 @@ async function renderTables() {
             if (floorPage > totalPages) floorPage = 1;
             const pagerHtml =
               totalPages > 1
-                ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#120E0B;border-top:1px solid #2D211B;flex-wrap:wrap">
+                ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--iso-bar-bg);border-top:1px solid var(--iso-border);flex-wrap:wrap">
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
                       ${Array.from({ length: totalPages }, (_, i) => {
                         const p = i + 1;
                         const slice = data.tables.slice(i * TABLES_PER_FLOOR_PAGE, p * TABLES_PER_FLOOR_PAGE);
                         const hasCall = slice.some((tt) => waiterAlertTables.has(tt.number) || tt.status === 'bill_requested');
                         const rangeLbl = `T${slice[0].number}–T${slice[slice.length - 1].number}`;
-                        return `<button class="btn btn-sm ${floorPage === p ? 'btn-primary' : 'btn-outline'}" style="${floorPage === p ? '' : 'background:#231B16;color:#E2E8F0;border-color:#3A2C23'}min-height:32px" data-fpage="${p}" type="button">Page ${p} (${rangeLbl})${hasCall ? ' • 🔔' : ''}</button>`;
+                        return `<button class="btn btn-sm ${floorPage === p ? 'btn-primary' : 'btn-outline'}" style="${floorPage === p ? '' : 'background:#231B16;color:var(--ink);border-color:#3A2C23'}min-height:32px" data-fpage="${p}" type="button">Page ${p} (${rangeLbl})${hasCall ? ' • ' : ''}</button>`;
                       }).join('')}
                     </div>
                     <div style="display:flex;gap:6px">
-                      <button class="btn btn-outline btn-sm" style="background:#231B16;color:#fff;border-color:#3A2C23;min-height:32px" id="fpage-prev" ${floorPage <= 1 ? 'disabled' : ''} type="button">← Prev</button>
-                      <button class="btn btn-outline btn-sm" style="background:#231B16;color:#fff;border-color:#3A2C23;min-height:32px" id="fpage-next" ${floorPage >= totalPages ? 'disabled' : ''} type="button">Next →</button>
+                      <button class="btn btn-outline btn-sm" style="background:var(--iso-btn-bg);color:var(--ink);border-color:var(--iso-border);min-height:32px" id="fpage-prev" ${floorPage <= 1 ? 'disabled' : ''} type="button">Prev</button>
+                      <button class="btn btn-outline btn-sm" style="background:var(--iso-btn-bg);color:var(--ink);border-color:var(--iso-border);min-height:32px" id="fpage-next" ${floorPage >= totalPages ? 'disabled' : ''} type="button">Next</button>
                     </div>
                   </div>`
                 : '';
 
             return `<div class="iso-layout">
               <div class="iso-stage-wrap">
-                <div class="swipe-hint">← Swipe sideways to explore the full 3D cafe floor →</div>
+                <div class="swipe-hint">Swipe sideways to explore the full 3D cafe floor</div>
                 ${renderIsometricFloorSvg({
                   restaurantName: data.restaurant.name,
                   tables: data.tables,
@@ -539,8 +539,8 @@ async function renderTables() {
                 ${
                   selCallingAlert
                     ? `<div style="background:var(--red-soft);border:1.5px solid #F87171;border-radius:12px;padding:10px;margin-bottom:12px">
-                        <strong style="color:var(--red);font-size:13px">🔔 Waiter Call: ${esc(selCallingAlert.reason)}</strong>
-                        <button class="btn btn-green btn-sm" style="width:100%;margin-top:8px" data-ack-tbl="${selCallingAlert.id}" type="button">✅ Send Waiter / Acknowledge</button>
+                        <strong style="color:var(--red);font-size:13px">Waiter Call: ${esc(selCallingAlert.reason)}</strong>
+                        <button class="btn btn-green btn-sm" style="width:100%;margin-top:8px" data-ack-tbl="${selCallingAlert.id}" type="button">Send Waiter / Acknowledge</button>
                       </div>`
                     : ''
                 }
@@ -548,19 +548,19 @@ async function renderTables() {
                   selOrders.length
                     ? `<div class="tnum" style="font-size:30px;font-weight:900;margin-bottom:10px">${inr(selTotal)}</div>
                        <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0;margin-bottom:14px;display:flex;flex-direction:column;gap:5px;font-size:13px;max-height:200px;overflow-y:auto">
-                         ${selItems.map((it) => `<div style="display:flex;justify-content:space-between"><span>${it.is_ready ? '✅ ' : ''}<strong>${it.quantity}×</strong> ${esc(it.name)}</span><span class="tnum">${inr(it.price * it.quantity)}</span></div>`).join('')}
+                         ${selItems.map((it) => `<div style="display:flex;justify-content:space-between"><span>${it.is_ready ? '' : ''}<strong>${it.quantity}×</strong> ${esc(it.name)}</span><span class="tnum">${inr(it.price * it.quantity)}</span></div>`).join('')}
                        </div>
                        <div style="display:flex;flex-direction:column;gap:8px">
                          <button class="btn btn-primary" data-bill="${selTbl.number}" type="button">Bill &amp; Settle</button>
                          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                            <button class="btn btn-outline btn-sm" data-move="${selTbl.number}" type="button">Move Table</button>
-                           <a class="btn btn-outline btn-sm" href="/r/${esc(slug)}/print/bill/${selTbl.number}" target="_blank">🖨 80mm Bill</a>
+                           <a class="btn btn-outline btn-sm" href="/r/${esc(slug)}/print/bill/${selTbl.number}" target="_blank">80mm Bill</a>
                          </div>
-                         <a class="btn btn-ghost btn-sm" href="/r/${esc(slug)}/table/${selTbl.number}" target="_blank">Open Guest Phone QR →</a>
+                         <a class="btn btn-ghost btn-sm" href="/r/${esc(slug)}/table/${selTbl.number}" target="_blank">Open Guest Phone QR</a>
                        </div>`
                     : selTbl.status === 'needs_cleaning'
                     ? `<p style="font-size:13.5px;color:var(--ink-muted)">Bill settled. Clear the plates and tap below when ready for new guests.</p>
-                       <button class="btn btn-dark" style="width:100%;background:#2563EB" data-clean="${selTbl.number}" type="button">✨ Mark Table Clean</button>`
+                       <button class="btn btn-dark" style="width:100%;background:var(--blue-dark);color:var(--ink-strong)" data-clean="${selTbl.number}" type="button">Mark Table Clean</button>`
                     : `<p style="font-size:13.5px;color:var(--ink-muted)">This table is clean and ready for guests. Scan or open the QR menu below to test live animation!</p>
                        <a class="btn btn-primary" style="width:100%" href="/r/${esc(slug)}/table/${selTbl.number}" target="_blank">Open Guest QR (T${selTbl.number})</a>`
                 }
@@ -571,7 +571,7 @@ async function renderTables() {
             .map((zone) => {
               const zTables = data.tables.filter((t) => (t.zone || 'Main Hall') === zone);
               return `<section class="zone-block">
-                <div class="zone-label">🪑 ${esc(zone)} <span class="pill pill-muted" style="font-size:10.5px">${zTables.length}</span></div>
+                <div class="zone-label">${esc(zone)} <span class="pill pill-muted" style="font-size:11px">${zTables.length}</span></div>
                 <div class="floor-grid">
                   ${zTables
                     .map((t, idx) => {
@@ -584,7 +584,7 @@ async function renderTables() {
                       const statusText = calling ? 'Waiter!' : t.status === 'bill_requested' ? 'Bill!' : t.status === 'needs_cleaning' ? 'Clean me' : t.status === 'occupied' ? timeAgo(t.opened_at || Date.now()) : 'Free';
 
                       return `<article class="floor-tbl stagger-in ${stateCls}" style="animation-delay:${idx * 35}ms">
-                        ${calling ? `<span class="tbl-floating-badge">🔔 Call</span>` : t.status === 'bill_requested' ? `<span class="tbl-floating-badge bill">🧾 Bill</span>` : t.status === 'needs_cleaning' ? `<span class="tbl-floating-badge clean">✨ Clean</span>` : ''}
+                        ${calling ? `<span class="tbl-floating-badge">Call</span>` : t.status === 'bill_requested' ? `<span class="tbl-floating-badge bill">Bill</span>` : t.status === 'needs_cleaning' ? `<span class="tbl-floating-badge clean">Clean</span>` : ''}
                         <div class="tbl-stage">
                           ${calling ? `<span class="tbl-ripple"></span>` : t.status === 'bill_requested' ? `<span class="tbl-ripple gold"></span>` : ''}
                           ${chairsHtml(t.seats, seatedCount)}
@@ -597,14 +597,14 @@ async function renderTables() {
                         <div style="text-align:center;font-size:12px;color:var(--ink-soft)">${esc(t.label)} • ${t.seats} seats</div>
                         ${
                           orders.length
-                            ? `<div class="tnum" style="font-size:19px;font-weight:900">${inr(total)}${pending ? ' <span class="pill pill-cooking" style="font-size:10px">UPI?</span>' : ''}</div>
+                            ? `<div class="tnum" style="font-size:19px;font-weight:900">${inr(total)}${pending ? ' <span class="pill pill-cooking" style="font-size:11px">UPI?</span>' : ''}</div>
                                <div style="display:flex;gap:6px;width:100%">
                                  <button class="btn btn-primary btn-sm" style="flex:1" data-bill="${t.number}" type="button">Bill</button>
                                  <button class="btn btn-outline btn-sm" data-move="${t.number}" type="button" title="Move table">Move</button>
-                                 <a class="btn btn-outline btn-sm" href="/r/${esc(slug)}/print/bill/${t.number}" target="_blank" title="80mm GST Bill">🖨</a>
+                                 <a class="btn btn-outline btn-sm" href="/r/${esc(slug)}/print/bill/${t.number}" target="_blank" title="80mm GST Bill">Print</a>
                                </div>`
                             : t.status === 'needs_cleaning'
-                            ? `<button class="btn btn-dark btn-sm" style="width:100%;background:#2563EB" data-clean="${t.number}" type="button">✨ Mark Table Clean</button>`
+                            ? `<button class="btn btn-dark btn-sm" style="width:100%;background:var(--blue-dark);color:var(--ink-strong)" data-clean="${t.number}" type="button">Mark Table Clean</button>`
                             : `<a class="btn btn-outline btn-sm" href="/r/${esc(slug)}/table/${t.number}" target="_blank" style="width:100%">Open Guest QR</a>`
                         }
                       </article>`;
@@ -717,8 +717,8 @@ async function openTableBillModal(tableNum) {
         <button class="btn btn-outline btn-sm" data-settle="card" type="button">Card Paid</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-        <a class="btn btn-outline" href="/r/${esc(slug)}/print/bill/${tableNum}" target="_blank">🧾 80mm GST Bill</a>
-        <button class="btn btn-outline" onclick="window.print()" type="button">🖨 Quick Print</button>
+        <a class="btn btn-outline" href="/r/${esc(slug)}/print/bill/${tableNum}" target="_blank">80mm GST Bill</a>
+        <button class="btn btn-outline" onclick="window.print()" type="button">Quick Print</button>
       </div>
     </div>
   `;
@@ -730,7 +730,7 @@ async function openTableBillModal(tableNum) {
         body: { payment_method: btn.dataset.settle },
       });
       document.getElementById('bill-modal').classList.remove('open');
-      toast(`✅ Table ${tableNum} payment verified (${btn.dataset.settle.toUpperCase()})! Guest receipt sent.`, 'ok');
+      toast(`Table ${tableNum} payment verified (${btn.dataset.settle.toUpperCase()})! Guest receipt sent.`, 'ok');
       renderTables();
     };
   });
@@ -804,7 +804,7 @@ async function renderWaiterPos() {
       <div class="admin-head">
         <div>
           <h1>Waiter / Counter POS</h1>
-          <p>For guests who prefer the paper menu — punch verbal orders straight into the Kitchen Screen!</p>
+          <p>For guests who prefer the paper menu: punch verbal orders straight into the Kitchen Screen!</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <select class="select" id="pos-tbl" style="width:120px;min-height:38px">
@@ -829,7 +829,7 @@ async function renderWaiterPos() {
             .join('')}
         </div>
         <div class="card" style="display:flex;flex-direction:column;gap:10px">
-          <h3 style="margin:0">Punch Ticket — Table ${selectedTbl}</h3>
+          <h3 style="margin:0">Punch Ticket: Table ${selectedTbl}</h3>
           ${
             entries.length
               ? entries
@@ -848,7 +848,7 @@ async function renderWaiterPos() {
           <div style="margin-top:auto;padding-top:12px;border-top:1px dashed var(--border-strong);display:flex;justify-content:space-between;font-size:18px">
             <strong>Subtotal</strong><strong class="tnum">${inr(sub)}</strong>
           </div>
-          <button class="btn btn-primary" id="pos-send" ${entries.length ? '' : 'disabled'} type="button">🔥 Fire KOT to Kitchen</button>
+          <button class="btn btn-primary" id="pos-send" ${entries.length ? '' : 'disabled'} type="button">Fire KOT to Kitchen</button>
         </div>
       </div>
     `;
@@ -963,7 +963,7 @@ async function renderZReport() {
       </form>
       <div class="card">
         <h3 style="margin:0 0 10px">Voided Orders Audit</h3>
-        ${voided.map((v) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><strong>${esc(v.order_code)}</strong> (T${v.table_number}) — ${inr(v.total)}<div style="color:var(--red);font-size:12px">${esc(v.void_reason || 'No reason')}</div></div>`).join('') || '<p style="color:var(--green)">No voided orders today.</p>'}
+        ${voided.map((v) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><strong>${esc(v.order_code)}</strong> (T${v.table_number}): ${inr(v.total)}<div style="color:var(--red);font-size:12px">${esc(v.void_reason || 'No reason')}</div></div>`).join('') || '<p style="color:var(--green)">No voided orders today.</p>'}
         <h3 style="margin:18px 0 8px">Previous Day Closes</h3>
         ${history.map((h) => `<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px"><strong>${esc(h.close_date)}</strong> • Sales ${inr(h.total_sales)} • Variance: <strong style="color:${h.variance === 0 ? 'var(--green)' : 'var(--red)'}">${h.variance >= 0 ? '+' : ''}${inr(h.variance)}</strong></div>`).join('') || '<p style="color:var(--ink-soft);font-size:12.5px">No closed days yet.</p>'}
       </div>
@@ -1165,7 +1165,7 @@ async function renderWhatsApp() {
 
     <div class="grid-even" style="margin-bottom:18px">
       <div class="wa-phone">
-        <div class="wa-phone-head">🟢 Owner Alerts (Every Order &amp; Closing)</div>
+        <div class="wa-phone-head">Owner Alerts (Every Order &amp; Closing)</div>
         <div class="wa-phone-body">
           ${
             ownerLogs.length
@@ -1190,10 +1190,10 @@ async function renderWhatsApp() {
     <div class="card" style="background:var(--surface-warm)">
       <h3 style="margin:0 0 8px">Four Rules for this Layer (Playbook p.14)</h3>
       <ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--ink-muted);display:flex;flex-direction:column;gap:5px">
-        <li>Official WhatsApp Business Platform only — bulk-sender apps get numbers banned.</li>
+        <li>Official WhatsApp Business Platform only: bulk-sender apps get numbers banned.</li>
         <li>Message a guest <strong>only</strong> if they gave their number and explicitly agreed (enforced server-side).</li>
         <li>Meta charges for most business-initiated messages. Tell the restaurant owner current rates first.</li>
-        <li>Ask every guest for a review the same way — no discounts for stars.</li>
+        <li>Ask every guest for a review the same way: no discounts for stars.</li>
       </ul>
     </div>
   `;
@@ -1224,7 +1224,7 @@ async function renderReviews() {
           ${data.reviews
             .map(
               (r) => `<tr>
-                <td style="color:#F59E0B;font-size:15px">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</td>
+                <td style="color:var(--amber);font-size:15px">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</td>
                 <td><strong>${esc(r.guest_name || 'Guest')}</strong><div style="font-size:12px;color:var(--ink-soft)">${esc(r.guest_phone || '—')}</div></td>
                 <td>T${r.table_number || '—'}</td>
                 <td style="max-width:300px">${esc(r.comment || '—')}<div style="font-size:11.5px;color:var(--brand)">${esc(r.tags)}</div></td>
@@ -1260,7 +1260,7 @@ async function renderMonthlyReport() {
       <div><h1>One-Page Monthly Report</h1><p>Send this to the owner every month as part of your care plan (Step 10)</p></div>
       <div style="display:flex;gap:8px">
         <a class="btn btn-outline btn-sm" href="/api/r/${esc(slug)}/reports/export.csv">⬇ Orders CSV</a>
-        <button class="btn btn-primary btn-sm" onclick="window.print()" type="button">🖨 Print / Save PDF</button>
+        <button class="btn btn-primary btn-sm" onclick="window.print()" type="button">Print / Save PDF</button>
       </div>
     </div>
     <div class="report-sheet">
@@ -1290,7 +1290,7 @@ async function renderMonthlyReport() {
         </div>
         <div>
           <h3>What We Maintained &amp; Fixed</h3>
-          ${data.careLogs.map((c) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px"><span class="pill pill-muted" style="font-size:10.5px">${esc(c.category)}</span> ${esc(c.summary)}</div>`).join('')}
+          ${data.careLogs.map((c) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px"><span class="pill pill-muted" style="font-size:11px">${esc(c.category)}</span> ${esc(c.summary)}</div>`).join('')}
           ${
             isOwner()
               ? `<div class="no-print" style="display:flex;gap:8px;margin-top:10px">
@@ -1362,7 +1362,7 @@ async function renderSettings() {
         <label><input type="checkbox" name="payment_upi_enabled" ${r.payment_upi_enabled ? 'checked' : ''} /> Show UPI QR at table</label>
         <label><input type="checkbox" name="payment_counter_enabled" ${r.payment_counter_enabled ? 'checked' : ''} /> Allow Pay at Counter</label>
         <label><input type="checkbox" name="payment_online_enabled" ${r.payment_online_enabled ? 'checked' : ''} /> Online Gateway Badge</label>
-        <label><input type="checkbox" name="table_pin_enabled" ${r.table_pin_enabled ? 'checked' : ''} /> 🔒 Anti-prank Table PIN Guard</label>
+        <label><input type="checkbox" name="table_pin_enabled" ${r.table_pin_enabled ? 'checked' : ''} /> Anti-prank Table PIN Guard</label>
       </div>
 
       <h3 style="margin:4px 0 0">WhatsApp Business Cloud API &amp; Webhooks</h3>
@@ -1394,7 +1394,7 @@ async function renderSettings() {
           ${team.users
             .map(
               (u) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 9px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
-                <div><strong>${esc(u.name)}</strong> <span class="pill pill-muted" style="font-size:10px">${u.role}</span><div style="font-size:11px;color:var(--ink-soft)">${esc(u.email)}</div></div>
+                <div><strong>${esc(u.name)}</strong> <span class="pill pill-muted" style="font-size:11px">${u.role}</span><div style="font-size:11px;color:var(--ink-soft)">${esc(u.email)}</div></div>
                 ${u.id !== currentUser.id ? `<button class="btn btn-red btn-sm" style="min-height:26px;padding:0 8px" data-udel="${u.id}" type="button">Remove</button>` : '<small style="color:var(--green)">You</small>'}
               </div>`
             )
@@ -1410,10 +1410,10 @@ async function renderSettings() {
       </div>
       <div class="card">
         <h3 style="margin:0 0 8px">Anti-Prank Table PIN</h3>
-        <p style="margin:0 0 10px;font-size:13px;color:var(--ink-muted)">When Table PIN Guard is enabled above, guests enter today’s 4-digit PIN when placing QR orders — stops remote prank orders completely.</p>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--ink-muted)">When Table PIN Guard is enabled above, guests enter today’s 4-digit PIN when placing QR orders: stops remote prank orders completely.</p>
         <div style="display:flex;align-items:center;gap:12px">
           <div class="tnum" style="font-size:32px;font-weight:900;letter-spacing:0.18em;padding:8px 18px;border-radius:14px;background:var(--brand-soft);color:var(--brand-ink);border:1px solid var(--brand-border)" id="pin-display">${esc(team.tablePin)}</div>
-          <button class="btn btn-outline btn-sm" id="rotate-pin-btn" type="button">🔄 Rotate PIN</button>
+          <button class="btn btn-outline btn-sm" id="rotate-pin-btn" type="button">Rotate PIN</button>
         </div>
         <div style="margin-top:10px;font-size:12px;color:var(--ink-soft)">Status: <strong>${team.tablePinEnabled ? 'Active on all QR orders' : 'Off (open QR ordering)'}</strong></div>
       </div>
@@ -1452,7 +1452,7 @@ async function renderSettings() {
     if (!body.current_password) delete body.current_password;
     try {
       await apiFetch(`/api/r/${encodeURIComponent(slug)}/settings`, { method: 'PATCH', body });
-      toast('Settings saved & live-synced to all menus!', 'ok');
+      toast('Settings saved.', 'ok');
       await loadRestaurantSwitcher();
       renderSettings();
     } catch (err) {
@@ -1467,7 +1467,7 @@ async function renderSettings() {
         method: 'POST',
         body: { currentPassword: document.getElementById('pw-cur').value, newPassword: document.getElementById('pw-new').value },
       });
-      toast('Password updated! Default password warning cleared.', 'ok');
+      toast('Password updated.', 'ok');
       document.getElementById('default-pw-warn').style.display = 'none';
       e.target.reset();
     } catch (err) {
@@ -1674,7 +1674,7 @@ if (addModBtn) {
 const adminThemeBtn = document.getElementById('admin-theme-btn');
 const syncThemeUi = () => {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  if (adminThemeBtn) adminThemeBtn.textContent = dark ? '☀️ Light Mode' : '🌙 Dark Mode';
+  if (adminThemeBtn) adminThemeBtn.textContent = dark ? 'Light Mode' : 'Dark Mode';
 };
 if (localStorage.getItem('ui_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
 syncThemeUi();

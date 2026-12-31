@@ -5,68 +5,71 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#F26B1D" />
+  <meta name="theme-color" content="#091310" />
   <link rel="manifest" href="/manifest.json" />
-  <title>Agency Playbook, Pricing &amp; Checklists — Kesari Cafe</title>
-  <link rel="stylesheet" href="/css/tokens.css?v=31" />
-  <link rel="stylesheet" href="/css/hub.css?v=31" />
+  <title>Agency Playbook, Pricing and Checklists: Zavlo Technologies</title>
+  <meta name="description" content="Pricing calculator, open-source comparison, objection answers, and launch checklists for restaurant automation." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css?v=33" />
+  <link rel="stylesheet" href="/css/base.css?v=33" />
+  <link rel="stylesheet" href="/css/hub.css?v=33" />
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand-mark" href="/"><span class="brand-dot" id="pb-dot">K</span><span id="pb-brand">Kesari Cafe</span></a>
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Playbook navigation">
         <a class="nav-link" href="/">Hub</a>
-        <a class="nav-link" href="/demo">5-Min Demo</a>
-        <a class="nav-link" href="/table/7">Guest Menu</a>
+        <a class="nav-link" href="/demo">5-min demo</a>
+        <a class="nav-link" href="/table/7">Guest menu</a>
         <a class="nav-link" href="/kitchen">Kitchen KDS</a>
         <a class="nav-link" href="/admin">Dashboard</a>
-        <a class="nav-link active" href="/playbook">Playbook &amp; ROI</a>
+        <a class="nav-link active" href="/playbook">Playbook</a>
       </nav>
     </div>
   </header>
 
-  <main class="wrap" style="padding-bottom:50px">
-    <div class="section-title">
+  <main class="wrap" style="padding-bottom:var(--space-12)">
+    <div class="section-head" style="margin-top:var(--space-6)">
       <div>
-        <h2>Restaurant QR Playbook — Interactive Command Center</h2>
-        <p>Pricing calculator, open-source comparison, objection guide &amp; saved checklists from all 26 pages.</p>
+        <h1>Restaurant QR playbook</h1>
+        <p>Pricing calculator, comparison table, objection guide, and saved checklists from all 26 pages.</p>
       </div>
-      <span class="pill pill-live" id="chk-progress">Checklists loading…</span>
+      <span class="pill pill-live" id="chk-progress">Loading checklists…</span>
     </div>
 
-    <!-- Step 7: Quote & Profit Calculator (p.16-17) -->
     <section class="card" id="calculator">
-      <h3 style="margin:0 0 4px">Step 7: Price It &amp; Do the Maths Honestly</h3>
-      <p style="margin:0 0 14px;font-size:13.5px;color:var(--ink-muted)">Example quotes only — put your own numbers in. Payment &amp; WhatsApp charges are the restaurant's own bills.</p>
+      <h2 style="margin:0 0 var(--space-1);font-size:20px">Step 7: Price it and check the math</h2>
+      <p style="margin:0 0 var(--space-4);font-size:13.5px;color:var(--ink-muted)">Example quotes only. Enter your own numbers. Payment and WhatsApp charges belong to the restaurant’s account.</p>
       <div class="calc-grid">
-        <div class="field"><label>Number of setups sold</label><input class="input tnum" id="c-setups" type="number" value="2" min="0" /></div>
-        <div class="field"><label>One-time setup price (₹15k QR only / ₹50k full)</label><input class="input tnum" id="c-setup-fee" type="number" value="50000" min="0" step="1000" /></div>
-        <div class="field"><label>Restaurants on monthly care</label><input class="input tnum" id="c-care-count" type="number" value="5" min="0" /></div>
-        <div class="field"><label>Monthly care fee per restaurant (₹)</label><input class="input tnum" id="c-care-fee" type="number" value="3000" min="0" step="500" /></div>
-        <div class="field"><label>Servers &amp; domains (₹/month)</label><input class="input tnum" id="c-server" type="number" value="1800" min="0" /></div>
-        <div class="field"><label>QR stands &amp; printing (₹ one-time total)</label><input class="input tnum" id="c-print" type="number" value="3000" min="0" /></div>
-        <div class="field"><label>Travel &amp; your hours cost (₹ one-time)</label><input class="input tnum" id="c-travel" type="number" value="8000" min="0" /></div>
-        <div class="field"><label>Estimated taxes reserve (%)</label><input class="input tnum" id="c-tax" type="number" value="18" min="0" max="50" /></div>
+        <div class="field"><label for="c-setups">Number of setups sold</label><input class="input tnum" id="c-setups" type="number" value="2" min="0" /></div>
+        <div class="field"><label for="c-setup-fee">One-time setup price (₹15k QR only / ₹50k full)</label><input class="input tnum" id="c-setup-fee" type="number" value="50000" min="0" step="1000" /></div>
+        <div class="field"><label for="c-care-count">Restaurants on monthly care</label><input class="input tnum" id="c-care-count" type="number" value="5" min="0" /></div>
+        <div class="field"><label for="c-care-fee">Monthly care fee per restaurant (₹)</label><input class="input tnum" id="c-care-fee" type="number" value="3000" min="0" step="500" /></div>
+        <div class="field"><label for="c-server">Servers and domains (₹/month)</label><input class="input tnum" id="c-server" type="number" value="1800" min="0" /></div>
+        <div class="field"><label for="c-print">QR stands and printing (₹ one-time total)</label><input class="input tnum" id="c-print" type="number" value="3000" min="0" /></div>
+        <div class="field"><label for="c-travel">Travel and hours cost (₹ one-time)</label><input class="input tnum" id="c-travel" type="number" value="8000" min="0" /></div>
+        <div class="field"><label for="c-tax">Estimated tax reserve (%)</label><input class="input tnum" id="c-tax" type="number" value="18" min="0" max="50" /></div>
       </div>
       <div class="calc-result tnum">
         <div><small>One-time setup revenue</small><strong id="r-setup">₹1,00,000</strong></div>
         <div><small>Monthly recurring care</small><strong id="r-mrr">₹15,000 / mo</strong></div>
-        <div><small>Net kept after costs &amp; tax</small><strong id="r-net" style="color:#4ADE80">₹0</strong></div>
+        <div><small>Net kept after costs and tax</small><strong class="is-net" id="r-net">₹0</strong></div>
       </div>
-      <div style="font-size:12px;color:var(--ink-soft);margin-top:8px">An example, not a forecast. Nobody can promise an income — it depends on your effort and market.</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-top:var(--space-2)">Example calculation, not a forecast. Income depends on your effort and local market.</div>
     </section>
 
-    <!-- Step 1: Tool Comparison Matrix (p.6) -->
-    <section class="card" style="margin-top:18px">
-      <h3 style="margin:0 0 4px">Step 1: Who Does Which Job? (Playbook Comparison + This Custom POC)</h3>
-      <p style="margin:0 0 12px;font-size:13.5px;color:var(--ink-muted)">Built-in ✅ &nbsp;|&nbsp; Partly / Add-on 🟠 &nbsp;|&nbsp; Not found in docs ⚪</p>
+    <section class="card" style="margin-top:var(--space-5)">
+      <h2 style="margin:0 0 var(--space-1);font-size:20px">Step 1: Who does which job</h2>
+      <p style="margin:0 0 var(--space-3);font-size:13.5px;color:var(--ink-muted)">Status legend: Built in, Partly or add-on, Not found in docs.</p>
       <div class="table-scroll">
         <table class="data-table">
           <thead>
             <tr>
               <th>Job</th>
-              <th>This Custom POC</th>
+              <th>This build</th>
               <th>satisfecho/pos (AGPL-3.0)</th>
               <th>OrderRestro (AGPL-3.0)</th>
               <th>Odoo Comm. (LGPL-3.0)</th>
@@ -74,83 +77,78 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td>1. Table QR opens menu</td><td>✅ Built in</td><td>✅</td><td>✅*</td><td>✅</td><td>🟠 Add-on</td></tr>
-            <tr><td>2. Order reaches kitchen screen</td><td>✅ Built in</td><td>✅</td><td>✅</td><td>🟠</td><td>🟠 Add-on</td></tr>
-            <tr><td>3. Guest sees order status</td><td>✅ Live SSE</td><td>✅</td><td>⚪</td><td>🟠</td><td>⚪</td></tr>
-            <tr><td>4. Call waiter button</td><td>✅ Built in</td><td>⚪</td><td>✅</td><td>⚪</td><td>🟠</td></tr>
-            <tr><td>5. Pay by UPI or online</td><td>✅ Dynamic UPI QR</td><td>🟠 Stripe/Revolut</td><td>✅</td><td>🟠</td><td>🟠 Card add-ons</td></tr>
-            <tr><td>6. Dashboard: orders, menu, stock</td><td>✅ Built in</td><td>✅</td><td>✅</td><td>✅</td><td>🟠</td></tr>
-            <tr><td>7. WhatsApp alerts &amp; day summary</td><td>✅ Meta API + Sim</td><td>⚪</td><td>⚪</td><td>⚪</td><td>⚪</td></tr>
-            <tr><td>8. Review / feedback request</td><td>✅ Consent-enforced</td><td>🟠</td><td>🟠</td><td>⚪</td><td>⚪</td></tr>
+            <tr><td>1. Table QR opens menu</td><td>Built in</td><td>Built in</td><td>Built in*</td><td>Built in</td><td>Add-on</td></tr>
+            <tr><td>2. Order reaches kitchen screen</td><td>Built in</td><td>Built in</td><td>Built in</td><td>Partly</td><td>Add-on</td></tr>
+            <tr><td>3. Guest sees order status</td><td>Live SSE</td><td>Built in</td><td>Not in docs</td><td>Partly</td><td>Not in docs</td></tr>
+            <tr><td>4. Call waiter button</td><td>Built in</td><td>Not in docs</td><td>Built in</td><td>Not in docs</td><td>Add-on</td></tr>
+            <tr><td>5. Pay by UPI or online</td><td>Dynamic UPI QR</td><td>Stripe/Revolut</td><td>Built in</td><td>Partly</td><td>Card add-ons</td></tr>
+            <tr><td>6. Dashboard: orders, menu, stock</td><td>Built in</td><td>Built in</td><td>Built in</td><td>Built in</td><td>Partly</td></tr>
+            <tr><td>7. WhatsApp alerts and day summary</td><td>Meta API and sim</td><td>Not in docs</td><td>Not in docs</td><td>Not in docs</td><td>Not in docs</td></tr>
+            <tr><td>8. Review or feedback request</td><td>Consent-enforced</td><td>Partly</td><td>Partly</td><td>Not in docs</td><td>Not in docs</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Persistent Interactive Checklists -->
     <div class="pb-grid" id="checklists-root"></div>
 
-    <!-- Step 8: Say / Don't Say + Objection Handler (p.18 & p.20) -->
     <div class="pb-grid" id="objections">
       <section class="card">
-        <h3 style="margin:0 0 10px">Step 8: Say This — Not That</h3>
-        <div style="background:var(--surface-muted);padding:12px;border-radius:12px;font-size:13.5px;text-decoration:line-through;color:var(--ink-soft);margin-bottom:10px">
-          ✗ We provide a cloud-based QR ordering solution.<br/>
-          ✗ It is open source and runs on Docker.<br/>
-          ✗ Your sales will go up 30%.
+        <h2 style="margin:0 0 var(--space-3);font-size:20px">Step 8: Say this, not that</h2>
+        <div class="pb-dont-box" style="text-decoration:line-through;color:var(--ink-soft)">
+          We provide a cloud-based QR ordering solution.<br/>
+          It is open source and runs on Docker.<br/>
+          Your sales will go up 30%.
         </div>
-        <div style="background:var(--brand);color:#fff;padding:14px;border-radius:12px;font-size:14px;font-weight:700;font-style:italic;line-height:1.6">
-          ✓ Ye QR table par rakhta hoon. Apne phone se ek chai order kijiye.<br/>
-          ✓ Order seedha kitchen ki screen par aayega.<br/>
-          ✓ Raat ko poore din ki sale WhatsApp par aayegi.
+        <div class="pb-do-box">
+          Ye QR table par rakhta hoon. Apne phone se ek chai order kijiye.<br/>
+          Order seedha kitchen ki screen par aayega.<br/>
+          Raat ko poore din ki sale WhatsApp par aayegi.
         </div>
-        <div style="margin-top:12px;padding:12px;background:var(--surface-warm);color:var(--ink);border:1px solid var(--border-strong);border-radius:12px;font-weight:700;font-style:italic;text-align:center">
-          “Demo dikhao, code nahi.”
-        </div>
+        <div class="pb-quote-box">“Demo dikhao, code nahi.”</div>
       </section>
 
-      <section class="card" style="display:flex;flex-direction:column;gap:10px">
-        <h3 style="margin:0">What Owners Say, and Your Answer</h3>
-        <div class="obj-card"><div class="obj-q">Mere customers QR scan nahi karenge.</div><div class="obj-a">The paper menu stays. The QR is one more way to order, not the only way.</div></div>
-        <div class="obj-card"><div class="obj-q">Ye bahut mehenga hai.</div><div class="obj-a">Start small: the QR menu, or one floor for a month. Upgrade when they see it work.</div></div>
-        <div class="obj-card"><div class="obj-q">Mere paas billing software pehle se hai.</div><div class="obj-a">Ask which one. If it accepts webhooks/API, connect it. If not, say so and run both.</div></div>
-        <div class="obj-card"><div class="obj-q">Internet band ho gaya toh?</div><div class="obj-a">Staff take orders the usual way until it is back. Agree this before go-live.</div></div>
-        <div class="obj-card"><div class="obj-q">Baad mein support kaun dega?</div><div class="obj-a">You will. That is the monthly care plan: one number to call, backups, menu changes.</div></div>
+      <section class="card">
+        <h2 style="margin:0 0 var(--space-3);font-size:20px">Common objections and answers</h2>
+        <div class="obj-item"><div class="obj-q">Mere customers QR scan nahi karenge.</div><div class="obj-a">The paper menu stays. The QR is one more way to order, not the only way.</div></div>
+        <div class="obj-item"><div class="obj-q">Ye bahut mehenga hai.</div><div class="obj-a">Start small: the QR menu, or one floor for a month. Upgrade when they see it work.</div></div>
+        <div class="obj-item"><div class="obj-q">Mere paas billing software pehle se hai.</div><div class="obj-a">Ask which one. If it accepts webhooks or API calls, connect it. If not, run both.</div></div>
+        <div class="obj-item"><div class="obj-q">Internet band ho gaya toh?</div><div class="obj-a">Staff take orders the usual way until it returns. Agree this before go-live.</div></div>
+        <div class="obj-item"><div class="obj-q">Baad mein support kaun dega?</div><div class="obj-a">You will. That is the monthly care plan: one phone number, backups, and menu changes.</div></div>
       </section>
     </div>
 
-    <!-- Ground Rules & First 30 Days (p.23-24) -->
     <div class="pb-grid">
-      <section class="card" style="background:var(--navy);color:#fff;border-color:var(--navy-border)">
-        <h3 style="margin:0 0 10px">Do It Right — Five Ground Rules (p.23)</h3>
-        <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:8px">
-          <li><strong style="color:#fff">Respect the licences:</strong> AGPL-3.0 (satisfecho/pos, OrderRestro), LGPL-3.0 (Odoo), MIT (TastyIgniter).</li>
-          <li><strong style="color:#fff">Sell under your own name:</strong> Use your brand. If asked, say plainly if using open-source software.</li>
-          <li><strong style="color:#fff">Official WhatsApp only:</strong> Business Platform with consent. Never bulk-sender apps.</li>
-          <li><strong style="color:#fff">Guard the data:</strong> Strong passwords, HTTPS, nightly backups, no sharing guest numbers.</li>
-          <li><strong style="color:#fff">Promise only what you tested:</strong> Show the live demo and let it speak.</li>
+      <section class="card">
+        <h2 style="margin:0 0 var(--space-3);font-size:20px">Five ground rules (p.23)</h2>
+        <ul style="margin:0;padding-left:var(--space-5);font-size:13.5px;color:var(--ink-muted);display:flex;flex-direction:column;gap:var(--space-2)">
+          <li><strong style="color:var(--ink)">Respect the licenses:</strong> AGPL-3.0 (satisfecho/pos, OrderRestro), LGPL-3.0 (Odoo), MIT (TastyIgniter).</li>
+          <li><strong style="color:var(--ink)">Sell under your own name:</strong> Use your brand. Say plainly if using open-source software when asked.</li>
+          <li><strong style="color:var(--ink)">Official WhatsApp only:</strong> Business Platform with consent. Never bulk-sender apps.</li>
+          <li><strong style="color:var(--ink)">Guard the data:</strong> Strong passwords, HTTPS, nightly backups, no sharing guest numbers.</li>
+          <li><strong style="color:var(--ink)">Promise only what you tested:</strong> Show the live demo and let it speak.</li>
         </ul>
       </section>
 
       <section class="card">
-        <h3 style="margin:0 0 10px">Your First 30 Days (p.24)</h3>
-        <div style="display:flex;flex-direction:column;gap:9px;font-size:13.5px">
-          <div style="padding:10px;background:var(--surface-warm);border-radius:10px"><strong>Week 1 — Learn &amp; Build:</strong> Steps 1–3. Run demo restaurant &amp; print 8 table QRs.</div>
-          <div style="padding:10px;background:var(--surface-warm);border-radius:10px"><strong>Week 2 — Finish Demo:</strong> Steps 4–6. UPI QR, WhatsApp layer &amp; guest QA checks.</div>
-          <div style="padding:10px;background:var(--surface-warm);border-radius:10px"><strong>Week 3 — Talk to 10 Owners:</strong> Steps 7–8. Walk in 3–5 pm with price list &amp; 5-min demo.</div>
-          <div style="padding:10px;background:var(--surface-warm);border-radius:10px"><strong>Week 4 — Go Live With One:</strong> Steps 9–10. Quiet weekday launch &amp; monthly care agreement.</div>
+        <h2 style="margin:0 0 var(--space-3);font-size:20px">Your first 30 days (p.24)</h2>
+        <div style="display:flex;flex-direction:column;gap:var(--space-2);font-size:13.5px">
+          <div style="padding:var(--space-3);background:var(--surface-warm);border-radius:var(--radius-sm)"><strong>Week 1, learn and build:</strong> Steps 1 to 3. Run demo restaurant and print 8 table QRs.</div>
+          <div style="padding:var(--space-3);background:var(--surface-warm);border-radius:var(--radius-sm)"><strong>Week 2, finish demo:</strong> Steps 4 to 6. UPI QR, WhatsApp layer, and guest checks.</div>
+          <div style="padding:var(--space-3);background:var(--surface-warm);border-radius:var(--radius-sm)"><strong>Week 3, talk to 10 owners:</strong> Steps 7 to 8. Visit between 3 and 5 pm with price list and 5-minute demo.</div>
+          <div style="padding:var(--space-3);background:var(--surface-warm);border-radius:var(--radius-sm)"><strong>Week 4, go live with one:</strong> Steps 9 to 10. Quiet weekday launch and care agreement.</div>
         </div>
       </section>
     </div>
   </main>
 
   <nav class="mobile-hub-dock no-print" aria-label="Quick navigation">
-    <a class="mh-btn" href="/"><span>🏠</span><small>Hub</small></a>
-    <a class="mh-btn" href="/demo"><span>🎬</span><small>Demo</small></a>
-    <a class="mh-btn" href="/table/7"><span>📱</span><small>Menu</small></a>
-    <a class="mh-btn" href="/kitchen"><span>🍳</span><small>KDS</small></a>
-    <a class="mh-btn" href="/admin"><span>📊</span><small>Admin</small></a>
+    <a class="mh-btn" href="/">Hub</a>
+    <a class="mh-btn" href="/demo">Demo</a>
+    <a class="mh-btn" href="/table/7">Menu</a>
+    <a class="mh-btn" href="/kitchen">KDS</a>
+    <a class="mh-btn" href="/admin">Admin</a>
   </nav>
-  <script type="module" src="/js/playbook.js?v=31"></script>
+  <script type="module" src="/js/playbook.js?v=33"></script>
 </body>
 </html>
