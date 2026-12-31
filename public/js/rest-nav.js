@@ -57,6 +57,18 @@ export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
     })
     .catch(() => {});
 
+  // Hide owner-only QR Codes tab for staff/employee logins
+  apiFetch('/api/auth/me')
+    .then((me) => {
+      const isOwnerUser = me?.user?.role === 'owner';
+      if (!isOwnerUser) {
+        header.querySelectorAll('.rnav-tab').forEach((tab) => {
+          if (tab.getAttribute('href')?.includes('view=qr')) tab.style.display = 'none';
+        });
+      }
+    })
+    .catch(() => {});
+
   // Light check for pending UPI payments badge (only visible when signed in)
   apiFetch(`/api/r/${encodeURIComponent(slug)}/dashboard`)
     .then((d) => {

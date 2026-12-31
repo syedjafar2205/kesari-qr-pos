@@ -11,7 +11,7 @@ import {
   toast,
 } from '/js/api.js';
 import { animateNumber } from '/js/motion.js';
-import { mountRestNav } from '/js/rest-nav.js?v=12';
+import { mountRestNav } from '/js/rest-nav.js?v=27';
 import { renderIsometricFloorSvg, TABLES_PER_FLOOR_PAGE } from '/js/floor-iso.js';
 import {
   renderAnalyticsPro,
@@ -66,6 +66,12 @@ function applyRoleVisibility() {
   const qrLink = document.getElementById('sb-qr-link');
   if (autoLink) autoLink.style.display = owner ? '' : 'none';
   if (qrLink) qrLink.style.display = owner ? '' : 'none';
+  // Also hide top-bar QR Codes tab for employee (staff) logins
+  document.querySelectorAll('.rnav-tab').forEach((tab) => {
+    if (tab.getAttribute('href')?.includes('view=qr')) {
+      tab.style.display = owner ? '' : 'none';
+    }
+  });
   if (!owner && !STAFF_ALLOWED_VIEWS.has(currentView)) {
     currentView = 'tables';
   }
