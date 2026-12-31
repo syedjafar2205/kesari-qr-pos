@@ -280,15 +280,12 @@ function requireAuth(req, res, slug, ownerOnly = false) {
   return { user, rest };
 }
 
-// Protect internal pages for REAL restaurants (demos stay open for pitching)
+// Protect ALL internal pages (real AND demo) — demo login screens still have 1-click Fill Owner / Fill Staff buttons!
 function serveProtectedPage(req, res, rawSlug, fileName, ownerOnly = false, injectTenant = '') {
   const slug = ALIAS_SLUG_MAP[rawSlug] || rawSlug;
-  if (DEMO_RESTAURANT_SLUGS.has(slug)) {
-    return sendHtml(res, fileName, injectTenant);
-  }
   const rest = getRestaurant(slug);
   if (!rest) {
-    return sendHtml(res, fileName, injectTenant);
+    return sendHtml(res, '404.html');
   }
   const user = getSessionUser(db, req);
   const authorized = user && user.restaurant_id === rest.id && (!ownerOnly || user.role === 'owner');
@@ -628,14 +625,14 @@ const server = http.createServer(async (req, res) => {
         if (rSub === '/qr' || rSub === '/qr-print') return serveProtectedPage(req, res, rSlug, 'qr-print.html', true);
         if (/^\/print\/(kot|bill)\/[^/]+/.test(rSub)) return serveProtectedPage(req, res, rSlug, 'print.html', false);
       }
-      if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return sendHtml(res, 'kitchen.html');
-      if (pathname === '/display' || /^\/r\/[^/]+\/display\/?$/.test(pathname)) return sendHtml(res, 'display.html');
+      if (pathname === '/kitchen' || /^\/r\/[^/]+\/kitchen\/?$/.test(pathname)) return serveProtectedPage(req, res, 'default', 'kitchen.html', false);
+      if (pathname === '/display' || /^\/r\/[^/]+\/display\/?$/.test(pathname)) return serveProtectedPage(req, res, 'default', 'display.html', false);
       if (pathname === '/admin' || pathname === '/dashboard' || /^\/r\/[^/]+\/(admin|dashboard)\/?$/.test(pathname)) return sendHtml(res, 'admin.html');
-      if (pathname === '/automation' || /^\/r\/[^/]+\/automation\/?$/.test(pathname)) return sendHtml(res, 'automation.html');
-      if (pathname === '/qr-print' || pathname === '/qr' || /^\/r\/[^/]+\/(qr-print|qr)\/?$/.test(pathname)) return sendHtml(res, 'qr-print.html');
+      if (pathname === '/automation' || /^\/r\/[^/]+\/automation\/?$/.test(pathname)) return serveProtectedPage(req, res, 'default', 'automation.html', true);
+      if (pathname === '/qr-print' || pathname === '/qr' || /^\/r\/[^/]+\/(qr-print|qr)\/?$/.test(pathname)) return serveProtectedPage(req, res, 'default', 'qr-print.html', true);
       if (pathname === '/playbook') return sendHtml(res, 'playbook.html');
       if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname) || /^\/r\/[^/]+\/print\/(kot|bill)\/[^/]+/.test(pathname)) {
-        return sendHtml(res, 'print.html');
+        return serveProtectedPage(req, res, 'default', 'print.html', false);
       }
       if (/^\/table\/\d+\/?$/.test(pathname) || /^\/r\/[^/]+\/table\/\d+\/?$/.test(pathname)) {
         return sendHtml(res, 'guest.html');
