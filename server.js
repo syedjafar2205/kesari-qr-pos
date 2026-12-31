@@ -908,8 +908,8 @@ const server = http.createServer(async (req, res) => {
     if (method === 'GET' && pathname === '/api/qr') {
       const data = url.searchParams.get('data') || getPrimaryBaseUrl(PORT);
       const size = Math.min(800, Math.max(80, Number(url.searchParams.get('size') || 260)));
-      const dark = /^#[0-9a-fA-F]{6}$/.test(url.searchParams.get('dark') || '') ? url.searchParams.get('dark') : '#171717';
-      const svg = generateQRSvg(data, { size, margin: 3, dark });
+      const dark = /^#[0-9a-fA-F]{6}$/.test(url.searchParams.get('dark') || '') ? url.searchParams.get('dark') : '#000000';
+      const svg = generateQRSvg(data, { size, margin: 4, dark });
       res.writeHead(200, {
         'Content-Type': 'image/svg+xml; charset=utf-8',
         'Cache-Control': 'public, max-age=600',
