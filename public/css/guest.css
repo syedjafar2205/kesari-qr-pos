@@ -174,20 +174,20 @@ body.guest-body {
 .qty-stepper button { background: transparent; border: 0; color: #fff; width: 28px; height: 36px; font-size: 16px; font-weight: 800; }
 .qty-stepper span { min-width: 20px; text-align: center; font-size: 13px; font-weight: 800; }
 
-/* Floating Always-Visible Waiter FAB */
+/* Floating Always-Visible Waiter FAB (bottom-left so it never covers right-side Add buttons) */
 .waiter-fab {
   position: fixed;
-  right: max(14px, calc(50% - 226px));
-  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  left: max(14px, calc(50% - 226px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: 45;
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background: var(--navy);
   color: #fff;
-  border: 2px solid #fff;
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.34);
-  font-size: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.42);
+  font-size: 20px;
   display: grid;
   place-items: center;
   transition: transform var(--dur-press) var(--ease-out);

@@ -154,7 +154,7 @@ async function loadMenu() {
   document.title = `${data.restaurant.name} — Table ${tableNumber}`;
   const nameEl = document.getElementById('rest-name');
   if (slug === 'stack-burg') {
-    nameEl.innerHTML = `<img src="/images/stackburg/logo.png" alt="${esc(data.restaurant.name)}" style="height:40px;max-width:210px;width:auto;display:block;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.28))" />`;
+    nameEl.innerHTML = `<span style="display:inline-flex;align-items:center;background:rgba(9,19,16,0.72);padding:5px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.22)"><img src="/images/stackburg/logo.png" alt="${esc(data.restaurant.name)}" style="height:34px;max-width:190px;width:auto;display:block;object-fit:contain" /></span>`;
   } else {
     nameEl.textContent = data.restaurant.name;
   }

@@ -89,7 +89,9 @@ async function showApp() {
   document.getElementById('app-view').style.display = 'grid';
   const dock = document.getElementById('mobile-dock');
   if (dock) dock.style.display = '';
-  document.getElementById('sb-role').textContent = `${currentUser.name} (${isOwner() ? 'Owner' : 'Staff'})`;
+  const roleLabel = isOwner() ? 'Owner' : 'Staff';
+  const cleanUserName = String(currentUser.name || '').replace(/\s*\((owner|staff|cashier|manager)\)\s*$/i, '').trim() || currentUser.name;
+  document.getElementById('sb-role').textContent = `${cleanUserName} (${roleLabel})`;
   applyRoleVisibility();
   await loadRestaurantSwitcher();
   setupSSE();
