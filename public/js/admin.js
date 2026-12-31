@@ -466,7 +466,7 @@ async function renderTables() {
           <button class="btn btn-sm ${floorViewMode === 'grid' ? 'btn-dark' : 'btn-ghost'}" id="mode-grid-btn" type="button" style="min-height:30px">☰ Cards</button>
         </div>
         ${isOwner() ? `<button class="btn btn-outline btn-sm" id="btn-set-tables" type="button">Tables: ${data.tables.length}</button>` : ''}
-        <a class="btn btn-primary btn-sm" href="/r/${esc(slug)}/qr-print" target="_blank">Print Table QRs</a>
+        ${isOwner() ? `<button class="btn btn-primary btn-sm" id="btn-open-qrs" type="button">Print Table QRs</button>` : ''}
       </div>
     </div>
 
@@ -663,6 +663,8 @@ async function renderTables() {
       } catch (e) { toast(e.message, 'err'); }
     };
   });
+  const qrBtn = document.getElementById('btn-open-qrs');
+  if (qrBtn) qrBtn.onclick = () => renderView('qr');
   const setBtn = document.getElementById('btn-set-tables');
   if (setBtn) {
     setBtn.onclick = async () => {
