@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Automation Control Room — Live Order Pipeline</title>
-  <link rel="stylesheet" href="/css/tokens.css?v=25" />
-  <link rel="stylesheet" href="/css/editorial.css?v=25" />
-  <link rel="stylesheet" href="/css/flagship.css?v=25" />
+  <link rel="stylesheet" href="/css/tokens.css?v=31" />
+  <link rel="stylesheet" href="/css/editorial.css?v=31" />
+  <link rel="stylesheet" href="/css/flagship.css?v=31" />
   <style>
     body.auto-dark {
       background: #0B0D12;
@@ -169,7 +169,7 @@
 
       const waEl = document.getElementById('auto-wa-logs');
       waEl.innerHTML = d.waLogs.length
-        ? d.waLogs.slice().reverse().map((l) => `<div class="wa-bubble ${l.recipient_type === 'guest' ? 'guest' : ''}" style="${l.recipient_type === 'guest' ? 'background:#005C4B;color:#ECFDF5' : 'background:#1F2C34;color:#E9EDEF'}">${esc(l.body_text)}<div class="wa-meta" style="color:#94A3B8"><span>${esc(l.message_type)}</span><span>${formatTime(l.created_at)}</span></div></div>`).join('')
+        ? d.waLogs.slice().reverse().map((l) => `<div class="wa-bubble ${l.recipient_type === 'guest' ? 'guest' : ''}" style="${l.recipient_type === 'guest' ? 'background:#005C4B;color:#ECFDF5' : 'background:#1F2C34;color:#E9EDEF'}">${esc(l.body_text)}<div class="wa-meta" style="color:${l.recipient_type === 'guest' ? '#D1FAE5' : '#94A3B8'}"><span>${esc(l.message_type)}</span><span>${formatTime(l.created_at)}</span></div></div>`).join('')
         : '<div class="wa-bubble" style="background:#1F2C34;color:#E9EDEF">Automation alerts appear here automatically as orders move.</div>';
     }
 

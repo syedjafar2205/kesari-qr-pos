@@ -309,15 +309,15 @@ async function renderOverview() {
     ${(() => {
       const pendingTables = [...new Set(data.openOrders.filter((o) => o.payment_status === 'pending_verification').map((o) => o.table_number))];
       if (!pendingTables.length) return '';
-      return `<div class="card" style="background:#FFFBEB;border:2px solid #F59E0B;margin-bottom:16px">
-        <strong style="color:#92400E">💳 Verify Incoming UPI Payments (${pendingTables.length})</strong>
+      return `<div class="card" style="background:rgba(245,158,11,0.14);border:2px solid #F59E0B;color:#FEF3C7;margin-bottom:16px">
+        <strong style="color:#FCD34D">💳 Verify Incoming UPI Payments (${pendingTables.length})</strong>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
           ${pendingTables
             .map((tn) => {
               const tOrders = data.openOrders.filter((o) => o.table_number === tn && o.payment_status === 'pending_verification');
               const amt = tOrders.reduce((s, o) => s + o.total, 0);
               const utr = tOrders.find((o) => o.upi_utr)?.upi_utr || '';
-              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;padding:10px 12px;border-radius:12px;border:1px solid #FDE68A;flex-wrap:wrap">
+              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);color:var(--ink);padding:10px 12px;border-radius:12px;border:1px solid rgba(245,158,11,0.35);flex-wrap:wrap">
                 <div><strong>Table ${tn}</strong> • <span class="tnum" style="font-weight:900">${inr(amt)}</span>${utr ? ` • UTR: <code>${esc(utr)}</code>` : ' • Check bank app'}</div>
                 <div style="display:flex;gap:8px">
                   <button class="btn btn-green btn-sm" data-confirm-pay="${tn}" type="button">✅ Confirm Received</button>
@@ -332,12 +332,12 @@ async function renderOverview() {
 
     ${
       alerts.length
-        ? `<div class="card" style="background:#FFFBEB;border-color:#F59E0B;margin-bottom:16px">
+        ? `<div class="card" style="background:rgba(245,158,11,0.14);border-color:#F59E0B;color:#FEF3C7;margin-bottom:16px">
             <strong>Open Table Alerts (${alerts.length})</strong>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
               ${alerts
                 .map(
-                  (a) => `<span class="pill pill-alert">${a.alert_type === 'bill' ? '🧾 Bill' : '🔔 Waiter'} • Table ${a.table_number}: ${esc(a.reason)} <button class="btn btn-sm" style="min-height:22px;padding:0 8px;margin-left:4px;background:#fff" data-ack="${a.id}" type="button">Done</button></span>`
+                  (a) => `<span class="pill pill-alert">${a.alert_type === 'bill' ? '🧾 Bill' : '🔔 Waiter'} • Table ${a.table_number}: ${esc(a.reason)} <button class="btn btn-sm" style="min-height:22px;padding:0 8px;margin-left:4px;background:#F4F2EC;color:#091310;font-weight:700" data-ack="${a.id}" type="button">Done</button></span>`
                 )
                 .join('')}
             </div>
@@ -1412,7 +1412,7 @@ async function renderSettings() {
         <h3 style="margin:0 0 8px">Anti-Prank Table PIN</h3>
         <p style="margin:0 0 10px;font-size:13px;color:var(--ink-muted)">When Table PIN Guard is enabled above, guests enter today’s 4-digit PIN when placing QR orders — stops remote prank orders completely.</p>
         <div style="display:flex;align-items:center;gap:12px">
-          <div class="tnum" style="font-size:32px;font-weight:900;letter-spacing:0.18em;padding:8px 18px;border-radius:14px;background:var(--brand-soft);color:var(--brand-dark)" id="pin-display">${esc(team.tablePin)}</div>
+          <div class="tnum" style="font-size:32px;font-weight:900;letter-spacing:0.18em;padding:8px 18px;border-radius:14px;background:var(--brand-soft);color:var(--brand-ink);border:1px solid var(--brand-border)" id="pin-display">${esc(team.tablePin)}</div>
           <button class="btn btn-outline btn-sm" id="rotate-pin-btn" type="button">🔄 Rotate PIN</button>
         </div>
         <div style="margin-top:10px;font-size:12px;color:var(--ink-soft)">Status: <strong>${team.tablePinEnabled ? 'Active on all QR orders' : 'Off (open QR ordering)'}</strong></div>

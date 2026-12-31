@@ -122,7 +122,7 @@ function renderTickets() {
           <div class="ticket-head">
             <div>
               <h2>Table ${o.table_number} ${o.round_num > 1 ? `<span class="pill pill-new" style="font-size:10px;padding:2px 7px;vertical-align:middle">ROUND ${o.round_num}</span>` : ''}</h2>
-              <small>${esc(o.order_code)} • ${o.source === 'waiter_pos' ? 'POS' : 'QR'}${o.modified_at ? ` • <strong style="color:#C2410C">UPDATED</strong>` : ''}${o.guest_name ? ` • ${esc(o.guest_name)}` : ''}${o.delivery_address ? ` • 🛵 ${esc(o.delivery_address)}` : ''}</small>
+              <small>${esc(o.order_code)} • ${o.source === 'waiter_pos' ? 'POS' : 'QR'}${o.modified_at ? ` • <strong style="color:#FDBA74">UPDATED</strong>` : ''}${o.guest_name ? ` • ${esc(o.guest_name)}` : ''}${o.delivery_address ? ` • 🛵 ${esc(o.delivery_address)}` : ''}</small>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">
               <span class="timer-badge tnum ${lateClass}">${timeAgo(o.created_at)}</span>
@@ -147,7 +147,7 @@ function renderTickets() {
                 <span class="t-qty tnum">${it.quantity}</span>
                 <div>
                   <div>${esc(it.name)}</div>
-                  ${it.modifiers_text ? `<span class="t-note" style="background:#FFF1E6;color:#C2410C">» ${esc(it.modifiers_text)}</span>` : ''}
+                  ${it.modifiers_text ? `<span class="t-note" style="background:rgba(245,158,11,0.2);color:#FCD34D">» ${esc(it.modifiers_text)}</span>` : ''}
                   ${it.note ? `<span class="t-note">${esc(it.note)}</span>` : ''}
                 </div>
                 <span class="t-station">${esc(it.station)}</span>

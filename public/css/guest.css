@@ -117,7 +117,7 @@ body.guest-body {
 
 .promo-strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px 2px; scrollbar-width: none; }
 .promo-strip::-webkit-scrollbar { display: none; }
-.promo-pill { flex-shrink: 0; background: #ECFDF5; border: 1px dashed #34D399; color: #065F46; border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.promo-pill { flex-shrink: 0; background: rgba(16, 185, 129, 0.16); border: 1px dashed #34D399; color: #6EE7B7; border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
 
 .g-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px 4px; }
 .quick-btn {
@@ -174,10 +174,10 @@ body.guest-body {
 .qty-stepper button { background: transparent; border: 0; color: #fff; width: 28px; height: 36px; font-size: 16px; font-weight: 800; }
 .qty-stepper span { min-width: 20px; text-align: center; font-size: 13px; font-weight: 800; }
 
-/* Floating Always-Visible Waiter FAB (bottom-left so it never covers right-side Add buttons) */
+/* Floating Always-Visible Waiter FAB (bottom-left so it never covers dish cards or Add buttons) */
 .waiter-fab {
   position: fixed;
-  left: max(14px, calc(50% - 226px));
+  left: 16px;
   bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   z-index: 45;
   width: 46px;
@@ -337,7 +337,8 @@ body.guest-body {
   animation: verifySpin 0.9s linear infinite;
 }
 .paid-receipt-card {
-  background: linear-gradient(160deg, #ECFDF5 0%, #FFFFFF 100%);
+  background: linear-gradient(160deg, rgba(16, 185, 129, 0.22) 0%, var(--surface) 100%);
+  color: var(--ink);
   border: 2px solid #10B981;
   border-radius: 22px;
   padding: 22px 18px;

@@ -62,7 +62,8 @@ body.kds-body {
 .st-tab:active { transform: scale(0.95); }
 .st-tab.active {
   background: var(--brand);
-  color: #fff;
+  color: #091310;
+  font-weight: 800;
 }
 
 /* Waiter / Bill Alert Banner */
@@ -214,7 +215,8 @@ body.kds-body {
   height: 28px;
   border-radius: 8px;
   background: var(--brand-soft);
-  color: var(--brand-dark);
+  color: var(--brand-ink);
+  border: 1px solid var(--brand-border);
   display: grid;
   place-items: center;
   font-size: 14px;

@@ -36,12 +36,12 @@ function renderSheet() {
   const takeawayUrl = `${base}${routeBase}?mode=takeaway`;
   let html = `
     <article class="qr-tent">
-      <div class="qr-tent-head" style="background:#111111">
+      <div class="qr-tent-head" style="background:#111111;color:#FFFFFF">
         <h3>${esc(rest.name)}</h3>
         <span>Counter · Takeaway &amp; Delivery</span>
       </div>
       <div class="qr-tent-body">
-        <div class="qr-tent-tbl" style="background:var(--brand);color:#fff;border-color:transparent">TAKEAWAY QR</div>
+        <div class="qr-tent-tbl" style="background:var(--brand);color:#091310;border-color:transparent">TAKEAWAY QR</div>
         <div class="qr-tent-img"><img src="/api/qr?size=300&data=${encodeURIComponent(takeawayUrl)}" alt="Counter Takeaway QR" /></div>
         <div class="qr-live-badge qr-live-free no-print">🛍 Opens Takeaway Mode</div>
         <div class="qr-link-line no-print">${esc(takeawayUrl)}</div>

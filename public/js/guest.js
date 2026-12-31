@@ -465,10 +465,10 @@ function renderDesktopCartPanel() {
   }
   bodyEl.innerHTML = state.cart
     .map(
-      (e, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:14px;background:#FAFBFD">
+      (e, idx) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:14px;background:var(--surface-warm);color:var(--ink)">
         <div style="min-width:0;flex:1">
           <strong style="font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.item.name)}</strong>
-          ${e.modifiers.length ? `<small style="color:var(--brand-dark);font-size:10.5px">${esc(e.modifiers.join(', '))}</small>` : ''}
+          ${e.modifiers.length ? `<small style="color:var(--brand-ink);font-size:10.5px">${esc(e.modifiers.join(', '))}</small>` : ''}
           <div class="tnum" style="font-size:12px;color:var(--ink-muted)">${inr((e.item.price + e.modExtra) * e.qty)}</div>
         </div>
         <div class="qty-stepper" style="min-height:30px">
@@ -511,8 +511,8 @@ function renderCartSheet() {
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div>
             <strong style="font-size:14px">${esc(e.item.name)}</strong>
-            ${e.modifiers.length ? `<div style="font-size:11.5px;color:var(--brand-dark)">${esc(e.modifiers.join(', '))}</div>` : ''}
-            ${e.note ? `<div style="font-size:11.5px;color:#B45309">Note: ${esc(e.note)}</div>` : ''}
+            ${e.modifiers.length ? `<div style="font-size:11.5px;color:var(--brand-ink)">${esc(e.modifiers.join(', '))}</div>` : ''}
+            ${e.note ? `<div style="font-size:11.5px;color:#FBBF24">Note: ${esc(e.note)}</div>` : ''}
             <div style="font-size:12.5px;color:var(--ink-muted)" class="tnum">${inr(e.item.price + e.modExtra)} × ${e.qty} = ${inr((e.item.price + e.modExtra) * e.qty)}</div>
           </div>
           <div class="qty-stepper">
@@ -679,10 +679,10 @@ function renderOrders() {
           </div>
           <div class="progress-track">${steps.map((_, i) => `<div class="prog-step ${i < idx ? 'done' : i === idx ? 'active' : ''}"></div>`).join('')}</div>
           <div class="prog-labels">${labels.map((l) => `<span>${l}</span>`).join('')}</div>
-          ${o.dietary_tags ? `<div style="margin-top:8px;font-size:11.5px;color:#B91C1C;font-weight:700">⚠ ${esc(o.dietary_tags)}</div>` : ''}
+          ${o.dietary_tags ? `<div style="margin-top:8px;font-size:11.5px;color:#FCA5A5;font-weight:700">⚠ ${esc(o.dietary_tags)}</div>` : ''}
           ${o.serve_pref ? `<div style="font-size:11.5px;color:var(--ink-muted);margin-top:2px">Serving: <strong>${esc(o.serve_pref)}</strong></div>` : ''}
           <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13.5px">
-            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between"><span>${it.is_ready ? '✅ ' : ''}<strong>${it.quantity}×</strong> ${esc(it.name)}${it.modifiers_text ? `<br><small style="color:var(--brand-dark)">${esc(it.modifiers_text)}</small>` : ''}${it.note ? `<br><small style="color:#B45309">${esc(it.note)}</small>` : ''}</span><span class="tnum">${inr(it.price * it.quantity)}</span></div>`).join('')}
+            ${o.items.map((it) => `<div style="display:flex;justify-content:space-between"><span>${it.is_ready ? '✅ ' : ''}<strong>${it.quantity}×</strong> ${esc(it.name)}${it.modifiers_text ? `<br><small style="color:var(--brand-ink)">${esc(it.modifiers_text)}</small>` : ''}${it.note ? `<br><small style="color:#FBBF24">${esc(it.note)}</small>` : ''}</span><span class="tnum">${inr(it.price * it.quantity)}</span></div>`).join('')}
           </div>
           <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border-strong);font-size:13.5px">
             <span style="color:var(--ink-muted)">Round total</span>
@@ -703,7 +703,7 @@ function renderOrders() {
               : o.status === 'new'
               ? `<div style="font-size:11.5px;color:var(--ink-soft);margin-top:8px">Edit window ended. Tap 🔔 Call waiter for urgent changes.</div>`
               : o.status === 'cooking'
-              ? `<div style="font-size:11.5px;color:#92400e;margin-top:8px;font-weight:600">👨‍🍳 Chef started cooking — tap 🔔 if you need help.</div>`
+              ? `<div style="font-size:11.5px;color:#FCD34D;margin-top:8px;font-weight:600">👨‍🍳 Chef started cooking — tap 🔔 if you need help.</div>`
               : ''
           }
         </div>`;
@@ -847,7 +847,7 @@ function renderBill() {
         <div class="paid-check-circle">✓</div>
         <span class="pill pill-paid">Verified by ${esc(r.name)}</span>
         <h2 style="margin:10px 0 2px;font-size:24px">Payment Confirmed!</h2>
-        <div class="tnum" style="font-size:34px;font-weight:900;color:#065F46;margin:4px 0">${inr(cp.amount)}</div>
+        <div class="tnum" style="font-size:34px;font-weight:900;color:#6EE7B7;margin:4px 0">${inr(cp.amount)}</div>
         <div style="font-size:12.5px;color:var(--ink-muted);margin-bottom:14px">
           Paid via <strong>${esc(String(cp.payment_method || 'UPI').toUpperCase())}</strong>
           ${cp.utr ? ` • UTR: <strong>${esc(cp.utr)}</strong>` : ''}
@@ -872,7 +872,7 @@ function renderBill() {
           <div class="paid-check-circle">✓</div>
           <span class="pill pill-paid">Paid &amp; Verified</span>
           <h3 style="margin:10px 0 4px">Thank you for dining!</h3>
-          <div class="tnum" style="font-size:26px;font-weight:900;color:#065F46">${inr(recentClosed.reduce((s, x) => s + x.total, 0))}</div>
+          <div class="tnum" style="font-size:26px;font-weight:900;color:#6EE7B7">${inr(recentClosed.reduce((s, x) => s + x.total, 0))}</div>
           <div style="font-size:12px;color:var(--ink-muted);margin:6px 0 12px">${esc(last.invoice_no || '')} • Paid via ${esc((last.payment_method || 'UPI').toUpperCase())}</div>
           <a class="btn btn-outline" style="width:100%" href="/r/${esc(slug)}/print/bill/${tableNumber}" target="_blank">🖨 View GST Receipt</a>
         </div>`;
@@ -894,11 +894,11 @@ function renderBill() {
       pending
         ? `<div class="verify-card stagger-in">
             <div class="verify-spinner"></div>
-            <h3 style="margin:0 0 4px;color:#92400E">Verifying Payment with Cashier…</h3>
-            <p style="margin:0;font-size:13px;color:#78350F">Please keep this screen open. Once the restaurant confirms your <strong>${inr(summary.unpaidTotal)}</strong>${pendingUtr ? ` (UTR: <strong>${esc(pendingUtr)}</strong>)` : ''}, your verified receipt appears here instantly!</p>
+            <h3 style="margin:0 0 4px;color:#FDE68A">Verifying Payment with Cashier…</h3>
+            <p style="margin:0;font-size:13px;color:#FEF3C7">Please keep this screen open. Once the restaurant confirms your <strong>${inr(summary.unpaidTotal)}</strong>${pendingUtr ? ` (UTR: <strong>${esc(pendingUtr)}</strong>)` : ''}, your verified receipt appears here instantly!</p>
           </div>`
         : rejected || state.rejectedPaymentMsg
-        ? `<div class="card" style="background:var(--red-soft);border-color:#F87171;color:#991B1B">
+        ? `<div class="card" style="background:var(--red-soft);border-color:#F87171;color:#FCA5A5">
             <strong>⚠ Payment Not Received Yet</strong>
             <p style="margin:4px 0 0;font-size:12.5px">${esc(state.rejectedPaymentMsg || 'Cashier could not confirm this UPI payment yet. Please check your bank app or pay at the counter.')}</p>
           </div>`

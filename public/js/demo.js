@@ -106,12 +106,12 @@ function renderKDS(orders) {
     .slice(0, 6)
     .map(
       (o) => `
-      <div style="background:#fff;color:var(--ink);border-radius:14px;padding:12px;border-left:5px solid ${o.status === 'new' ? 'var(--brand)' : o.status === 'cooking' ? 'var(--amber)' : 'var(--green)'}">
+      <div style="background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px;padding:12px;border-left:5px solid ${o.status === 'new' ? 'var(--brand)' : o.status === 'cooking' ? 'var(--amber)' : 'var(--green)'}">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <strong>Table ${o.table_number}</strong>
           <small style="color:var(--ink-soft)">${timeAgo(o.created_at)}</small>
         </div>
-        <div style="font-size:13px;margin:6px 0">${o.items.map((i) => `${i.quantity} ${esc(i.name)}${i.modifiers_text ? `<br><small style="color:#C2410C">» ${esc(i.modifiers_text)}</small>` : ''}`).join('<br/>')}</div>
+        <div style="font-size:13px;margin:6px 0">${o.items.map((i) => `${i.quantity} ${esc(i.name)}${i.modifiers_text ? `<br><small style="color:#FDBA74">» ${esc(i.modifiers_text)}</small>` : ''}`).join('<br/>')}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
           <span class="pill pill-${o.status === 'new' ? 'new' : o.status === 'cooking' ? 'cooking' : 'ready'}">${o.status}</span>
           ${
@@ -140,7 +140,7 @@ function renderDash(stats) {
   const slice = stats.hourly.slice(10, 22);
   const max = Math.max(1, ...slice.map((h) => h.sales));
   el.innerHTML = `
-    <div style="background:#fff;color:var(--ink);border-radius:16px;padding:16px">
+    <div style="background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:16px;padding:16px">
       <small style="color:var(--ink-soft);font-weight:700">Today</small>
       <div class="tnum" style="font-size:32px;font-weight:900;letter-spacing:-0.03em;margin:2px 0">${inr(stats.totalSales)}</div>
       <div style="font-size:13px;color:var(--ink-muted)">${stats.ordersCount} orders • ${stats.openTables} tables open</div>
@@ -149,19 +149,19 @@ function renderDash(stats) {
           .map((h) => {
             const pct = Math.max(6, Math.round((h.sales / max) * 100));
             const peak = h.sales === max && max > 1;
-            return `<div style="flex:1;height:${pct}%;border-radius:5px 5px 2px 2px;background:${peak ? 'var(--brand)' : 'var(--brand-soft)'}"></div>`;
+            return `<div style="flex:1;height:${pct}%;border-radius:5px 5px 2px 2px;background:${peak ? 'var(--brand)' : 'color-mix(in srgb, var(--brand) 42%, #1C3B31)'}"></div>`;
           })
           .join('')}
       </div>
     </div>
-    <div style="background:#fff;color:var(--ink);border-radius:16px;padding:14px">
+    <div style="background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:16px;padding:14px">
       <strong style="font-size:13px">Top Dishes Today</strong>
       ${stats.topDishes
         .slice(0, 4)
         .map((d) => `<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--border)"><span>${esc(d.name)}</span><strong class="tnum">${d.qty} sold</strong></div>`)
         .join('')}
     </div>
-    <a class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:var(--navy-border)" href="/admin">Open Full Dashboard →</a>
+    <a class="btn btn-outline btn-sm" style="background:transparent;color:#fff;border-color:var(--navy-border)" href="/kesari-cafe/dashboard">Open Full Dashboard →</a>
   `;
 }
 

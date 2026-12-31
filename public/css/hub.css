@@ -56,7 +56,7 @@
 }
 .nav-link:hover, .nav-link.active {
   background: var(--brand-soft);
-  color: var(--brand-dark);
+  color: var(--brand-ink);
 }
 
 /* Hub Hero */
@@ -340,7 +340,7 @@
 }
 .qr-tent-head {
   background: var(--brand);
-  color: #fff;
+  color: #091310;
   padding: 14px 16px;
 }
 .qr-tent-head h3 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
