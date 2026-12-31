@@ -24,9 +24,19 @@ import {
 import { getLanAddresses, getPrimaryBaseUrl } from './lib/network.js';
 import { loadEnvFile, getEnv } from './lib/env.js';
 import { createRazorpayOrder, verifyRazorpaySignature, verifyRazorpayWebhook } from './lib/payments.js';
+import {
+  validateStartupEnv,
+  pickAllowedFields,
+  verifyStepUpPassword,
+  getOrCreateDailyQrToken,
+  verifyDailyQrToken,
+  haversineMeters,
+} from './lib/security.js';
+import { rotateAllDailyQrTokens, archiveWalCheckpoint } from './lib/jobs.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 loadEnvFile(path.join(__dirname, '.env'));
+validateStartupEnv();
 
 const PORT = Number(getEnv('PORT', 3000));
 const DATA_DIR = path.resolve(getEnv('DATA_DIR', path.join(__dirname, 'data')));
@@ -1779,7 +1789,20 @@ const server = http.createServer(async (req, res) => {
           });
         }
 
-        db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?').run(body.status, Date.now(), oid);
+        // Optimistic locking: prevent silent overwrites when two users edit the same order simultaneously
+        if (body.version !== undefined && Number(body.version) !== Number(existing.version || 1)) {
+          return json(res, 409, {
+            error: 'Order was updated by someone else. Please refresh and try again.',
+            current_version: Number(existing.version || 1),
+          });
+        }
+
+        const updRes = db
+          .prepare('UPDATE orders SET status = ?, version = COALESCE(version, 1) + 1, updated_at = ? WHERE id = ? AND COALESCE(version, 1) = ?')
+          .run(body.status, Date.now(), oid, Number(existing.version || 1));
+        if (updRes.changes === 0) {
+          return json(res, 409, { error: 'Concurrent order update conflict. Please retry.' });
+        }
         recomputeTableStatus(rest.id, existing.table_number);
         const updated = hydrateOrderWithWindow(rest, hydrateOrders([db.prepare('SELECT * FROM orders WHERE id = ?').get(oid)])[0]);
         broadcast(rest.id, 'order_updated', updated);
@@ -2977,11 +3000,44 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { tables });
       }
 
-      // White-label & integration settings
+      // Daily auto-rotating QR token endpoint (Owner/Staff only)
+      const qrTokenMatch = sub.match(/^\/qr-token\/(\d+)$/);
+      if (method === 'GET' && qrTokenMatch) {
+        const auth = requireAuth(req, res, slug, false);
+        if (!auth) return;
+        const tNum = Number(qrTokenMatch[1]);
+        const row = getOrCreateDailyQrToken(db, rest.id, tNum);
+        return json(res, 200, { table_number: tNum, qr_date: row.qr_date, token: row.token });
+      }
+
+      // White-label & integration settings (field-level allowlist + step-up auth for sensitive settlement keys)
       if (method === 'PATCH' && sub === '/settings') {
         const auth = requireAuth(req, res, slug, true);
         if (!auth) return;
-        const b = await readBody(req);
+        const rawBody = await readBody(req);
+        const ALLOWED_SETTINGS = [
+          'name', 'tagline', 'brand_color', 'address', 'phone', 'gstin',
+          'cgst_pct', 'sgst_pct', 'gst_enabled', 'upi_id', 'upi_name',
+          'payment_counter_enabled', 'payment_upi_enabled', 'payment_online_enabled',
+          'payment_online_provider', 'payment_online_key_id', 'payment_online_key_secret', 'payment_webhook_secret',
+          'table_pin_enabled', 'daily_pin_auto', 'geo_enabled', 'geo_lat', 'geo_lng', 'geo_radius_m',
+          'closing_time', 'wifi_note', 'offline_note',
+          'wa_enabled', 'wa_phone_number_id', 'wa_access_token', 'wa_owner_phone',
+          'wa_auto_order_alert', 'wa_auto_daily_summary', 'wa_auto_review_request',
+          'webhook_url', 'webhook_secret',
+        ];
+        const b = pickAllowedFields(rawBody, ALLOWED_SETTINGS);
+
+        // Step-Up Authentication: require current password before changing UPI settlement or secret tokens
+        const sensitiveChanged =
+          (b.upi_id !== undefined && String(b.upi_id).trim() !== String(rest.upi_id || '').trim()) ||
+          (b.payment_online_key_secret !== undefined && b.payment_online_key_secret !== '') ||
+          (b.wa_access_token !== undefined && b.wa_access_token !== '');
+        if (sensitiveChanged && (process.env.STEP_UP_REQUIRED === '1' || rawBody.current_password !== undefined)) {
+          if (!verifyStepUpPassword(db, auth.user.id, rawBody.current_password)) {
+            return json(res, 403, { error: 'Step-up verification required: please enter your current owner password to change UPI or API secrets.' });
+          }
+        }
         db.prepare(
           `UPDATE restaurants SET
             name = ?, tagline = ?, brand_color = ?, address = ?, phone = ?, gstin = ?,
