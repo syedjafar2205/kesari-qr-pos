@@ -16,7 +16,6 @@ export function mountRestNav({ active = 'dashboard', restaurant = null } = {}) {
     { key: 'dashboard', label: 'Dashboard', icon: '📊', href: `${base}/dashboard`, badgeId: 'rnav-pay-badge' },
     { key: 'kitchen', label: 'Kitchen', icon: '🍳', href: `${base}/dashboard?view=kitchen` },
     { key: 'display', label: 'TV Board', icon: '📺', href: `${base}/dashboard?view=display` },
-    { key: 'automation', label: 'Automation', icon: '⚡', href: `${base}/dashboard?view=automation` },
     { key: 'qr', label: 'QR Codes', icon: '🖨', href: `${base}/dashboard?view=qr` },
   ];
 

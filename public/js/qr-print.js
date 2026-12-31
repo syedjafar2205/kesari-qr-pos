@@ -1,5 +1,5 @@
 import { apiFetch, applyBrandColor, connectEvents, esc, getRouteBase, getSlugFromPath, inr, playChime, toast } from '/js/api.js';
-import { mountRestNav } from '/js/rest-nav.js?v=13';
+import { mountRestNav } from '/js/rest-nav.js?v=25';
 
 const slug = getSlugFromPath();
 const routeBase = getRouteBase();
@@ -107,7 +107,7 @@ async function refreshLive() {
 
 async function init() {
   const [info, live] = await Promise.all([
-    apiFetch('/api/info'),
+    apiFetch('/api/info').catch(() => ({})),
     apiFetch(`/api/r/${encodeURIComponent(slug)}/qr-live`),
   ]);
   rest = live.restaurant;
