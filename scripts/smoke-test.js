@@ -130,8 +130,109 @@ async function run() {
       body: JSON.stringify({ status: 'ready', version: 999 }),
     });
     assert.equal(badVer.status, 409, 'Mismatched version must return 409 Conflict');
+
+    // Privacy page & public hub secret hygiene
+    const priv = await fetch(`http://127.0.0.1:${port}/privacy`);
+    assert.equal(priv.status, 200);
+    assert.match(await priv.text(), /Privacy &amp; Data Policy/);
+
+    const pubList = await (await fetch(`http://127.0.0.1:${port}/api/restaurants`)).text();
+    assert.equal(pubList.includes('stack-burg'), false, 'Real restaurant must stay hidden from public list');
+    assert.equal(pubList.includes('wa_access_token'), false, 'Secrets must never appear in public list');
+    assert.equal(pubList.includes('password_hash'), false, 'Password hashes must never appear in public list');
+
+    // QR SVG endpoint validity
+    const qrRes = await fetch(`http://127.0.0.1:${port}/api/qr?text=${encodeURIComponent('http://127.0.0.1:3994/kesari-cafe/table/7')}`);
+    assert.equal(qrRes.status, 200);
+    const qrSvg = await qrRes.text();
+    assert.match(qrSvg, /<svg/);
+    assert.match(qrSvg, /#000000/);
+
+    // Staff cannot access QR print page
+    const staffLogin = await fetch(`http://127.0.0.1:${port}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'kitchen@kesaricafe.demo', password: 'staff123' }),
+    });
+    const staffCookie = staffLogin.headers.get('set-cookie').split(';')[0];
+    const staffQr = await fetch(`http://127.0.0.1:${port}/kesari-cafe/qr`, {
+      headers: { Cookie: staffCookie },
+      redirect: 'manual',
+    });
+    assert.equal(staffQr.status, 302, 'Staff must be redirected from QR print page');
+
+    // Step-up password check on sensitive UPI change
+    const noStepUp = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: kCookie },
+      body: JSON.stringify({ upi_id: 'newcafe@upi' }),
+    });
+    assert.equal(noStepUp.status, 403, 'Changing UPI ID without current_password must return 403');
+    const okStepUp = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: kCookie },
+      body: JSON.stringify({ upi_id: 'newcafe@upi', current_password: 'kesari123' }),
+    });
+    assert.equal(okStepUp.status, 200, 'Changing UPI ID with valid current_password must succeed');
+
+    // Double booking via HTTP returns 409 Conflict + stale version returns 409
+    const r1 = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/reservations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guest_name: 'Alice', guest_phone: '9999911111', party_size: 4, table_number: 3, slot_time: '2027-01-01 20:00' }),
+    });
+    assert.equal(r1.status, 201);
+    const createdRes = (await r1.json()).reservation;
+    const rDup = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/reservations`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guest_name: 'Bob', guest_phone: '9999922222', party_size: 2, table_number: 3, slot_time: '2027-01-01 20:00' }),
+    });
+    assert.equal(rDup.status, 409, 'Duplicate booking slot must return 409 Conflict');
+    const rBadVer = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/reservations/${createdRes.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: kCookie },
+      body: JSON.stringify({ status: 'seated', version: 99 }),
+    });
+    assert.equal(rBadVer.status, 409, 'Stale reservation version must return 409 Conflict');
+
+    // Duplicate UTR claim across tables returns 409 Conflict
+    const utr1 = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/table/7/mark-paid-pending`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ utr: 'UTR-SMOKE-88888' }),
+    });
+    assert.equal(utr1.status, 200);
+    const utrDup = await fetch(`http://127.0.0.1:${port}/api/r/kesari-cafe/table/8/mark-paid-pending`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ utr: 'UTR-SMOKE-88888' }),
+    });
+    assert.equal(utrDup.status, 409, 'Duplicate UTR on another table must return 409 Conflict');
   } finally {
     proc.kill('SIGTERM');
+  }
+
+  // Persistence check across full server restart
+  console.log('4) Testing persistence across server restart...');
+  const proc2 = spawn('node', ['server.js'], {
+    env: { ...process.env, PORT: String(port + 1), DATA_DIR: tmpDir },
+    stdio: 'ignore',
+  });
+  await new Promise((r) => setTimeout(r, 1200));
+  try {
+    const kLogin2 = await fetch(`http://127.0.0.1:${port + 1}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'owner@kesaricafe.demo', password: 'kesari123' }),
+    });
+    const kCookie2 = kLogin2.headers.get('set-cookie').split(';')[0];
+    const resList = await (await fetch(`http://127.0.0.1:${port + 1}/api/r/kesari-cafe/reservations`, {
+      headers: { Cookie: kCookie2 },
+    })).json();
+    assert.ok(resList.reservations.some((r) => r.guest_name === 'Alice'), 'Reservation must persist across server restart');
+  } finally {
+    proc2.kill('SIGTERM');
   }
 
   console.log('\nALL SMOKE TESTS PASSED!');

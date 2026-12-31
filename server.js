@@ -2202,14 +2202,15 @@ const server = http.createServer(async (req, res) => {
         if (!name || !slot) return json(res, 400, { error: 'Guest name and time slot are required.' });
         const party = Math.max(1, Math.min(24, Number(b.party_size) || 2));
         const tableNum = b.table_number ? Number(b.table_number) : null;
+        const bookingSlot = String(b.booking_slot || slot).trim().toLowerCase().replace(/\s+/g, 'T').slice(0, 40);
         let info;
         try {
           info = db
             .prepare(
-              `INSERT INTO reservations (restaurant_id, guest_name, guest_phone, party_size, table_number, slot_time, status, note, version, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, 1, ?)`
+              `INSERT INTO reservations (restaurant_id, guest_name, guest_phone, party_size, table_number, slot_time, booking_slot, status, note, version, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 'confirmed', ?, 1, ?)`
             )
-            .run(rest.id, name, String(b.guest_phone || '').slice(0, 20), party, tableNum, slot, String(b.note || '').slice(0, 180), Date.now());
+            .run(rest.id, name, String(b.guest_phone || '').slice(0, 20), party, tableNum, slot, bookingSlot, String(b.note || '').slice(0, 180), Date.now());
         } catch (err) {
           if (String(err.message || '').includes('UNIQUE constraint')) {
             return json(res, 409, { error: 'This table is already booked for that time slot. Please choose another table or time.' });
