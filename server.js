@@ -3111,6 +3111,15 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (!pathname.startsWith('/api/') && method === 'GET' && String(req.headers.accept || '').includes('text/html')) {
+      const notFoundPath = path.join(PUBLIC_DIR, '404.html');
+      fs.readFile(notFoundPath, 'utf8', (err, html) => {
+        if (err) return json(res, 404, { error: 'Page not found.' });
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+        res.end(html);
+      });
+      return;
+    }
     json(res, 404, { error: 'Endpoint not found.' });
   } catch (err) {
     console.error('[server error]', err);

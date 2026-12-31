@@ -174,6 +174,37 @@ function setupSSE() {
   });
 }
 
+function toggleDashboardFullscreen(force) {
+  const shell = document.getElementById('app-view');
+  if (!shell) return;
+  const next = force !== undefined ? Boolean(force) : !shell.classList.contains('is-fullscreen');
+  shell.classList.toggle('is-fullscreen', next);
+  document.body.classList.toggle('dash-fullscreen', next);
+  const btn = document.getElementById('toggle-fs-btn');
+  if (btn) btn.textContent = next ? '✕ Exit Full Screen' : '⛶ Full Screen';
+  const topBtn = document.getElementById('global-fs-btn');
+  if (topBtn) topBtn.textContent = next ? '✕ Exit Full Screen' : '⛶ Full Screen';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('dash-fullscreen')) {
+    toggleDashboardFullscreen(false);
+  }
+});
+
+// Add one quiet Full Screen toggle at the top of the main workspace
+(function mountGlobalFsButton() {
+  const main = document.querySelector('.admin-main');
+  if (!main || document.getElementById('global-fs-bar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'global-fs-bar';
+  bar.className = 'admin-fs-bar no-print';
+  bar.style.cssText = 'display:flex;justify-content:flex-end;margin-bottom:8px';
+  bar.innerHTML = '<button class="admin-fs-btn" id="global-fs-btn" type="button">⛶ Full Screen</button>';
+  main.prepend(bar);
+  document.getElementById('global-fs-btn').onclick = () => toggleDashboardFullscreen();
+})();
+
 function renderView(view) {
   currentView = view;
   document.querySelectorAll('.sb-nav[data-view]').forEach((b) => {
@@ -187,13 +218,16 @@ function renderView(view) {
   };
   const renderEmbed = (suffix, title) => {
     const src = `${embedBase()}${suffix}`;
+    const isFs = document.getElementById('app-view')?.classList.contains('is-fullscreen');
     root.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
         <h2 style="margin:0;font-size:20px">${esc(title)}</h2>
-        <a class="btn btn-outline btn-sm" href="${esc(src)}" target="_blank" rel="noopener">Open Full Screen ↗</a>
+        <button class="admin-fs-btn" id="toggle-fs-btn" type="button">${isFs ? '✕ Exit Full Screen' : '⛶ Full Screen'}</button>
       </div>
       <iframe src="${esc(src)}" title="${esc(title)}" style="width:100%;height:calc(100dvh - 150px);min-height:540px;border:1px solid var(--border);border-radius:18px;background:var(--bg)"></iframe>
     `;
+    const btn = document.getElementById('toggle-fs-btn');
+    if (btn) btn.onclick = () => toggleDashboardFullscreen();
   };
   const map = {
     overview: renderOverview,

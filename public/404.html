@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#091310" />
+  <title>Page Not Found — Zavlo Technologies</title>
+  <link rel="icon" type="image/svg+xml" href="/images/zavlo-logo.svg?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #F4F2EC;
+      background:
+        radial-gradient(60vw 60vw at 75% 25%, rgba(16, 185, 129, 0.2), transparent 60%),
+        linear-gradient(180deg, #091310 0%, #050a08 100%);
+    }
+    .box {
+      width: 100%;
+      max-width: 440px;
+      text-align: center;
+      background: #0D1E19;
+      border: 1px solid rgba(244, 242, 236, 0.14);
+      border-radius: 26px;
+      padding: 36px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .code {
+      font-family: 'Bowlby One', Impact, sans-serif;
+      font-size: 72px;
+      line-height: 1;
+      color: #10B981;
+      margin: 12px 0 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 22px; font-size: 14px; color: #A8B8B0; line-height: 1.55; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 22px;
+      border-radius: 999px;
+      border: 0;
+      background: #10B981;
+      color: #052016;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <img src="/images/zavlo-logo.svg?v=2" alt="Zavlo Technologies" width="52" height="52" style="border-radius:14px" />
+    <div class="code">404</div>
+    <h1>Invalid or Unavailable Link</h1>
+    <p>This page or table link doesn’t exist. Please scan the QR code at your table again or return home.</p>
+    <button class="btn" type="button" onclick="if(history.length>1){history.back()}else{location.href='/'}">← Go Back</button>
+  </main>
+</body>
+</html>

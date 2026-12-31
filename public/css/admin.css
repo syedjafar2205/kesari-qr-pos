@@ -580,8 +580,30 @@
   .report-sheet { padding: 16px; }
 }
 @media print {
-  .sidebar, .no-print, .admin-head button { display: none !important; }
+  .sidebar, .no-print, .admin-head button, .admin-fs-bar { display: none !important; }
   .admin-shell { display: block; }
   .admin-main { padding: 0; max-width: 100%; }
   .report-sheet { border: 0; padding: 0; }
 }
+
+/* In-place Full Screen toggle inside Owner / Employee Dashboard */
+.admin-fs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-warm);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-fs-btn:hover { border-color: var(--brand); }
+.admin-shell.is-fullscreen { grid-template-columns: 1fr !important; }
+.admin-shell.is-fullscreen .sidebar { display: none !important; }
+.admin-shell.is-fullscreen .admin-main { padding: 14px 16px !important; max-width: 100% !important; }
+.admin-shell.is-fullscreen iframe { height: calc(100dvh - 82px) !important; }
+body.dash-fullscreen #rest-topnav { display: none !important; }
