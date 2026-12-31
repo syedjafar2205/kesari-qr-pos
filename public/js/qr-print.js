@@ -1,5 +1,5 @@
 import { apiFetch, applyBrandColor, connectEvents, esc, getRouteBase, getSlugFromPath, inr, playChime, toast } from '/js/api.js';
-import { mountRestNav } from '/js/rest-nav.js?v=25';
+import { mountRestNav } from '/js/rest-nav.js?v=26';
 
 const slug = getSlugFromPath();
 const routeBase = getRouteBase();
@@ -41,7 +41,7 @@ function renderSheet() {
         <span>Counter · Takeaway &amp; Delivery</span>
       </div>
       <div class="qr-tent-body">
-        <div class="qr-tent-tbl" style="background:var(--brand)">TAKEAWAY QR</div>
+        <div class="qr-tent-tbl" style="background:var(--brand);color:#fff;border-color:transparent">TAKEAWAY QR</div>
         <div class="qr-tent-img"><img src="/api/qr?size=300&data=${encodeURIComponent(takeawayUrl)}" alt="Counter Takeaway QR" /></div>
         <div class="qr-live-badge qr-live-free no-print">🛍 Opens Takeaway Mode</div>
         <div class="qr-link-line no-print">${esc(takeawayUrl)}</div>
@@ -106,22 +106,34 @@ async function refreshLive() {
 }
 
 async function init() {
-  const [info, live] = await Promise.all([
-    apiFetch('/api/info').catch(() => ({})),
-    apiFetch(`/api/r/${encodeURIComponent(slug)}/qr-live`),
-  ]);
-  rest = live.restaurant;
-  liveTables = live.tables || [];
-  applyBrandColor(rest.brand_color);
-  document.title = `${rest.name} — Live Table QR Scanners`;
+  const grid = document.getElementById('qr-grid');
+  try {
+    const [info, live] = await Promise.all([
+      apiFetch('/api/info').catch(() => ({})),
+      apiFetch(`/api/r/${encodeURIComponent(slug)}/qr-live`),
+    ]);
+    rest = live.restaurant || rest;
+    liveTables = live.tables || [];
+    applyBrandColor(rest.brand_color);
+    document.title = `${rest.name} — Live Table QR Scanners`;
 
-  // Always prefer real public origin (HTTPS Render URL) over internal container IP!
-  const smartBase = isLocalhostHost(window.location.host)
-    ? info.primaryBaseUrl || window.location.origin
-    : window.location.origin;
-  document.getElementById('base-url-input').value = smartBase;
-  document.getElementById('tables-count-input').value = liveTables.length || 8;
-  renderSheet();
+    // Always prefer real public origin (HTTPS Render URL) over internal container IP!
+    const smartBase = isLocalhostHost(window.location.host)
+      ? info.primaryBaseUrl || window.location.origin
+      : window.location.origin;
+    document.getElementById('base-url-input').value = smartBase;
+    document.getElementById('tables-count-input').value = liveTables.length || 8;
+    renderSheet();
+  } catch (err) {
+    if (grid) {
+      grid.innerHTML = `<div style="padding:28px;border:1px solid var(--border);border-radius:18px;background:var(--surface);text-align:center">
+        <strong style="display:block;font-size:16px;margin-bottom:6px">Could not load QR codes</strong>
+        <p style="margin:0 0 14px;color:var(--ink-muted);font-size:13.5px">${esc(err?.message || 'Please check your connection and try again.')}</p>
+        <button class="btn btn-primary" type="button" onclick="location.reload()">↻ Retry</button>
+      </div>`;
+    }
+    return;
+  }
 
   connectEvents(
     slug,
