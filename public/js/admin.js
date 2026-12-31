@@ -64,8 +64,12 @@ function applyRoleVisibility() {
   });
   const autoLink = document.getElementById('sb-automation-link');
   const qrLink = document.getElementById('sb-qr-link');
+  const mobAutoLink = document.getElementById('mob-automation-link');
+  const mobQrLink = document.getElementById('mob-qr-link');
   if (autoLink) autoLink.style.display = owner ? '' : 'none';
   if (qrLink) qrLink.style.display = owner ? '' : 'none';
+  if (mobAutoLink) mobAutoLink.style.display = owner ? '' : 'none';
+  if (mobQrLink) mobQrLink.style.display = owner ? '' : 'none';
   // Also hide top-bar QR Codes tab for employee (staff) logins
   document.querySelectorAll('.rnav-tab').forEach((tab) => {
     if (tab.getAttribute('href')?.includes('view=qr')) {
@@ -1373,6 +1377,11 @@ async function renderSettings() {
         <div class="field"><label>Offline Fallback Note</label><input class="input" name="offline_note" value="${esc(r.offline_note)}" /></div>
       </div>
 
+      <div class="field" style="max-width:360px">
+        <label>Current Owner Password (required only when changing UPI ID or API secrets)</label>
+        <input class="input" name="current_password" type="password" autocomplete="current-password" placeholder="Enter password to confirm sensitive changes" />
+      </div>
+
       <button class="btn btn-primary" type="submit" style="align-self:flex-start">Save All Settings</button>
     </form>
 
@@ -1438,10 +1447,15 @@ async function renderSettings() {
     body.payment_online_enabled = fd.has('payment_online_enabled');
     body.table_pin_enabled = fd.has('table_pin_enabled');
     body.wa_enabled = fd.has('wa_enabled');
-    await apiFetch(`/api/r/${encodeURIComponent(slug)}/settings`, { method: 'PATCH', body });
-    toast('Settings saved & live-synced to all menus!', 'ok');
-    await loadRestaurantSwitcher();
-    renderSettings();
+    if (!body.current_password) delete body.current_password;
+    try {
+      await apiFetch(`/api/r/${encodeURIComponent(slug)}/settings`, { method: 'PATCH', body });
+      toast('Settings saved & live-synced to all menus!', 'ok');
+      await loadRestaurantSwitcher();
+      renderSettings();
+    } catch (err) {
+      toast(err.message || 'Could not save settings. Please check your input.', 'err');
+    }
   };
 
   document.getElementById('pw-form').onsubmit = async (e) => {

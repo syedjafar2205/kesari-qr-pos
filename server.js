@@ -612,7 +612,7 @@ const server = http.createServer(async (req, res) => {
       }
       // Clean root-level slug routes for ALL registered restaurants: /:slug, /:slug/dashboard, /:slug/kitchen, etc.
       const slugRouteMatch = pathname.match(/^\/([a-z0-9][a-z0-9-]{1,48})(\/.*)?$/);
-      if (slugRouteMatch && !RESERVED_SUBDOMAINS.has(slugRouteMatch[1]) && !['kitchen', 'display', 'dashboard', 'automation', 'qr', 'qr-print', 'playbook', 'table', 'print', 'guest', 'r', 'css', 'js', 'images'].includes(slugRouteMatch[1])) {
+      if (slugRouteMatch && !RESERVED_SUBDOMAINS.has(slugRouteMatch[1]) && !['kitchen', 'display', 'dashboard', 'automation', 'qr', 'qr-print', 'playbook', 'privacy', 'table', 'print', 'guest', 'r', 'css', 'js', 'images'].includes(slugRouteMatch[1])) {
         const exists = db.prepare('SELECT slug FROM restaurants WHERE slug = ?').get(slugRouteMatch[1]);
         if (exists) {
           const subPage = (slugRouteMatch[2] || '').replace(/\/+$/, '');
@@ -641,6 +641,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/automation' || /^\/r\/[^/]+\/automation\/?$/.test(pathname)) return serveProtectedPage(req, res, 'default', 'automation.html', true);
       if (pathname === '/qr-print' || pathname === '/qr' || /^\/r\/[^/]+\/(qr-print|qr)\/?$/.test(pathname)) return serveProtectedPage(req, res, 'default', 'qr-print.html', true);
       if (pathname === '/playbook') return sendHtml(res, 'playbook.html');
+      if (pathname === '/privacy') return sendHtml(res, 'privacy.html');
       if (/^\/print\/(kot|bill)\/[^/]+/.test(pathname) || /^\/r\/[^/]+\/print\/(kot|bill)\/[^/]+/.test(pathname)) {
         return serveProtectedPage(req, res, 'default', 'print.html', false);
       }
@@ -1429,11 +1430,26 @@ const server = http.createServer(async (req, res) => {
         const tableNumber = Number(markPaidMatch[1]);
         const body = await readBody(req);
         const utr = String(body.utr || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 32);
+        if (utr) {
+          const dupUtr = db
+            .prepare(`SELECT id, table_number FROM orders WHERE (upi_transaction_ref = ? OR upi_utr = ?) AND NOT (restaurant_id = ? AND table_number = ? AND session_closed = 0) LIMIT 1`)
+            .get(utr, utr, rest.id, tableNumber);
+          if (dupUtr) {
+            return json(res, 409, { error: 'This UPI reference number was already used on another order. Please double-check the UTR in your payment app.' });
+          }
+        }
         const now = Date.now();
-        db.prepare(
-          `UPDATE orders SET payment_status = 'pending_verification', payment_method = 'upi', upi_utr = ?, updated_at = ?
-           WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND payment_status IN ('unpaid', 'rejected')`
-        ).run(utr, now, rest.id, tableNumber);
+        try {
+          db.prepare(
+            `UPDATE orders SET payment_status = 'pending_verification', payment_method = 'upi', upi_utr = ?, upi_transaction_ref = CASE WHEN ? != '' THEN ? ELSE upi_transaction_ref END, version = COALESCE(version, 1) + 1, updated_at = ?
+             WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND payment_status IN ('unpaid', 'rejected')`
+          ).run(utr, utr, utr, now, rest.id, tableNumber);
+        } catch (err) {
+          if (String(err.message || '').includes('UNIQUE constraint')) {
+            return json(res, 409, { error: 'This UPI reference number was already submitted. Please check your payment app or ask staff to verify.' });
+          }
+          throw err;
+        }
         const due = db
           .prepare(`SELECT SUM(total) AS t FROM orders WHERE restaurant_id = ? AND table_number = ? AND session_closed = 0 AND payment_status = 'pending_verification'`)
           .get(rest.id, tableNumber)?.t || 0;
@@ -2185,12 +2201,21 @@ const server = http.createServer(async (req, res) => {
         const slot = String(b.slot_time || '').trim().slice(0, 40);
         if (!name || !slot) return json(res, 400, { error: 'Guest name and time slot are required.' });
         const party = Math.max(1, Math.min(24, Number(b.party_size) || 2));
-        const info = db
-          .prepare(
-            `INSERT INTO reservations (restaurant_id, guest_name, guest_phone, party_size, table_number, slot_time, status, note, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)`
-          )
-          .run(rest.id, name, String(b.guest_phone || '').slice(0, 20), party, b.table_number ? Number(b.table_number) : null, slot, String(b.note || '').slice(0, 180), Date.now());
+        const tableNum = b.table_number ? Number(b.table_number) : null;
+        let info;
+        try {
+          info = db
+            .prepare(
+              `INSERT INTO reservations (restaurant_id, guest_name, guest_phone, party_size, table_number, slot_time, status, note, version, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, 1, ?)`
+            )
+            .run(rest.id, name, String(b.guest_phone || '').slice(0, 20), party, tableNum, slot, String(b.note || '').slice(0, 180), Date.now());
+        } catch (err) {
+          if (String(err.message || '').includes('UNIQUE constraint')) {
+            return json(res, 409, { error: 'This table is already booked for that time slot. Please choose another table or time.' });
+          }
+          throw err;
+        }
         const row = db.prepare('SELECT * FROM reservations WHERE id = ?').get(Number(info.lastInsertRowid));
         broadcast(rest.id, 'bookings_updated', { type: 'reservation', row });
         return json(res, 201, { reservation: row });
@@ -2200,16 +2225,33 @@ const server = http.createServer(async (req, res) => {
         const auth = requireAuth(req, res, slug, false);
         if (!auth) return;
         const b = await readBody(req);
+        const resId = Number(resPatch[1]);
+        const existingRes = db.prepare('SELECT * FROM reservations WHERE id = ? AND restaurant_id = ?').get(resId, rest.id);
+        if (!existingRes) return json(res, 404, { error: 'Booking not found.' });
+        if (b.version !== undefined && Number(b.version) !== Number(existingRes.version || 1)) {
+          return json(res, 409, {
+            error: 'This booking was updated by someone else. Please refresh and try again.',
+            current_version: Number(existingRes.version || 1),
+          });
+        }
         const allowed = ['confirmed', 'seated', 'cancelled', 'completed'];
-        const status = allowed.includes(b.status) ? b.status : 'confirmed';
-        db.prepare('UPDATE reservations SET status = ?, table_number = COALESCE(?, table_number) WHERE id = ? AND restaurant_id = ?').run(
-          status,
-          b.table_number ? Number(b.table_number) : null,
-          Number(resPatch[1]),
-          rest.id
-        );
+        const status = allowed.includes(b.status) ? b.status : existingRes.status;
+        try {
+          const upd = db
+            .prepare('UPDATE reservations SET status = ?, table_number = COALESCE(?, table_number), version = COALESCE(version, 1) + 1 WHERE id = ? AND restaurant_id = ? AND COALESCE(version, 1) = ?')
+            .run(status, b.table_number ? Number(b.table_number) : null, resId, rest.id, Number(existingRes.version || 1));
+          if (!upd.changes) {
+            return json(res, 409, { error: 'Concurrent booking update conflict. Please refresh and try again.' });
+          }
+        } catch (err) {
+          if (String(err.message || '').includes('UNIQUE constraint')) {
+            return json(res, 409, { error: 'That table is already booked for the same time slot. Please choose another table.' });
+          }
+          throw err;
+        }
         broadcast(rest.id, 'bookings_updated', { type: 'reservation' });
-        return json(res, 200, { ok: true });
+        const updated = db.prepare('SELECT * FROM reservations WHERE id = ? AND restaurant_id = ?').get(resId, rest.id);
+        return json(res, 200, { ok: true, reservation: updated });
       }
 
       if (method === 'GET' && sub === '/waitlist') {
@@ -3033,7 +3075,7 @@ const server = http.createServer(async (req, res) => {
           (b.upi_id !== undefined && String(b.upi_id).trim() !== String(rest.upi_id || '').trim()) ||
           (b.payment_online_key_secret !== undefined && b.payment_online_key_secret !== '') ||
           (b.wa_access_token !== undefined && b.wa_access_token !== '');
-        if (sensitiveChanged && (process.env.STEP_UP_REQUIRED === '1' || rawBody.current_password !== undefined)) {
+        if (sensitiveChanged && process.env.STEP_UP_REQUIRED !== '0') {
           if (!verifyStepUpPassword(db, auth.user.id, rawBody.current_password)) {
             return json(res, 403, { error: 'Step-up verification required: please enter your current owner password to change UPI or API secrets.' });
           }
@@ -3176,7 +3218,11 @@ const server = http.createServer(async (req, res) => {
     json(res, 404, { error: 'Endpoint not found.' });
   } catch (err) {
     console.error('[server error]', err);
-    json(res, 500, { error: err.message || 'Internal server error' });
+    const msg = String(err?.message || '');
+    if (msg.includes('UNIQUE constraint')) {
+      return json(res, 409, { error: 'This record conflicts with an existing entry. Please check your input and try again.' });
+    }
+    json(res, 500, { error: 'Something went wrong on the server. Please try again.' });
   }
 });
 
@@ -3190,10 +3236,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log('  ======================================================');
     console.log(`    Hub / Demo     : http://localhost:${PORT}`);
     console.log(`    Super Admin    : http://localhost:${PORT}/superadmin`);
-    console.log(`    Guest Menu T7  : ${base}/table/7`);
-    console.log(`    Kitchen Screen : http://localhost:${PORT}/kitchen`);
-    console.log(`    Owner Dashboard: http://localhost:${PORT}/admin`);
-    console.log(`    Print QR Codes : http://localhost:${PORT}/qr-print`);
+    console.log(`    Demo Menu T7   : ${base}/kesari-cafe/table/7`);
+    console.log(`    Kitchen Screen : http://localhost:${PORT}/kesari-cafe/kitchen`);
+    console.log(`    Owner Dashboard: http://localhost:${PORT}/kesari-cafe/dashboard`);
+    console.log(`    Print QR Codes : http://localhost:${PORT}/kesari-cafe/qr`);
+    console.log(`    Privacy Policy : http://localhost:${PORT}/privacy`);
     console.log(`    Playbook & ROI : http://localhost:${PORT}/playbook`);
     console.log('  ------------------------------------------------------');
     console.log('    Super Admin    : set SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD');

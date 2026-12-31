@@ -87,10 +87,10 @@
       <div class="sb-foot">
         <select class="select" id="rest-switcher" style="background:var(--navy-card);color:#fff;border-color:var(--navy-border);min-height:36px;font-size:12.5px"></select>
         <button class="sb-nav" id="admin-theme-btn" type="button" style="padding:7px 12px">🌙 Dark Mode</button>
-        <a class="sb-nav" id="sb-automation-link" href="/restaurant1/automation" style="padding:7px 12px">⚡ Automation Flow</a>
-        <a class="sb-nav" id="sb-display-link" href="/restaurant1/display" target="_blank" style="padding:7px 12px">📺 TV Pickup Board</a>
-        <a class="sb-nav" id="sb-kitchen-link" href="/restaurant1/kitchen" target="_blank" style="padding:7px 12px">🍳 Kitchen KDS</a>
-        <a class="sb-nav" id="sb-qr-link" href="/restaurant1/qr" target="_blank" style="padding:7px 12px">🖨️ Print QRs</a>
+        <a class="sb-nav" id="sb-automation-link" href="#automation" style="padding:7px 12px">⚡ Automation Flow</a>
+        <a class="sb-nav" id="sb-display-link" href="#display" style="padding:7px 12px">📺 TV Pickup Board</a>
+        <a class="sb-nav" id="sb-kitchen-link" href="#kitchen" style="padding:7px 12px">🍳 Kitchen KDS</a>
+        <a class="sb-nav" id="sb-qr-link" href="#qr" style="padding:7px 12px">🖨️ Print QRs</a>
         <button class="sb-nav" id="logout-btn" type="button" style="color:#FCA5A5">Sign out</button>
       </div>
     </aside>
@@ -195,15 +195,15 @@
         <button class="btn btn-outline" data-more="zreport" type="button">🧮 Z-Report</button>
         <button class="btn btn-outline" data-more="reports" type="button">📄 Monthly Report</button>
         <button class="btn btn-outline" data-more="settings" type="button">⚙️ Settings</button>
-        <a class="btn btn-dark" href="/restaurant1/display" target="_blank">📺 TV Board</a>
-        <a class="btn btn-outline" href="/restaurant1/automation">⚡ Automation</a>
-        <a class="btn btn-outline" href="/restaurant1/kitchen" target="_blank">🍳 Kitchen KDS</a>
-        <a class="btn btn-outline" href="/restaurant1/qr" target="_blank">🖨️ Print QRs</a>
+        <button class="btn btn-dark" id="mob-display-link" data-more="display" type="button">📺 TV Board</button>
+        <button class="btn btn-outline" id="mob-automation-link" data-more="automation" type="button">⚡ Automation</button>
+        <button class="btn btn-outline" id="mob-kitchen-link" data-more="kitchen" type="button">🍳 Kitchen KDS</button>
+        <button class="btn btn-outline" id="mob-qr-link" data-more="qr" type="button">🖨️ Print QRs</button>
       </div>
       <button class="btn btn-red" id="mobile-logout-btn" style="width:100%;margin-top:14px" type="button">Sign out</button>
     </div>
   </div>
 
-  <script type="module" src="/js/admin.js?v=28"></script>
+  <script type="module" src="/js/admin.js?v=29"></script>
 </body>
 </html>
